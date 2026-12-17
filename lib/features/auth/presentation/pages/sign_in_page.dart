@@ -1,7 +1,8 @@
 // ==========================================================================
 // ملف: شاشة تسجيل الدخول
 // --------------------------------------------------------------------------
-// الغرض: دخول مستخدم موجود بالبريد وكلمة المرور. عند النجاح ينتقل إلى
+// الغرض: دخول مستخدم موجود بالبريد وكلمة المرور، بنفس شكل فريم Figma
+// (كارت أسود شمالًا وكارت نموذج أبيض يمينًا). عند النجاح ينتقل إلى
 // لوحة التحكم، وعند الفشل يظهر الخطأ أعلى النموذج. التنفيذ الحالي
 // تجريبي: يفشل فقط إذا كانت كلمة المرور هي wrong.
 // ==========================================================================
@@ -11,10 +12,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:slovac/core/router/app_routes.dart';
-import 'package:slovac/core/theme/app_colors.dart';
-import 'package:slovac/core/widgets/bento_card.dart';
-import 'package:slovac/core/widgets/buttons.dart';
-import 'package:slovac/core/widgets/slovac_text_field.dart';
 
 import '../../data/repositories/mock_auth_repository.dart';
 import '../cubit/auth_cubit.dart';
@@ -64,20 +61,20 @@ class _SignInViewState extends State<_SignInView> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _errorMessage = null);
     context.read<AuthCubit>().signIn(
-          email: _emailController.text.trim(),
-          password: _passwordController.text,
-        );
+      email: _emailController.text.trim(),
+      password: _passwordController.text,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    // الهيكل المشترك لشاشات المصادقة (التميمة والشعار والعنوان وتبويبات
-    // التنقل بين تسجيل الدخول وحساب جديد ونسيت كلمة المرور)؛ وقيمة
-    // activeRoute تحدّد التبويب المميّز حاليًا في هذه الشاشة.
+    // الهيكل المشترك بنفس تخطيط Figma: الكارت الأسود بعنوانه ووصفه
+    // الخاصين بهذه الشاشة، وكارت النموذج بعنوان «تسجيل الدخول».
     return AuthScaffold(
+      heroTitle: 'رجوعك للتدريب\nيبدأ من هنا.',
+      heroSubtitle: 'خطتك وسباقاتك وتقرير أدائك مستنيينك زي ما سيبتهم.',
       title: 'تسجيل الدخول',
-      subtitle: 'أهلاً بيك تاني في Slovac، كمّل تدريبك من مكان ما وقفت.',
-      activeRoute: AppRoutes.signIn,
+      subtitle: 'أهلًا بيك تاني في Slovac',
       // BlocConsumer يجمع دورين: listener للآثار الجانبية (التنقل
       // والرسائل المنبثقة) وbuilder لبناء النموذج حسب حالة التحميل،
       // وlistenWhen يضمن ألا نتفاعل إلا مع نتيجة عملية هذه الشاشة.
@@ -101,87 +98,86 @@ class _SignInViewState extends State<_SignInView> {
         builder: (context, state) {
           // أثناء التحميل يُعطَّل زر الإرسال حتى لا تُرسل العملية مرتين.
           final loading = state.isLoading;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              BentoCard(
-                padding: const EdgeInsets.all(24),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // شريط الخطأ: يظهر فقط بعد محاولة فاشلة، ويحمل
-                      // رسالة المستودع كما هي.
-                      if (_errorMessage != null) ...[
-                        AuthErrorBanner(message: _errorMessage!),
-                        const SizedBox(height: 16),
-                      ],
-                      // حقلا البريد وكلمة المرور وقاعدتا التحقق الخاصتان بهما.
-                      SlovacTextField(
-                        label: 'الإيميل',
-                        hint: 'you@example.com',
-                        controller: _emailController,
-                        keyboardType: TextInputType.emailAddress,
-                        textInputAction: TextInputAction.next,
-                        icon: Icons.alternate_email_rounded,
-                        validator: validateEmail,
-                      ),
-                      const SizedBox(height: 16),
-                      SlovacTextField(
-                        label: 'الباسورد',
-                        hint: '••••••••',
-                        controller: _passwordController,
-                        obscure: true,
-                        textInputAction: TextInputAction.done,
-                        icon: Icons.lock_outline_rounded,
-                        validator: validatePassword,
-                        onFieldSubmitted: (_) => _submit(),
-                      ),
-                      const SizedBox(height: 8),
-                      // رابط «نسيت كلمة المرور؟» أسفل الحقول، ويتعطّل
-                      // أثناء التحميل حتى لا يغادر المستخدم منتصف الطلب.
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: TextButton(
-                          onPressed: loading
-                              ? null
-                              : () => context.go(AppRoutes.forgotPassword),
-                          child: const Text('نسيت الباسورد؟'),
+          return Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // شريط الخطأ: يظهر فقط بعد محاولة فاشلة، ويحمل
+                // رسالة المستودع كما هي.
+                if (_errorMessage != null) ...[
+                  AuthErrorBanner(message: _errorMessage!),
+                  const SizedBox(height: 18),
+                ],
+                // حقلا البريد وكلمة المرور وقاعدتا التحقق الخاصتان بهما،
+                // ويُكتبان من الشمال لليمين لأنهما لاتينيان.
+                AuthTextField(
+                  label: 'البريد الإلكتروني',
+                  hint: 'sohib@example.com',
+                  controller: _emailController,
+                  latin: true,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
+                  validator: validateEmail,
+                ),
+                const SizedBox(height: 20),
+                AuthTextField(
+                  label: 'كلمة المرور',
+                  hint: '••••••••••',
+                  controller: _passwordController,
+                  latin: true,
+                  obscure: true,
+                  textInputAction: TextInputAction.done,
+                  validator: validatePassword,
+                  onFieldSubmitted: (_) => _submit(),
+                ),
+                const SizedBox(height: 16),
+                // رابط «نسيت كلمة المرور؟» عريض محاذيًا لليمين أسفل
+                // الحقول كما في Figma، ويتعطّل أثناء التحميل حتى لا
+                // يغادر المستخدم منتصف الطلب.
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: InkWell(
+                    onTap: loading
+                        ? null
+                        : () => context.go(AppRoutes.forgotPassword),
+                    borderRadius: BorderRadius.circular(8),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 4),
+                      child: Text(
+                        'نسيت كلمة المرور؟',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      // زر تسجيل الدخول: يعرض مؤشر تحميل ويتعطّل أثناء الطلب.
-                      PrimaryButton(
-                        label: 'تسجيل الدخول',
-                        icon: Icons.arrow_back_rounded,
-                        expanded: true,
-                        loading: loading,
-                        onPressed: loading ? null : _submit,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 20),
-              // رابط سفلي لمن لا حساب له بعد: ينقل إلى شاشة إنشاء حساب،
-              // إضافة إلى تبويبات التنقل في الأعلى.
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'لسه ما عندكش حساب؟',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: context.subText,
-                        ),
-                  ),
-                  TextButton(
-                    onPressed: () => context.go(AppRoutes.createAccount),
-                    child: const Text('اعمل حساب'),
-                  ),
-                ],
-              ),
-            ],
+                const SizedBox(height: 18),
+                // زر الدخول الأسود الكبسولة؛ يعرض مؤشر تحميل أثناء الطلب.
+                AuthPrimaryButton(
+                  label: 'دخول',
+                  loading: loading,
+                  onPressed: loading ? null : _submit,
+                ),
+                const SizedBox(height: 26),
+                const AuthDivider(),
+                const SizedBox(height: 20),
+                // رابط سفلي لمن لا حساب له بعد: ينقل إلى إنشاء حساب.
+                AuthFooterLink(
+                  question: 'لسه معندكش حساب؟',
+                  linkLabel: 'أنشئ حساب',
+                  onTap: () => context.go(AppRoutes.createAccount),
+                ),
+                const SizedBox(height: 26),
+                // شارة ICPC Training الليموني أسفل الشمال كما في Figma.
+                const Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: IcpcBadge(),
+                ),
+              ],
+            ),
           );
         },
       ),
