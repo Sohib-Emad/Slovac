@@ -2,6 +2,7 @@
 // استخدمهما بدل بناء أزرار جديدة في الشاشات حتى يظل الشكل موحّدًا.
 
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../theme/app_colors.dart';
 
@@ -39,7 +40,7 @@ class PrimaryButton extends StatelessWidget {
         disabledBackgroundColor: AppColors.lime.withValues(alpha: 0.55),
         padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 18),
         shape: const StadiumBorder(),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        textStyle: GoogleFonts.ibmPlexSansArabic(fontSize: 16, fontWeight: FontWeight.w700),
       ),
       // المحتوى: مؤشر تحميل أثناء الانتظار، أو أيقونة اختيارية يليها نص الزر.
       child: loading
@@ -94,7 +95,7 @@ class SecondaryButton extends StatelessWidget {
         side: BorderSide(color: context.subText.withValues(alpha: 0.45)),
         padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 18),
         shape: const StadiumBorder(),
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        textStyle: GoogleFonts.ibmPlexSansArabic(fontSize: 16, fontWeight: FontWeight.w700),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
