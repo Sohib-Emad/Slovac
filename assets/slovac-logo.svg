@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="360" viewBox="0 0 900 360">
+  <g transform="translate(35 35)">
+    <path d="M230 28 C190 -8 92 -2 70 48 C50 94 92 122 145 137 C205 154 252 176 238 226 C224 278 116 292 58 240" fill="none" stroke="#151515" stroke-width="42" stroke-linecap="round"/>
+    <circle cx="230" cy="28" r="27" fill="#b9b0f2" stroke="#ffffff" stroke-width="10"/>
+    <circle cx="58" cy="240" r="27" fill="#d9f24f" stroke="#ffffff" stroke-width="10"/>
+  </g>
+  <text x="360" y="215" font-family="Cairo, Arial, sans-serif" font-size="118" font-weight="900" letter-spacing="-4" fill="#151515">Slovac</text>
+</svg>
