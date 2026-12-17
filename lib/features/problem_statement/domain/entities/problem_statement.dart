@@ -1,19 +1,153 @@
-// محتوى نص المسألة وخطوات الشرح، منفصل عن طريقة عرضه أو تحميله.
+// نماذج محتوى شاشة نص المسألة وشرحها البصري في أربع خطوات.
+//
+// الملف يعرّف شكل البيانات فقط: نص المسألة وحدودها ووسومها، وخطوات
+// الشرح الأربع وكل خطوة مقسّمة إلى إطارات (frames) متتابعة يتنقّل
+// بينها المستخدم أو يشغّلها تلقائيًّا، وحالة الرسم البياني في كل إطار
+// (العقد المثبّتة والمسافات والحواف المضيئة)، ثم الكود المرجعي
+// والأخطاء الشائعة. لا يعرف الملف مصدر البيانات ولا طريقة عرضها.
+
 import 'package:equatable/equatable.dart';
 
-class ExplanationStep extends Equatable {
-  const ExplanationStep({required this.title, required this.description, required this.caption});
-  final String title;
-  final String description;
-  final String caption;
+/// إطار واحد داخل خطوة شرح: نص يشرح اللحظة وحالة الرسم المصاحبة لها.
+class ExplanationFrame extends Equatable {
+  /// ينشئ إطارًا بنصه وحالة رسمه؛ القوائم الفارغة تعني «لا شيء مميزًا».
+  const ExplanationFrame({
+    required this.heading,
+    required this.body,
+    this.settled = const [],
+    this.distances = const [],
+    this.highlightedEdges = const [],
+    this.showFinalPath = false,
+  });
+
+  /// عنوان الإطار داخل بانل الشرح، مثل «1 — معنى النص».
+  final String heading;
+
+  /// نص الشرح الذي يقرأه المستخدم في هذا الإطار.
+  final String body;
+
+  /// أرقام العقد التي ثبّتتها خوارزمية Dijkstra حتى هذا الإطار،
+  /// وتُرسم سوداء في الرسم البياني.
+  final List<int> settled;
+
+  /// أفضل مسافة معروفة لكل عقدة، مفهرسة برقم العقدة نفسه:
+  /// العنصر صفر غير مستخدم، و-1 تعني أن المسافة لم تُعرف بعد (INF).
+  /// قائمة فارغة تعني ألا تُعرض مسافات في هذا الإطار أصلًا.
+  final List<int> distances;
+
+  /// الحواف المضيئة في هذا الإطار بصيغة «من-إلى» مثل «1-2»،
+  /// وتُرسم أسمك وبلون أخضر لتمييزها عن باقي حواف الرسم.
+  final List<String> highlightedEdges;
+
+  /// هل يُرسم المسار النهائي الأقصر كاملًا بالأخضر في هذا الإطار؟
+  final bool showFinalPath;
+
+  /// الحقول التي تُبنى عليها مساواة إطارين.
   @override
-  List<Object?> get props => [title, description, caption];
+  List<Object?> get props =>
+      [heading, body, settled, distances, highlightedEdges, showFinalPath];
 }
 
-class ProblemStatement extends Equatable {
-  const ProblemStatement({required this.title, required this.topic, required this.difficulty, required this.timeLimit, required this.memoryLimit, required this.statement, required this.input, required this.output, required this.sampleInput, required this.sampleOutput, required this.steps});
-  final String title, topic, difficulty, timeLimit, memoryLimit, statement, input, output, sampleInput, sampleOutput;
-  final List<ExplanationStep> steps;
+/// خطوة شرح واحدة من الخطوات الأربع، تحمل إطاراتها المتتابعة.
+class ExplanationStep extends Equatable {
+  /// ينشئ خطوة بعنوانها وإطاراتها؛ يجب أن تحمل إطارًا واحدًا على الأقل.
+  const ExplanationStep({required this.title, required this.frames});
+
+  /// عنوان الخطوة كما يظهر في بطاقتها، مثل «معنى النص».
+  final String title;
+
+  /// إطارات الخطوة بالترتيب الذي تُعرض به عند التشغيل أو التنقّل.
+  final List<ExplanationFrame> frames;
+
+  /// الحقول التي تُبنى عليها مساواة خطوتين.
   @override
-  List<Object?> get props => [title, topic, difficulty, timeLimit, memoryLimit, statement, input, output, sampleInput, sampleOutput, steps];
+  List<Object?> get props => [title, frames];
+}
+
+/// خطأ شائع واحد ونتيجته المعتادة عند الوقوع فيه (WA أو TLE).
+class CommonMistake extends Equatable {
+  /// ينشئ خطأ شائعًا بنصه ونتيجته.
+  const CommonMistake({required this.text, required this.result});
+
+  /// وصف الخطأ كما يظهر في جدول «أخطاء بيقع فيها معظم الناس».
+  final String text;
+
+  /// نتيجة الخطأ المختصرة، مثل WA للإجابة الخاطئة أو TLE لحد الوقت.
+  final String result;
+
+  /// الحقول التي تُبنى عليها مساواة خطأين.
+  @override
+  List<Object?> get props => [text, result];
+}
+
+/// محتوى شاشة نص المسألة كاملًا: النص والحدود والشرح والكود والأخطاء.
+class ProblemStatement extends Equatable {
+  /// ينشئ محتوى المسألة بكل حقوله؛ كلها مطلوبة حتى لا تظهر شاشة ناقصة.
+  const ProblemStatement({
+    required this.title,
+    required this.description,
+    required this.codeLabel,
+    required this.rating,
+    required this.timeLimit,
+    required this.memoryLimit,
+    required this.tags,
+    required this.inputSpec,
+    required this.steps,
+    required this.referenceCode,
+    required this.mistakes,
+    required this.quickRule,
+  });
+
+  /// اسم المسألة، وهو عنوان الشاشة الكبير.
+  final String title;
+
+  /// وصف قصير للمسألة يظهر تحت العنوان مباشرة.
+  final String description;
+
+  /// رمز المسألة في مصدرها، مثل CF 20C، يظهر في بطاقة البيانات.
+  final String codeLabel;
+
+  /// صعوبة المسألة رقميًّا على مقياس التقييم، مثل 1500.
+  final int rating;
+
+  /// حد الوقت بصيغة عرض جاهزة، مثل 2s.
+  final String timeLimit;
+
+  /// حد الذاكرة بصيغة عرض جاهزة، مثل 256MB.
+  final String memoryLimit;
+
+  /// وسوم الموضوعات بالإنجليزية، مثل Graphs وDijkstra.
+  final List<String> tags;
+
+  /// وصف صيغة المدخلات والمطلوب طباعته، يظهر بجانب الوسوم.
+  final String inputSpec;
+
+  /// خطوات الشرح البصري الأربع بترتيب عرضها.
+  final List<ExplanationStep> steps;
+
+  /// كود الحل المرجعي الكامل بلغة C++، يُعرض كما هو في بطاقة سوداء.
+  final String referenceCode;
+
+  /// الأخطاء الشائعة ونتائجها لجدول أسفل الشاشة.
+  final List<CommonMistake> mistakes;
+
+  /// قاعدة سريعة ختامية تربط نوع الأوزان بالخوارزمية المناسبة.
+  final String quickRule;
+
+  /// الحقول التي تُبنى عليها مساواة محتوَيين.
+  @override
+  List<Object?> get props => [
+        title,
+        description,
+        codeLabel,
+        rating,
+        timeLimit,
+        memoryLimit,
+        tags,
+        inputSpec,
+        steps,
+        referenceCode,
+        mistakes,
+        quickRule,
+      ];
 }

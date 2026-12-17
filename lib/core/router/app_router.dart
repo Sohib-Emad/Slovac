@@ -3,10 +3,6 @@
 
 import 'package:go_router/go_router.dart';
 
-import '../../features/problems/presentation/pages/problems_page.dart';
-import '../../features/problem_statement/presentation/pages/problem_statement_page.dart';
-import '../../features/workspace/presentation/pages/workspace_page.dart';
-
 import '../../features/auth/presentation/pages/create_account_page.dart';
 import '../../features/auth/presentation/pages/forgot_password_page.dart';
 import '../../features/auth/presentation/pages/reset_password_page.dart';
@@ -15,13 +11,16 @@ import '../../features/design_rules/presentation/pages/design_rules_page.dart';
 import '../../features/landing/presentation/pages/landing_page.dart';
 import '../../features/not_found/presentation/pages/not_found_page.dart';
 import '../../features/placeholders/presentation/pages/placeholder_page.dart';
+import '../../features/problem_statement/presentation/pages/problem_statement_page.dart';
+import '../../features/problems/presentation/pages/problems_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
+import '../../features/workspace/presentation/pages/workspace_page.dart';
 import 'app_routes.dart';
 
 /// Single route table mirroring the 16 screens + splash.
-/// Teammates' screens are placeholders until their branches land.
 /// جدول مسارات واحد يطابق الشاشات الست عشرة إضافة إلى شاشة البداية.
-/// شاشات باقي الفريق ما تزال placeholders مؤقتة حتى تجهز فروعهم.
+/// شاشات صهيب وعبد الباقي جاهزة، وشاشات ميرون وحنين ما تزال
+/// placeholders مؤقتة حتى تجهز فروعهم.
 /// ملاحظة: لا توجد حاليًّا إعادة توجيه أو حماية للمسارات (redirect/guard)؛
 /// كل مسار يُفتح مباشرة، وستُضاف الحماية عند ربط المصادقة الحقيقية.
 abstract final class AppRouter {
@@ -61,10 +60,10 @@ abstract final class AppRouter {
         path: AppRoutes.designRules,
         builder: (context, state) => const DesignRulesPage(),
       ),
-      // شاشات باقي الفريق: placeholders مؤقتة تحمل اسم صاحب كل شاشة.
-      // عند جاهزية أي شاشة يُستبدل الـ builder الخاص بها فقط، ويبقى المسار كما هو
+      // شاشات ميرون وحنين: placeholders مؤقتة تحمل اسم صاحب كل شاشة،
+      // وشاشات عبد الباقي الثلاث جاهزة بمساراتها نفسها. عند جاهزية أي
+      // شاشة متبقية يُستبدل الـ builder الخاص بها فقط ويبقى المسار كما هو
       // فلا تتأثر أي روابط أو أزرار تنقّل موجودة.
-      // --- Teammates' screens (placeholders) ---
       GoRoute(
         path: AppRoutes.dashboard,
         builder: (context, state) =>

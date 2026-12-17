@@ -1,21 +1,106 @@
-// بيانات محلية واقعية لتجربة حالات القائمة والفلاتر قبل ربط الـ API.
+// تنفيذ تجريبي محلي لعقد جلب المسائل، ببيانات مطابقة لجدول Figma.
+//
+// الصفوف العشرة هنا هي نفسها الظاهرة في فريم «01 Problems» بملف Figma
+// (الأسماء والموضوعات والصعوبات ونسب القبول والحالات)، حتى تطابق الشاشة
+// التصميم أثناء التطوير وقبل ربط API حقيقي. عند الربط يُستبدل هذا
+// التنفيذ وحده ويبقى باقي الكود كما هو.
+
 import '../../domain/entities/problem.dart';
 import '../../domain/repositories/problems_repository.dart';
 
+/// مصدر بيانات تجريبي يُرجع عيّنة مسائل ثابتة من الذاكرة.
 class MockProblemsRepository implements ProblemsRepository {
+  /// منشئ ثابت، لأن التنفيذ لا يحمل أي حالة متغيّرة.
   const MockProblemsRepository();
 
+  /// يُرجع قائمة العيّنة كاملة فورًا دون أي انتظار شبكة.
+  ///
+  /// القائمة ثابتة لا تتغيّر بين النداءات، فنتائج البحث والفلترة
+  /// في الشاشة قابلة للتنبؤ والاختبار.
   @override
   Future<List<Problem>> getProblems() async => _problems;
 
-  static final List<Problem> _problems = [
-    Problem(id: 'two-sum', title: 'مجموع زوجي', topic: 'Arrays', difficulty: ProblemDifficulty.easy, progress: ProblemProgress.solved, attempts: 1, updatedAt: DateTime(2026, 12, 14), acceptance: 82),
-    Problem(id: 'coin-change', title: 'تغيير العملات', topic: 'DP', difficulty: ProblemDifficulty.medium, progress: ProblemProgress.attempted, attempts: 3, updatedAt: DateTime(2026, 12, 13), acceptance: 46),
-    Problem(id: 'shortest-path', title: 'أقصر مسار', topic: 'Graphs', difficulty: ProblemDifficulty.medium, progress: ProblemProgress.solved, attempts: 2, updatedAt: DateTime(2026, 12, 12), acceptance: 61),
-    Problem(id: 'activity-selection', title: 'اختيار الأنشطة', topic: 'Greedy', difficulty: ProblemDifficulty.easy, progress: ProblemProgress.newProblem, attempts: 0, updatedAt: DateTime(2026, 12, 11), acceptance: 74),
-    Problem(id: 'prime-pairs', title: 'أزواج الأعداد الأولية', topic: 'Math', difficulty: ProblemDifficulty.hard, progress: ProblemProgress.attempted, attempts: 4, updatedAt: DateTime(2026, 12, 10), acceptance: 29),
-    Problem(id: 'palindrome', title: 'أطول مقطع متناظر', topic: 'Strings', difficulty: ProblemDifficulty.medium, progress: ProblemProgress.newProblem, attempts: 0, updatedAt: DateTime(2026, 12, 9), acceptance: 53),
-    Problem(id: 'islands', title: 'عدد الجزر', topic: 'Graphs', difficulty: ProblemDifficulty.easy, progress: ProblemProgress.solved, attempts: 1, updatedAt: DateTime(2026, 12, 8), acceptance: 68),
-    Problem(id: 'knapsack', title: 'حقيبة بسعة محدودة', topic: 'DP', difficulty: ProblemDifficulty.hard, progress: ProblemProgress.newProblem, attempts: 0, updatedAt: DateTime(2026, 12, 7), acceptance: 34),
+  /// صفوف جدول المسائل العشرة كما في Figma، بترتيب ظهورها نفسه.
+  static const List<Problem> _problems = [
+    Problem(
+      id: 'minimum-time',
+      title: 'أقل وقت للوصول',
+      topic: 'Graphs',
+      rating: 1500,
+      acceptance: 62,
+      status: ProblemStatus.wrongAnswer,
+    ),
+    Problem(
+      id: 'array-partition',
+      title: 'تقسيم المصفوفة',
+      topic: 'DP',
+      rating: 1400,
+      acceptance: 71,
+      status: ProblemStatus.accepted,
+    ),
+    Problem(
+      id: 'two-shortest-paths',
+      title: 'أقصر طريقين',
+      topic: 'Graphs',
+      rating: 1700,
+      acceptance: 48,
+      status: ProblemStatus.notTried,
+    ),
+    Problem(
+      id: 'number-game',
+      title: 'لعبة الأرقام',
+      topic: 'DP',
+      rating: 1700,
+      acceptance: 44,
+      status: ProblemStatus.timeLimit,
+    ),
+    Problem(
+      id: 'task-distribution',
+      title: 'توزيع المهام',
+      topic: 'Greedy',
+      rating: 1200,
+      acceptance: 78,
+      status: ProblemStatus.accepted,
+    ),
+    Problem(
+      id: 'longest-subsequence',
+      title: 'أطول تتابع',
+      topic: 'DP',
+      rating: 1600,
+      acceptance: 52,
+      status: ProblemStatus.wrongAnswer,
+    ),
+    Problem(
+      id: 'sorted-matrix-search',
+      title: 'بحث في مصفوفة مرتبة',
+      topic: 'Math',
+      rating: 1100,
+      acceptance: 84,
+      status: ProblemStatus.accepted,
+    ),
+    Problem(
+      id: 'tree-paths',
+      title: 'شجرة المسارات',
+      topic: 'Graphs',
+      rating: 1900,
+      acceptance: 36,
+      status: ProblemStatus.notTried,
+    ),
+    Problem(
+      id: 'minimum-coins',
+      title: 'عملات بأقل عدد',
+      topic: 'Greedy',
+      rating: 1300,
+      acceptance: 69,
+      status: ProblemStatus.notTried,
+    ),
+    Problem(
+      id: 'fair-division',
+      title: 'قسمة عادلة',
+      topic: 'Math',
+      rating: 1500,
+      acceptance: 57,
+      status: ProblemStatus.notTried,
+    ),
   ];
 }

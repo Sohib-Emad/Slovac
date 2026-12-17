@@ -31,6 +31,23 @@ abstract final class AppColors {
   static const onLime = Color(0xFF111210);
   // لون الأخطاء والتنبيهات الخطرة (مثل حدود الحقول غير الصحيحة).
   static const danger = Color(0xFFE5484D);
+  // سطح ثانوي أفتح قليلًا من الخلفية، يُستخدم للبانلات الداخلية داخل البطاقات
+  // البيضاء (مثل بانل شرح الخطوة وعمود التلميحات) وللوسوم الرمادية.
+  static const surfaceAlt = Color(0xFFF4F4F1);
+  static const surfaceAltDark = Color(0xFF1D1E25);
+  // لون الحدود والفواصل الرفيعة بين صفوف الجداول وداخل البطاقات.
+  static const border = Color(0xFFE2E2DC);
+  static const borderDark = Color(0xFF33343E);
+  // لافندر أعمق من اللون الثانوي، يُستخدم لحواف الرسم البياني وحلقة عقدة
+  // الهدف حتى تظل واضحة فوق الخلفية البيضاء.
+  static const lavenderDeep = Color(0xFF8F7FE8);
+  // ليموني باهت لخلفيات التنبيهات الهادئة (مثل بطاقة «قاعدة سريعة»).
+  static const limePale = Color(0xFFEEF6D8);
+  static const limePaleDark = Color(0xFF2A3319);
+  // الإطار الخارجي الليموني الباهت الذي يحيط بهيكل التطبيق في فريمات Figma،
+  // وخلفية الهيكل الأسود الذي يضم الشريط الجانبي ومنطقة المحتوى.
+  static const outerFrame = Color(0xFFD7E29B);
+  static const shell = Color(0xFF101010);
 }
 
 /// اختصارات ألوان على BuildContext تختار اللون المناسب للوضع الحالي تلقائيًّا،
@@ -42,4 +59,9 @@ extension SlovacColorsX on BuildContext {
   Color get card => isDark ? AppColors.panelDark : AppColors.panel;
   Color get text => isDark ? AppColors.inkDark : AppColors.ink;
   Color get subText => isDark ? AppColors.ink2Dark : AppColors.ink2;
+  // السطح الثانوي والحدود والليموني الباهت تتبدّل مع الوضع مثل باقي الرموز.
+  Color get surfaceAlt =>
+      isDark ? AppColors.surfaceAltDark : AppColors.surfaceAlt;
+  Color get borderColor => isDark ? AppColors.borderDark : AppColors.border;
+  Color get limePale => isDark ? AppColors.limePaleDark : AppColors.limePale;
 }
