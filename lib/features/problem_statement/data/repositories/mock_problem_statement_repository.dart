@@ -11,7 +11,7 @@ class MockProblemStatementRepository implements ProblemStatementRepository {
     input: 'السطر الأول يحتوي على N و M. بعده N أسطر تصف الشبكة، حيث S نقطة البداية وT الهدف و# حاجز.',
     output: 'اطبع أقل عدد من الحركات للوصول إلى الهدف، أو -1 إذا تعذّر الوصول.',
     sampleInput: '5 7\nS..#...\n.#...#.\n...#...\n.##..T.\n.......',
-    sampleOutput: '9',
+    sampleOutput: '8',
     steps: [
       ExplanationStep(title: 'افهم الحكاية', description: 'كل نقطة في الشبكة مكان ممكن للروبوت. الحواجز تمنع المرور، والحركة مسموحة في أربعة اتجاهات فقط.', caption: 'ابدأ من S، وتجنّب الخلايا المغلقة حتى تصل إلى T.'),
       ExplanationStep(title: 'حوّلها لنموذج', description: 'اعتبر كل خلية رأسًا في Graph، واربطها بالخلايا الفارغة المجاورة. كل الحواف وزنها واحد.', caption: 'المشكلة أصبحت إيجاد أقصر مسار في رسم بياني غير موزون.'),

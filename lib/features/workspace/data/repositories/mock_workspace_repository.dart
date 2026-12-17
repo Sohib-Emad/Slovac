@@ -9,7 +9,7 @@ class MockWorkspaceRepository implements WorkspaceRepository {
   Future<WorkspaceResult> runSamples(String code, String input) async {
     await Future<void>.delayed(const Duration(milliseconds: 450));
     final valid = code.trim().isNotEmpty && !code.contains('TODO') && input.trim().isNotEmpty;
-    return WorkspaceResult(output: valid ? '9\n' : 'Compilation error: complete the solution first.', accepted: valid, time: '0.02 s', memory: '4.8 MB');
+    return WorkspaceResult(output: valid ? '8\n' : 'Compilation error: complete the solution first.', accepted: valid, time: '0.02 s', memory: '4.8 MB');
   }
 
   @override

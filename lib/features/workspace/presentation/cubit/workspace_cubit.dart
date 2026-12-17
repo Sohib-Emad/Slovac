@@ -10,7 +10,7 @@ enum CodeLanguage { cpp17, cpp20, python, java }
 enum WorkspaceAction { idle, running, submitting }
 
 class WorkspaceState extends Equatable {
-  const WorkspaceState({this.language = CodeLanguage.cpp17, this.code = _starter, this.customInput = '', this.result, this.action = WorkspaceAction.idle, this.hints = 0, this.activeTab = 0});
+  const WorkspaceState({this.language = CodeLanguage.cpp17, this.code = '#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    // TODO: اقرأ الشبكة ونفّذ BFS\n    return 0;\n}', this.customInput = '', this.result, this.action = WorkspaceAction.idle, this.hints = 0, this.activeTab = 0});
   final CodeLanguage language;
   final String code, customInput;
   final WorkspaceResult? result;
