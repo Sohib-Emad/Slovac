@@ -5,14 +5,15 @@ import 'package:slovac/features/workspace/presentation/cubit/workspace_cubit.dar
 
 void main() {
   group('WorkspaceCubit', () {
-    test('يبدأ بـ C++17 وقالب بدايتها في اثني عشر سطرًا', () {
+    test('يبدأ بـ C++17 وحل Figma وتلميحين مفتوحين ونتيجة مقبولة', () {
       final cubit = WorkspaceCubit();
       addTearDown(cubit.close);
       expect(cubit.state.language, CodeLanguage.cpp17);
       expect(cubit.state.code, WorkspaceCubit.cppStarter);
-      expect(cubit.state.code.split('\n'), hasLength(12));
-      expect(cubit.state.hints, 0);
-      expect(cubit.state.result, isNull);
+      expect(cubit.state.code.split('\n'), hasLength(20));
+      expect(cubit.state.hints, 2);
+      expect(cubit.state.result?.accepted, isTrue);
+      expect(cubit.state.result?.output, '12');
     });
 
     test('تبديل اللغة يستبدل القالب غير المعدّل فقط', () {
@@ -42,8 +43,7 @@ void main() {
     test('التلميح الرابع ينزّل الحل الكامل في المحرر', () {
       final cubit = WorkspaceCubit();
       addTearDown(cubit.close);
-      cubit.revealHint();
-      cubit.revealHint();
+      // يبدأ بتلميحين مفتوحين كما في Figma.
       cubit.revealHint();
       expect(cubit.state.hints, 3);
       expect(cubit.state.code, WorkspaceCubit.cppStarter);
@@ -55,9 +55,10 @@ void main() {
       expect(cubit.state.hints, 4);
     });
 
-    test('تشغيل الأمثلة بقالب البداية يعيد رسالة عدم اكتمال', () async {
+    test('تشغيل الأمثلة بكود فيه TODO يعيد رسالة عدم اكتمال', () async {
       final cubit = WorkspaceCubit();
       addTearDown(cubit.close);
+      cubit.setCode('// TODO: اكتب الحل');
       await cubit.runSamples();
       expect(cubit.state.result?.accepted, isFalse);
       expect(cubit.state.action, WorkspaceAction.idle);
@@ -69,28 +70,28 @@ void main() {
       cubit.setCode(WorkspaceCubit.cppSolution);
       await cubit.runSamples();
       expect(cubit.state.result?.accepted, isTrue);
-      expect(cubit.state.result?.output, '7');
+      expect(cubit.state.result?.output, '12');
     });
 
-    test('الإدخال المخصص يحسب أقصر مسافة فعلًا', () async {
+    test('الإدخال المخصص يحسب أكبر مجموع من غير تجاور فعلًا', () async {
       final cubit = WorkspaceCubit();
       addTearDown(cubit.close);
       cubit.setCode(WorkspaceCubit.cppSolution);
-      // إدخال Figma الافتراضي: 1 ← 2 ← 3 بمجموع 4+4 = 8.
+      // إدخال Figma الافتراضي: 2 + 9 + 1 = 12.
       await cubit.runCustom();
       expect(cubit.state.result?.accepted, isTrue);
-      expect(cubit.state.result?.output, '8');
-      // إدخال بلا طريق يعيد -1 كما يطلب نص المسألة.
-      cubit.setInput('2 0\n1 2');
+      expect(cubit.state.result?.output, '12');
+      // إدخال آخر: أفضل اختيار 2 + 4 = 6.
+      cubit.setInput('4\n1 2 3 4');
       await cubit.runCustom();
-      expect(cubit.state.result?.output, '-1');
+      expect(cubit.state.result?.output, '6');
       // صيغة ناقصة تعيد خطأ صيغة لا نتيجة مضللة.
-      cubit.setInput('3 2\n1 2');
+      cubit.setInput('3\n1 2');
       await cubit.runCustom();
       expect(cubit.state.result?.accepted, isFalse);
     });
 
-    test('الإرسال يقبل حل قائمة الأولوية ويرفض غيره', () async {
+    test('الإرسال يقبل حل DP ويرفض غيره', () async {
       final cubit = WorkspaceCubit();
       addTearDown(cubit.close);
       cubit.setCode('int main() { return 0; }');

@@ -34,14 +34,14 @@ extension CodeLanguageLabel on CodeLanguage {
   String get label => switch (this) {
         CodeLanguage.cpp17 => 'C++17',
         CodeLanguage.cpp20 => 'C++20',
-        CodeLanguage.python => 'Python 3',
+        CodeLanguage.python => 'Python',
         CodeLanguage.java => 'Java',
       };
 
   /// اسم الملف الافتراضي للغة، يظهر بجانب عدد أسطر الكود.
   String get fileName => switch (this) {
-        CodeLanguage.cpp17 || CodeLanguage.cpp20 => 'main.cpp',
-        CodeLanguage.python => 'main.py',
+        CodeLanguage.cpp17 || CodeLanguage.cpp20 => 'solution.cpp',
+        CodeLanguage.python => 'solution.py',
         CodeLanguage.java => 'Main.java',
       };
 }
@@ -61,14 +61,21 @@ enum WorkspaceAction {
 /// حالة مساحة الكود في لحظة معيّنة؛ ثابتة وتتغيّر بنسخ جديدة.
 class WorkspaceState extends Equatable {
   /// ينشئ الحالة الافتراضية: C++17 بقالب بدايتها، وإدخال مخصص
-  /// بمثال Figma الجاهز، وبلا نتيجة أو تلميحات مكشوفة.
+  /// بمثال Figma الجاهز، وتلميحين مفتوحين ونتيجة مقبولة كما في الفريم.
   const WorkspaceState({
     this.language = CodeLanguage.cpp17,
     this.code = WorkspaceCubit.cppStarter,
-    this.customInput = '3 2\n1 2 4\n2 3 4\n1 3',
-    this.result,
+    this.customInput = '5\n2 7 9 3 1',
+    // الحالة الابتدائية كما في فريم Figma: تلميحان مفتوحان وآخر
+    // إرسال مقبول، حتى تطابق الشاشة التصميم من أول فتح.
+    this.result = const WorkspaceResult(
+      output: '12',
+      accepted: true,
+      time: '0.42s',
+      memory: '18 MB',
+    ),
     this.action = WorkspaceAction.idle,
-    this.hints = 0,
+    this.hints = 2,
     this.codeRevision = 0,
   });
 
@@ -143,161 +150,81 @@ class WorkspaceCubit extends Cubit<WorkspaceState> {
   /// مصدر عمليات المحكّم عبر العقد فقط.
   final WorkspaceRepository _repository;
 
-  /// قالب بداية C++ كما في Figma: قراءة n وm وتعليق مكان الحل،
-  /// في اثني عشر سطرًا بالضبط كما يظهر في شريط المحرر.
-  static const cppStarter = '#include <bits/stdc++.h>\n'
-      'using namespace std;\n'
-      '\n'
-      'int main() {\n'
-      '    ios::sync_with_stdio(false);\n'
-      '    cin.tie(nullptr);\n'
-      '    int n, m;\n'
-      '    cin >> n >> m;\n'
-      '    // اقرأ الطرق وابنِ الجراف هنا\n'
-      '    // TODO: نفّذ Dijkstra واطبع أقل وقت\n'
-      '    return 0;\n'
-      '}';
+  /// حل C++ كما في فريم Figma الحقيقي (solution.cpp)، وهو نفسه الحل
+  /// الكامل الذي ينزّل عند كشف التلميح الرابع. ملحوظة: كود الفريم
+  /// يقرأ dp[i - 2] عند i = 1، فأضفنا حارسًا حتى لا يقرأ خارج المصفوفة.
+  static const cppStarter = r'''#include <bits/stdc++.h>
+using namespace std;
 
-  /// قالب بداية Python: دالة main فارغة مكان الحل.
-  static const pythonStarter = 'import sys\n'
-      'import heapq\n'
-      '\n'
-      'def main():\n'
-      '    data = list(map(int, sys.stdin.read().split()))\n'
-      '    # TODO: ابنِ الجراف ونفّذ Dijkstra واطبع أقل وقت\n'
-      '    pass\n'
-      '\n'
-      'if __name__ == "__main__":\n'
-      '    main()';
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    int n;
+    if (!(cin >> n)) return 0;
+    vector<long long> a(n);
+    for (auto &x : a) cin >> x;
+
+    vector<long long> dp(n + 1, 0);
+    for (int i = 1; i <= n; i++) {
+        dp[i] = max(dp[i - 1],
+                    (i >= 2 ? dp[i - 2] : 0) + a[i - 1]);
+    }
+    cout << dp[n] << "\n";
+    return 0;
+}''';
+
+  /// قالب بداية Python بحل DP نفسه.
+  static const pythonStarter = r'''import sys
+
+def main():
+    data = list(map(int, sys.stdin.read().split()))
+    if not data:
+        return
+    n, a = data[0], data[1:1 + data[0]]
+    dp = [0] * (n + 1)
+    for i in range(1, n + 1):
+        take = (dp[i - 2] if i >= 2 else 0) + a[i - 1]
+        dp[i] = max(dp[i - 1], take)
+    print(dp[n])
+
+if __name__ == "__main__":
+    main()''';
 
   /// قالب بداية Java: كلاس Main ودالة main فارغة مكان الحل.
-  static const javaStarter = 'import java.util.*;\n'
-      '\n'
-      'public class Main {\n'
-      '    public static void main(String[] args) {\n'
-      '        Scanner sc = new Scanner(System.in);\n'
-      '        // TODO: اقرأ الطرق ونفّذ Dijkstra واطبع أقل وقت\n'
-      '    }\n'
-      '}';
+  static const javaStarter = r'''import java.util.*;
 
-  /// حل C++ الكامل الذي ينزّل في المحرر عند كشف التلميح الرابع.
-  static const cppSolution = '#include <bits/stdc++.h>\n'
-      'using namespace std;\n'
-      '\n'
-      'int main() {\n'
-      '    ios::sync_with_stdio(false);\n'
-      '    cin.tie(nullptr);\n'
-      '\n'
-      '    int n, m;\n'
-      '    if (!(cin >> n >> m)) return 0;\n'
-      '    vector<vector<pair<int, int>>> adj(n + 1);\n'
-      '    for (int i = 0; i < m; i++) {\n'
-      '        int u, v, w;\n'
-      '        cin >> u >> v >> w;\n'
-      '        adj[u].push_back({v, w});\n'
-      '        adj[v].push_back({u, w});\n'
-      '    }\n'
-      '    int s, t;\n'
-      '    cin >> s >> t;\n'
-      '\n'
-      '    const long long INF = (long long)4e18;\n'
-      '    vector<long long> dist(n + 1, INF);\n'
-      '    dist[s] = 0;\n'
-      '    using pli = pair<long long, int>;\n'
-      '    priority_queue<pli, vector<pli>, greater<pli>> pq;\n'
-      '    pq.push({0, s});\n'
-      '    while (!pq.empty()) {\n'
-      '        auto [d, u] = pq.top();\n'
-      '        pq.pop();\n'
-      '        if (d != dist[u]) continue;\n'
-      '        for (auto [v, w] : adj[u]) {\n'
-      '            if (dist[v] > d + w) {\n'
-      '                dist[v] = d + w;\n'
-      '                pq.push({dist[v], v});\n'
-      '            }\n'
-      '        }\n'
-      '    }\n'
-      '    cout << (dist[t] == INF ? -1 : dist[t]) << "\\n";\n'
-      '    return 0;\n'
-      '}';
+public class Main {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        // TODO: احسب أكبر مجموع من غير تجاور بـ DP
+    }
+}''';
+
+  /// حل C++ الكامل الذي ينزّل في المحرر عند كشف التلميح الرابع، وهو
+  /// نفسه المعروض ابتداءً كما في Figma.
+  static const cppSolution = cppStarter;
 
   /// حل Python الكامل الذي ينزّل في المحرر عند كشف التلميح الرابع.
-  static const pythonSolution = 'import sys\n'
-      'import heapq\n'
-      '\n'
-      'def main():\n'
-      '    data = list(map(int, sys.stdin.read().split()))\n'
-      '    if not data:\n'
-      '        return\n'
-      '    it = iter(data)\n'
-      '    n = next(it); m = next(it)\n'
-      '    adj = [[] for _ in range(n + 1)]\n'
-      '    for _ in range(m):\n'
-      '        u = next(it); v = next(it); w = next(it)\n'
-      '        adj[u].append((v, w))\n'
-      '        adj[v].append((u, w))\n'
-      '    s = next(it); t = next(it)\n'
-      '    INF = 10 ** 18\n'
-      '    dist = [INF] * (n + 1)\n'
-      '    dist[s] = 0\n'
-      '    pq = [(0, s)]\n'
-      '    while pq:\n'
-      '        d, u = heapq.heappop(pq)\n'
-      '        if d != dist[u]:\n'
-      '            continue\n'
-      '        for v, w in adj[u]:\n'
-      '            if dist[v] > d + w:\n'
-      '                dist[v] = d + w\n'
-      '                heapq.heappush(pq, (dist[v], v))\n'
-      '    print(-1 if dist[t] == INF else dist[t])\n'
-      '\n'
-      'if __name__ == "__main__":\n'
-      '    main()';
+  static const pythonSolution = pythonStarter;
 
   /// حل Java الكامل الذي ينزّل في المحرر عند كشف التلميح الرابع.
-  static const javaSolution = 'import java.util.*;\n'
-      '\n'
-      'public class Main {\n'
-      '    public static void main(String[] args) {\n'
-      '        Scanner sc = new Scanner(System.in);\n'
-      '        if (!sc.hasNextInt()) return;\n'
-      '        int n = sc.nextInt();\n'
-      '        int m = sc.nextInt();\n'
-      '        List<List<int[]>> adj = new ArrayList<>();\n'
-      '        for (int i = 0; i <= n; i++) adj.add(new ArrayList<>());\n'
-      '        for (int i = 0; i < m; i++) {\n'
-      '            int u = sc.nextInt();\n'
-      '            int v = sc.nextInt();\n'
-      '            int w = sc.nextInt();\n'
-      '            adj.get(u).add(new int[]{v, w});\n'
-      '            adj.get(v).add(new int[]{u, w});\n'
-      '        }\n'
-      '        int s = sc.nextInt();\n'
-      '        int t = sc.nextInt();\n'
-      '        long[] dist = new long[n + 1];\n'
-      '        Arrays.fill(dist, Long.MAX_VALUE);\n'
-      '        dist[s] = 0;\n'
-      '        PriorityQueue<long[]> pq =\n'
-      '            new PriorityQueue<>(Comparator.comparingLong(a -> a[0]));\n'
-      '        pq.add(new long[]{0, s});\n'
-      '        while (!pq.isEmpty()) {\n'
-      '            long[] cur = pq.poll();\n'
-      '            long d = cur[0];\n'
-      '            int u = (int) cur[1];\n'
-      '            if (d != dist[u]) continue;\n'
-      '            for (int[] e : adj.get(u)) {\n'
-      '                int v = e[0];\n'
-      '                long nd = d + e[1];\n'
-      '                if (nd < dist[v]) {\n'
-      '                    dist[v] = nd;\n'
-      '                    pq.add(new long[]{nd, v});\n'
-      '                }\n'
-      '            }\n'
-      '        }\n'
-      '        System.out.println(\n'
-      '            dist[t] == Long.MAX_VALUE ? -1 : dist[t]);\n'
-      '    }\n'
-      '}';
+  static const javaSolution = r'''import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner sc = new Scanner(System.in);
+        int n = sc.nextInt();
+        long[] a = new long[n];
+        for (int i = 0; i < n; i++) a[i] = sc.nextLong();
+        long[] dp = new long[n + 1];
+        for (int i = 1; i <= n; i++) {
+            long take = (i >= 2 ? dp[i - 2] : 0) + a[i - 1];
+            dp[i] = Math.max(dp[i - 1], take);
+        }
+        System.out.println(dp[n]);
+    }
+}''';
 
   /// قالب بداية لغة معيّنة؛ نسختا C++ تتشاركان القالب نفسه.
   static String starterFor(CodeLanguage language) => switch (language) {
