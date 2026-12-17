@@ -3,6 +3,10 @@
 
 import 'package:go_router/go_router.dart';
 
+import '../../features/problems/presentation/pages/problems_page.dart';
+import '../../features/problem_statement/presentation/pages/problem_statement_page.dart';
+import '../../features/workspace/presentation/pages/workspace_page.dart';
+
 import '../../features/auth/presentation/pages/create_account_page.dart';
 import '../../features/auth/presentation/pages/forgot_password_page.dart';
 import '../../features/auth/presentation/pages/reset_password_page.dart';
@@ -78,20 +82,15 @@ abstract final class AppRouter {
       ),
       GoRoute(
         path: AppRoutes.problems,
-        builder: (context, state) =>
-            const PlaceholderPage(title: 'Problems', owner: 'عبد الباقي'),
+        builder: (context, state) => const ProblemsPage(),
       ),
       GoRoute(
         path: AppRoutes.problemStatement,
-        builder: (context, state) => const PlaceholderPage(
-          title: 'Problem statement',
-          owner: 'عبد الباقي',
-        ),
+        builder: (context, state) => const ProblemStatementPage(),
       ),
       GoRoute(
         path: AppRoutes.workspace,
-        builder: (context, state) =>
-            const PlaceholderPage(title: 'Code workspace', owner: 'عبد الباقي'),
+        builder: (context, state) => const WorkspacePage(),
       ),
       GoRoute(
         path: AppRoutes.onboarding,
