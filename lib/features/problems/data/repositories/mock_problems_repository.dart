@@ -1,9 +1,9 @@
-// تنفيذ تجريبي محلي لعقد جلب المسائل، ببيانات مطابقة لجدول Figma.
+// تنفيذ تجريبي محلي لعقد جلب المسائل، ببيانات مطابقة لفريم Figma الحقيقي.
 //
-// الصفوف العشرة هنا هي نفسها الظاهرة في فريم «01 Problems» بملف Figma
-// (الأسماء والموضوعات والصعوبات ونسب القبول والحالات)، حتى تطابق الشاشة
-// التصميم أثناء التطوير وقبل ربط API حقيقي. عند الربط يُستبدل هذا
-// التنفيذ وحده ويبقى باقي الكود كما هو.
+// الصفوف الستة هنا هي نفسها الظاهرة في فريم «المسائل» (الأسماء
+// والأكواد والموضوعات والمستويات والحالات الملوّنة)، حتى تطابق
+// الشاشة التصميم أثناء التطوير وقبل ربط API حقيقي. عند الربط
+// يُستبدل هذا التنفيذ وحده ويبقى باقي الكود كما هو.
 
 import '../../domain/entities/problem.dart';
 import '../../domain/repositories/problems_repository.dart';
@@ -20,87 +20,73 @@ class MockProblemsRepository implements ProblemsRepository {
   @override
   Future<List<Problem>> getProblems() async => _problems;
 
-  /// صفوف جدول المسائل العشرة كما في Figma، بترتيب ظهورها نفسه.
+  /// صفوف جدول المسائل الستة كما في Figma، بترتيب ظهورها نفسه.
   static const List<Problem> _problems = [
     Problem(
-      id: 'minimum-time',
-      title: 'أقل وقت للوصول',
-      topic: 'Graphs',
-      rating: 1500,
+      id: 'shortest-path-network',
+      title: 'أقصر طريق في الشبكة',
+      topic: 'DP',
+      rating: 1730,
       acceptance: 62,
+      status: ProblemStatus.accepted,
+      code: '1730C',
+      level: 'متوسط',
+      statusDetail: 'AC · 0.42s',
+    ),
+    Problem(
+      id: 'connected-components',
+      title: 'مكونات متصلة',
+      topic: 'Graphs',
+      rating: 1791,
+      acceptance: 55,
+      status: ProblemStatus.attempted,
+      code: '1791F',
+      level: 'متوسط',
+      statusDetail: 'محاولتان',
+    ),
+    Problem(
+      id: 'activity-selection',
+      title: 'اختيار الأنشطة',
+      topic: 'Greedy',
+      rating: 1846,
+      acceptance: 71,
       status: ProblemStatus.wrongAnswer,
+      code: '1846E',
+      level: 'سهل',
+      statusDetail: 'WA · test 7',
+    ),
+    Problem(
+      id: 'count-ways',
+      title: 'عدّ الطرق',
+      topic: 'DP',
+      rating: 1675,
+      acceptance: 44,
+      status: ProblemStatus.notTried,
+      code: '1675C',
+      level: 'صعب',
+      statusDetail: 'لم تبدأ',
+    ),
+    Problem(
+      id: 'shortest-cycle',
+      title: 'أقصر دورة',
+      topic: 'Graphs',
+      rating: 1705,
+      acceptance: 48,
+      status: ProblemStatus.notTried,
+      code: '1705E',
+      level: 'صعب',
+      statusDetail: 'لم تبدأ',
     ),
     Problem(
       id: 'array-partition',
       title: 'تقسيم المصفوفة',
-      topic: 'DP',
-      rating: 1400,
-      acceptance: 71,
-      status: ProblemStatus.accepted,
-    ),
-    Problem(
-      id: 'two-shortest-paths',
-      title: 'أقصر طريقين',
-      topic: 'Graphs',
-      rating: 1700,
-      acceptance: 48,
-      status: ProblemStatus.notTried,
-    ),
-    Problem(
-      id: 'number-game',
-      title: 'لعبة الأرقام',
-      topic: 'DP',
-      rating: 1700,
-      acceptance: 44,
-      status: ProblemStatus.timeLimit,
-    ),
-    Problem(
-      id: 'task-distribution',
-      title: 'توزيع المهام',
-      topic: 'Greedy',
-      rating: 1200,
+      topic: 'Math',
+      rating: 1741,
       acceptance: 78,
       status: ProblemStatus.accepted,
-    ),
-    Problem(
-      id: 'longest-subsequence',
-      title: 'أطول تتابع',
-      topic: 'DP',
-      rating: 1600,
-      acceptance: 52,
-      status: ProblemStatus.wrongAnswer,
-    ),
-    Problem(
-      id: 'sorted-matrix-search',
-      title: 'بحث في مصفوفة مرتبة',
-      topic: 'Math',
-      rating: 1100,
-      acceptance: 84,
-      status: ProblemStatus.accepted,
-    ),
-    Problem(
-      id: 'tree-paths',
-      title: 'شجرة المسارات',
-      topic: 'Graphs',
-      rating: 1900,
-      acceptance: 36,
-      status: ProblemStatus.notTried,
-    ),
-    Problem(
-      id: 'minimum-coins',
-      title: 'عملات بأقل عدد',
-      topic: 'Greedy',
-      rating: 1300,
-      acceptance: 69,
-      status: ProblemStatus.notTried,
-    ),
-    Problem(
-      id: 'fair-division',
-      title: 'قسمة عادلة',
-      topic: 'Math',
-      rating: 1500,
-      acceptance: 57,
-      status: ProblemStatus.notTried,
+      code: '1741B',
+      level: 'سهل',
+      statusDetail: 'AC · 0.18s',
     ),
   ];
 }

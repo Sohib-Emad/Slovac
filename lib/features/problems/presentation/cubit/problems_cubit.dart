@@ -49,8 +49,10 @@ class ProblemsState extends Equatable {
   List<Problem> get visible {
     final needle = query.trim().toLowerCase();
     return problems.where((problem) {
-      final matchesQuery =
-          needle.isEmpty || problem.title.toLowerCase().contains(needle);
+      // البحث يطابق اسم المسألة أو كودها (مثل 1730C) معًا.
+      final matchesQuery = needle.isEmpty ||
+          problem.title.toLowerCase().contains(needle) ||
+          problem.code.toLowerCase().contains(needle);
       final matchesTopic = topic == null || problem.topic == topic;
       return matchesQuery && matchesTopic;
     }).toList();
