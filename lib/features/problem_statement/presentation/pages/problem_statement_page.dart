@@ -119,7 +119,7 @@ class _GridPainter extends CustomPainter {
     final cell = math.min(size.width / (cols + 1), size.height / (rows + 1));
     final left = (size.width - cell * cols) / 2, top = (size.height - cell * rows) / 2;
     final wall = <int>{3, 12, 19, 24, 25};
-    final path = <int>{0, 1, 2, 9, 10, 11, 18, 26, 33};
+    final path = <int>{0, 1, 2, 9, 10, 11, 16, 17, 18, 23, 26, 30, 31, 32, 33};
     for (var r = 0; r < rows; r++) {
       for (var c = 0; c < cols; c++) {
         final index = r * cols + c;
