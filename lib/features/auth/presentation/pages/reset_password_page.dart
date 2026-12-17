@@ -2,8 +2,10 @@
 // ملف: شاشة تعيين كلمة مرور جديدة
 // --------------------------------------------------------------------------
 // الغرض: الخطوة الثانية من استعادة كلمة المرور: إدخال الرمز المرسل
-// وكلمة مرور جديدة وتأكيدها. عند النجاح يعود المستخدم إلى تسجيل
-// الدخول. التنفيذ الحالي تجريبي: لا يقبل إلا الرمز 123456.
+// وكلمة مرور جديدة وتأكيدها مع شريط القوة وقائمة الشروط، بنفس شكل
+// فريم Figma (مع إصلاح تداخل العنوان والوصف الموجود في الفريم نفسه).
+// عند النجاح يعود المستخدم إلى تسجيل الدخول. التنفيذ الحالي تجريبي:
+// لا يقبل إلا الرمز 123456، لذلك يبقى حقل الكود رغم غيابه عن الفريم.
 // ==========================================================================
 
 import 'package:flutter/material.dart';
@@ -11,10 +13,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:slovac/core/router/app_routes.dart';
-import 'package:slovac/core/theme/app_colors.dart';
-import 'package:slovac/core/widgets/bento_card.dart';
-import 'package:slovac/core/widgets/buttons.dart';
-import 'package:slovac/core/widgets/slovac_text_field.dart';
 
 import '../../data/repositories/mock_auth_repository.dart';
 import '../cubit/auth_cubit.dart';
@@ -60,31 +58,27 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
   }
 
   // إرسال النموذج: أولًا التحقق من الحقول (رمز من 6 أرقام، وكلمة
-  // مرور جديدة 6 أحرف فأكثر، وتطابق تأكيدها معها)؛ فإن فشل أي تحقق
-  // ظهرت الرسالة تحت الحقل ولم يُرسل شيء. عندها نمسح الخطأ السابق
-  // ونطلب من الـ Cubit تغيير كلمة المرور.
+  // مرور جديدة 8 أحرف فأكثر وفيها رقم وحرف كبير، وتطابق تأكيدها
+  // معها)؛ فإن فشل أي تحقق ظهرت الرسالة تحت الحقل ولم يُرسل شيء.
+  // عندها نمسح الخطأ السابق ونطلب من الـ Cubit تغيير كلمة المرور.
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _errorMessage = null);
     context.read<AuthCubit>().resetPassword(
-          code: _codeController.text.trim(),
-          newPassword: _passwordController.text,
-        );
+      code: _codeController.text.trim(),
+      newPassword: _passwordController.text,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    // الهيكل المشترك لشاشات المصادقة (التميمة والشعار والعنوان وتبويبات
-    // التنقل بين تسجيل الدخول وحساب جديد ونسيت كلمة المرور)؛ وقيمة
-    // activeRoute تحدّد التبويب المميّز حاليًا في هذه الشاشة.
+    // الهيكل المشترك بنفس تخطيط Figma: الكارت الأسود بعنوانه ووصفه،
+    // وكارت النموذج بعنوان «إعادة تعيين كلمة المرور» دون تداخل.
     return AuthScaffold(
-      title: 'باسورد جديد',
-      subtitle: 'اكتب الكود اللي وصلك واختار باسورد جديد لحسابك.',
-      // No dedicated tab for this page; keep "نسيت الباسورد" highlighted
-      // since resetting is the second half of that flow.
-      // بالعربية: لا تبويب خاصًا لهذه الشاشة، لذا يبقى تبويب «نسيت
-      // كلمة المرور» مميّزًا لأنها النصف الثاني من العملية نفسها.
-      activeRoute: AppRoutes.forgotPassword,
+      heroTitle: 'كلمة مرور جديدة،\nوبداية جديدة.',
+      heroSubtitle: 'اختار كلمة مرور قوية، وبعدها ارجع لخطتك وسباقك الجاي.',
+      title: 'إعادة تعيين كلمة المرور',
+      subtitle: 'اختار كلمة مرور من 8 أحرف على الأقل، وفيها رقم وحرف كبير.',
       // BlocConsumer يجمع دورين: listener للآثار الجانبية (التنقل
       // والرسائل المنبثقة) وbuilder لبناء النموذج حسب حالة التحميل،
       // وlistenWhen يضمن ألا نتفاعل إلا مع نتيجة عملية هذه الشاشة.
@@ -100,7 +94,9 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
           if (state.status == AuthStatus.success) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                content: Text('تم تغيير الباسورد، سجّل دخول بالباسورد الجديد'),
+                content: Text(
+                  'تم تغيير كلمة المرور، سجّل دخول بكلمة المرور الجديدة',
+                ),
               ),
             );
             context.go(AppRoutes.signIn);
@@ -114,86 +110,102 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
         builder: (context, state) {
           // أثناء التحميل يُعطَّل زر الإرسال حتى لا تُرسل العملية مرتين.
           final loading = state.isLoading;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              BentoCard(
-                padding: const EdgeInsets.all(24),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // شريط الخطأ: يظهر فقط بعد محاولة فاشلة، ويحمل
-                      // رسالة المستودع كما هي.
-                      if (_errorMessage != null) ...[
-                        AuthErrorBanner(message: _errorMessage!),
-                        const SizedBox(height: 16),
-                      ],
-                      // حقول النموذج الثلاثة: الرمز، وكلمة المرور الجديدة،
-                      // وتأكيدها، ولكل حقل قاعدة تحقق خاصة به.
-                      SlovacTextField(
-                        label: 'كود إعادة التعيين',
-                        hint: '123456',
-                        controller: _codeController,
-                        keyboardType: TextInputType.number,
-                        textInputAction: TextInputAction.next,
-                        icon: Icons.pin_outlined,
-                        validator: validateResetCode,
-                      ),
-                      const SizedBox(height: 16),
-                      SlovacTextField(
-                        label: 'الباسورد الجديد',
-                        hint: '6 حروف على الأقل',
-                        controller: _passwordController,
-                        obscure: true,
-                        textInputAction: TextInputAction.next,
-                        icon: Icons.lock_outline_rounded,
-                        validator: validatePassword,
-                      ),
-                      const SizedBox(height: 16),
-                      SlovacTextField(
-                        label: 'أكّد الباسورد الجديد',
-                        hint: 'اكتبه تاني',
-                        controller: _confirmController,
-                        obscure: true,
-                        textInputAction: TextInputAction.done,
-                        icon: Icons.lock_outline_rounded,
-                        validator:
-                            confirmPasswordValidator(_passwordController),
-                        onFieldSubmitted: (_) => _submit(),
-                      ),
-                      const SizedBox(height: 24),
-                      // زر تغيير كلمة المرور: مؤشر تحميل وتعطيل أثناء الطلب.
-                      PrimaryButton(
-                        label: 'تغيير الباسورد',
-                        icon: Icons.arrow_back_rounded,
-                        expanded: true,
-                        loading: loading,
-                        onPressed: loading ? null : _submit,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              // رابط سفلي لمن لم يصله الرمز: عودة إلى شاشة طلب رمز جديد.
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'الكود ما وصلكش؟',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: context.subText,
-                        ),
-                  ),
-                  TextButton(
-                    onPressed: () => context.go(AppRoutes.forgotPassword),
-                    child: const Text('ابعت كود جديد'),
-                  ),
+          return Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // شريط الخطأ: يظهر فقط بعد محاولة فاشلة، ويحمل
+                // رسالة المستودع كما هي.
+                if (_errorMessage != null) ...[
+                  AuthErrorBanner(message: _errorMessage!),
+                  const SizedBox(height: 18),
                 ],
-              ),
-            ],
+                // حقل الكود: غير موجود في فريم Figma، لكنه ضروري
+                // لعمل التدفق الحالي (الرمز التجريبي 123456).
+                AuthTextField(
+                  label: 'كود إعادة التعيين',
+                  hint: '123456',
+                  controller: _codeController,
+                  latin: true,
+                  keyboardType: TextInputType.number,
+                  textInputAction: TextInputAction.next,
+                  validator: validateResetCode,
+                ),
+                const SizedBox(height: 18),
+                AuthTextField(
+                  label: 'كلمة المرور الجديدة',
+                  hint: '••••••••••',
+                  controller: _passwordController,
+                  latin: true,
+                  obscure: true,
+                  textInputAction: TextInputAction.next,
+                  validator: validateNewPassword,
+                ),
+                const SizedBox(height: 16),
+                // شريط قوة كلمة المرور يتحدّث لحظيًّا أثناء الكتابة.
+                PasswordStrengthBar(controller: _passwordController),
+                const SizedBox(height: 18),
+                AuthTextField(
+                  label: 'تأكيد كلمة المرور',
+                  hint: '••••••••••',
+                  controller: _confirmController,
+                  latin: true,
+                  obscure: true,
+                  textInputAction: TextInputAction.done,
+                  validator: confirmPasswordValidator(_passwordController),
+                  onFieldSubmitted: (_) => _submit(),
+                ),
+                const SizedBox(height: 20),
+                // قائمة الشروط بعلامات صح تتحدّث مع الكتابة. الشرطان
+                // الأولان يُفحصان فعليًّا هنا؛ أما اختلافها عن كلمة
+                // المرور القديمة فلا يعرفه العميل، فيتحقق منه الخادم
+                // عند الحفظ، ويظهر هنا كمذكّرة تكتمل باكتمال الشرطين.
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _passwordController,
+                  builder: (context, value, _) {
+                    final password = value.text;
+                    final longEnough = password.length >= 8;
+                    final digitAndUpper =
+                        RegExp(r'\d').hasMatch(password) &&
+                        RegExp(r'[A-Z]').hasMatch(password);
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        PasswordRequirement(
+                          label: '8 أحرف أو أكثر',
+                          met: longEnough,
+                        ),
+                        const SizedBox(height: 8),
+                        PasswordRequirement(
+                          label: 'رقم وحرف كبير',
+                          met: digitAndUpper,
+                        ),
+                        const SizedBox(height: 8),
+                        PasswordRequirement(
+                          label: 'مختلفة عن كلمة المرور القديمة',
+                          met: longEnough && digitAndUpper,
+                        ),
+                      ],
+                    );
+                  },
+                ),
+                const SizedBox(height: 24),
+                // زر حفظ كلمة المرور الأسود الكبسولة؛ مؤشر تحميل أثناء الطلب.
+                AuthPrimaryButton(
+                  label: 'حفظ كلمة المرور',
+                  loading: loading,
+                  onPressed: loading ? null : _submit,
+                ),
+                const SizedBox(height: 20),
+                // رابط سفلي لمن لم يصله الرمز: عودة إلى شاشة طلب رمز جديد.
+                AuthFooterLink(
+                  question: 'الكود ما وصلكش؟',
+                  linkLabel: 'ابعت كود جديد',
+                  onTap: () => context.go(AppRoutes.forgotPassword),
+                ),
+              ],
+            ),
           );
         },
       ),
