@@ -16,11 +16,11 @@ import '../../domain/repositories/problem_statement_repository.dart';
 
 /// حالة شاشة نص المسألة في لحظة معيّنة؛ ثابتة وتتغيّر بنسخ جديدة.
 class ProblemStatementState extends Equatable {
-  /// ينشئ حالة افتراضية: بلا محتوى بعد، عند أول خطوة وأول إطار،
-  /// والتشغيل التلقائي متوقف، وبلا تحميل أو خطأ.
+  /// ينشئ حالة افتراضية: بلا محتوى بعد، عند الخطوة الثالثة كما في
+  /// فريم Figma (خطوة 3 من 4)، والتشغيل التلقائي متوقف، وبلا خطأ.
   const ProblemStatementState({
     this.statement,
-    this.step = 0,
+    this.step = 2,
     this.frame = 0,
     this.playing = false,
     this.loading = false,
@@ -106,14 +106,14 @@ class ProblemStatementCubit extends Cubit<ProblemStatementState> {
   /// مدة عرض كل إطار أثناء التشغيل التلقائي قبل الانتقال للتالي.
   static const _frameDuration = Duration(milliseconds: 1800);
 
-  /// يجلب محتوى المسألة ويعيد الشرح إلى أول خطوة وأول إطار.
+  /// يجلب محتوى المسألة ويعرض الشرح عند خطوته الافتراضية (الثالثة).
   ///
   /// لا يُصدر حالة جديدة إذا أُغلق الـ Cubit أثناء انتظار الجلب.
   Future<void> load() async {
     _stopTimer();
     emit(const ProblemStatementState(loading: true));
     try {
-      final statement = await _repository.getStatement('minimum-time');
+      final statement = await _repository.getStatement('1730C');
       if (isClosed) return;
       emit(ProblemStatementState(statement: statement));
     } catch (_) {

@@ -50,49 +50,48 @@ void main() {
   testWidgets('شاشة المسائل تعرض الجدول على الديسكتوب', (tester) async {
     await _pumpAt(tester, const ProblemsPage(), desktop);
     expect(find.text('المسائل'), findsWidgets);
-    expect(find.text('أقل وقت للوصول'), findsOneWidget);
-    expect(find.text('قسمة عادلة'), findsOneWidget);
-    expect(find.text('الشرح'), findsWidgets);
+    expect(find.text('أقصر طريق في الشبكة'), findsOneWidget);
+    expect(find.text('تقسيم المصفوفة'), findsOneWidget);
+    expect(find.text('مقترح لك اليوم'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('شاشة المسائل تعمل على الهاتف دون فيض', (tester) async {
     await _pumpAt(tester, const ProblemsPage(), phone);
-    expect(find.text('أقل وقت للوصول'), findsOneWidget);
+    expect(find.text('أقصر طريق في الشبكة'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('شاشة نص المسألة تعرض الخطوات والمسرح', (tester) async {
     await _pumpAt(tester, const ProblemStatementPage(), desktop);
-    expect(find.text('أقل وقت للوصول'), findsWidgets);
-    expect(find.text('الشرح في أربع خطوات'), findsOneWidget);
+    expect(find.text('شرح المسألة'), findsWidgets);
+    expect(find.text('الشرح البصري'), findsWidgets);
     expect(find.text('معنى النص'), findsWidgets);
-    expect(find.text('شغّل'), findsOneWidget);
-    expect(find.text('1/3'), findsOneWidget);
+    expect(find.text('خطوة 3 من 4'), findsOneWidget);
+    expect(find.text('أخطاء شائعة'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('شاشة نص المسألة تعمل على الهاتف دون فيض', (tester) async {
     await _pumpAt(tester, const ProblemStatementPage(), phone);
-    expect(find.text('الشرح في أربع خطوات'), findsOneWidget);
+    expect(find.text('الشرح البصري'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('مساحة الكود تعرض الأعمدة الثلاثة على الديسكتوب', (tester) async {
     await _pumpAt(tester, const WorkspacePage(), desktop);
-    expect(find.text('مساحة الكود'), findsWidgets);
-    expect(find.text('حالة الچاج'), findsOneWidget);
-    expect(find.text('جاهز'), findsOneWidget);
-    expect(find.text('تلميح 1 — مقفول'), findsOneWidget);
-    expect(find.text('مثال ١'), findsOneWidget);
+    expect(find.text('التلميحات'), findsOneWidget);
+    expect(find.text('حالة الجاج'), findsOneWidget);
+    expect(find.text('Accepted'), findsOneWidget);
+    expect(find.text('2 من 4'), findsOneWidget);
+    expect(find.text('الأمثلة'), findsOneWidget);
     expect(find.text('Submit'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('مساحة الكود تعمل على الهاتف دون فيض', (tester) async {
     await _pumpAt(tester, const WorkspacePage(), phone);
-    expect(find.text('مساحة الكود'), findsWidgets);
-    expect(find.text('حالة الچاج'), findsOneWidget);
+    expect(find.text('حالة الجاج'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
