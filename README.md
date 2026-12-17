@@ -34,7 +34,6 @@ structured training plans, a full code workspace with progressive hints, and coa
 - [Flutter architecture](#flutter-architecture)
 - [Project structure](#project-structure)
 - [Getting started](#getting-started)
-- [Team & branches](#team--branches)
 - [Roadmap](#roadmap)
 - [Contributing](#contributing)
 
@@ -401,15 +400,6 @@ flutter test
 
 **Requirements:** Flutter 3.x (stable), Dart 3.x. No API keys are needed for the prototype build;
 the judge endpoint is configured in `lib/core/network/` when connecting the real backend.
-
-## Team & branches
-
-| Member | Screens | Branch |
-|---|---|---|
-| **Sohib** (صهيب) | Landing · Sign in · Create account · Forgot password · Reset password · Design rules · Page not found (+ Main splash) | `sohib` |
-| **Abdul Baqi** (عبد الباقي) | Problems · Problem statement · Code workspace | `abdul-baqi` |
-| **Miron Amgad** (ميرون) | Dashboard · Analysis · Race | `miron-amgad` |
-| **Haneen** (حنين) | Onboarding · Training · Team | `haneen` |
 
 Design: [Figma — Slovac, 16 screens](https://www.figma.com/design/pDqFRIkeIZRlT9IoTuv3h4)
 
