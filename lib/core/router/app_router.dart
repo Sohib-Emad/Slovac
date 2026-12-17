@@ -8,6 +8,7 @@ import '../../features/auth/presentation/pages/forgot_password_page.dart';
 import '../../features/auth/presentation/pages/reset_password_page.dart';
 import '../../features/auth/presentation/pages/sign_in_page.dart';
 import '../../features/design_rules/presentation/pages/design_rules_page.dart';
+import '../../features/team/presentation/pages/team_page.dart';
 import '../../features/landing/presentation/pages/landing_page.dart';
 import '../../features/not_found/presentation/pages/not_found_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
@@ -103,8 +104,7 @@ abstract final class AppRouter {
       ),
       GoRoute(
         path: AppRoutes.team,
-        builder: (context, state) =>
-            const PlaceholderPage(title: 'Team', owner: 'حنين'),
+        builder: (context, state) => const TeamPage(),
       ),
     ],
   );
