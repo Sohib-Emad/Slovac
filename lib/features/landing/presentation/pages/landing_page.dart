@@ -583,7 +583,7 @@ class _HeroVisual extends StatelessWidget {
               width: isMobile ? 118 : 142,
               height: isMobile ? 118 : 142,
               decoration: const BoxDecoration(
-                color: AppColors.panel,
+                color: AppColors.ink,
                 shape: BoxShape.circle,
               ),
               child: Column(
@@ -691,7 +691,7 @@ class _HeroVisual extends StatelessWidget {
                 vertical: 9,
               ),
               decoration: BoxDecoration(
-                color: AppColors.panel,
+                color: AppColors.ink,
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Row(
@@ -747,7 +747,7 @@ class _TopicsStrip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 24),
       decoration: BoxDecoration(
-        color: AppColors.panel,
+        color: AppColors.ink,
         borderRadius: BorderRadius.circular(28),
       ),
       child: Directionality(
@@ -865,7 +865,7 @@ class _ComparisonCard extends StatelessWidget {
         : context.subText;
 
     return BentoCard(
-      color: dark ? AppColors.panel : null,
+      color: dark ? AppColors.ink : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -1119,7 +1119,7 @@ class _GraphDemo extends StatelessWidget {
     );
 
     return BentoCard(
-      color: AppColors.panel,
+      color: AppColors.ink,
       padding: EdgeInsets.all(isMobile ? 24 : 36),
       child: isWide
           ? Row(
@@ -1416,7 +1416,7 @@ class _FeatureCard extends StatelessWidget {
         : context.subText;
 
     return BentoCard(
-      color: feature.dark ? AppColors.panel : null,
+      color: feature.dark ? AppColors.ink : null,
       padding: const EdgeInsets.all(26),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2088,7 +2088,7 @@ class _FinalCta extends StatelessWidget {
     );
 
     return BentoCard(
-      color: AppColors.panel,
+      color: AppColors.ink,
       padding: EdgeInsets.all(isMobile ? 28 : 44),
       child: isWide
           ? Row(
