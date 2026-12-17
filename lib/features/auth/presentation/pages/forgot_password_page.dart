@@ -1,20 +1,20 @@
 // ==========================================================================
 // ملف: شاشة نسيت كلمة المرور
 // --------------------------------------------------------------------------
-// الغرض: الخطوة الأولى من استعادة كلمة المرور: إدخال البريد لطلب رمز
-// إعادة التعيين، ثم بطاقة تأكيد تقود إلى شاشة تعيين كلمة مرور جديدة.
-// التنفيذ الحالي تجريبي: لا يُرسل بريد فعلي، والرمز الثابت هو 123456.
+// الغرض: الخطوة الأولى من استعادة كلمة المرور: إدخال البريد لطلب
+// رابط/رمز إعادة التعيين، بنفس شكل فريم Figma (دائرة «؟» الليموني
+// وكارت التنبيه الرمادي بعلامة الصح اللافندر)، ثم بطاقة تأكيد تقود
+// إلى شاشة تعيين كلمة مرور جديدة. التنفيذ الحالي تجريبي: لا يُرسل
+// بريد فعلي، والرمز الثابت هو 123456.
 // ==========================================================================
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'package:slovac/core/router/app_routes.dart';
 import 'package:slovac/core/theme/app_colors.dart';
-import 'package:slovac/core/widgets/bento_card.dart';
-import 'package:slovac/core/widgets/buttons.dart';
-import 'package:slovac/core/widgets/slovac_text_field.dart';
 
 import '../../data/repositories/mock_auth_repository.dart';
 import '../cubit/auth_cubit.dart';
@@ -62,20 +62,40 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _errorMessage = null);
-    context
-        .read<AuthCubit>()
-        .sendPasswordReset(email: _emailController.text.trim());
+    context.read<AuthCubit>().sendPasswordReset(
+      email: _emailController.text.trim(),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    // الهيكل المشترك لشاشات المصادقة (التميمة والشعار والعنوان وتبويبات
-    // التنقل بين تسجيل الدخول وحساب جديد ونسيت كلمة المرور)؛ وقيمة
-    // activeRoute تحدّد التبويب المميّز حاليًا في هذه الشاشة.
+    // الهيكل المشترك بنفس تخطيط Figma: الكارت الأسود بعنوانه ووصفه،
+    // وكارت النموذج تعلوه دائرة «؟» الليموني.
     return AuthScaffold(
-      title: 'نسيت الباسورد',
-      subtitle: 'اكتب إيميلك وهنبعتلك كود إعادة تعيين الباسورد.',
-      activeRoute: AppRoutes.forgotPassword,
+      heroTitle: 'نسيت كلمة المرور؟\nولا يهمك.',
+      heroSubtitle:
+          'هنبعتلك رابط إعادة تعيين على بريدك، وتكمل تدريبك من مكانك.',
+      title: 'نسيت كلمة المرور؟',
+      subtitle: 'اكتب بريدك الإلكتروني وهنبعتلك رابط إعادة التعيين.',
+      headerBadge: Container(
+        width: 56,
+        height: 56,
+        decoration: const BoxDecoration(
+          color: AppColors.lime,
+          shape: BoxShape.circle,
+        ),
+        child: Center(
+          child: Text(
+            '؟',
+            style: GoogleFonts.cairo(
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              height: 1,
+              color: AppColors.onLime,
+            ),
+          ),
+        ),
+      ),
       // BlocConsumer يجمع دورين: listener للآثار الجانبية (التنقل
       // والرسائل المنبثقة) وbuilder لبناء النموذج حسب حالة التحميل،
       // وlistenWhen يضمن ألا نتفاعل إلا مع نتيجة عملية هذه الشاشة.
@@ -100,64 +120,50 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
           }
           // أثناء التحميل يُعطَّل زر الإرسال حتى لا تُرسل العملية مرتين.
           final loading = state.isLoading;
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              BentoCard(
-                padding: const EdgeInsets.all(24),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // شريط الخطأ: يظهر فقط بعد محاولة فاشلة، ويحمل
-                      // رسالة المستودع كما هي.
-                      if (_errorMessage != null) ...[
-                        AuthErrorBanner(message: _errorMessage!),
-                        const SizedBox(height: 16),
-                      ],
-                      // حقل البريد وحده، بقاعدة التحقق المشتركة من صيغته.
-                      SlovacTextField(
-                        label: 'الإيميل',
-                        hint: 'you@example.com',
-                        controller: _emailController,
-                        keyboardType: TextInputType.emailAddress,
-                        textInputAction: TextInputAction.done,
-                        icon: Icons.alternate_email_rounded,
-                        validator: validateEmail,
-                        onFieldSubmitted: (_) => _submit(),
-                      ),
-                      const SizedBox(height: 24),
-                      // زر طلب الرمز: يعرض مؤشر تحميل ويتعطّل أثناء الطلب.
-                      PrimaryButton(
-                        label: 'ابعت كود إعادة التعيين',
-                        icon: Icons.send_rounded,
-                        expanded: true,
-                        loading: loading,
-                        onPressed: loading ? null : _submit,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              // رابط سفلي لمن تذكّر كلمة مروره: عودة إلى تسجيل الدخول.
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'افتكرت الباسورد؟',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: context.subText,
-                        ),
-                  ),
-                  TextButton(
-                    onPressed: () => context.go(AppRoutes.signIn),
-                    child: const Text('ارجع لتسجيل الدخول'),
-                  ),
+          return Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // شريط الخطأ: يظهر فقط بعد محاولة فاشلة، ويحمل
+                // رسالة المستودع كما هي.
+                if (_errorMessage != null) ...[
+                  AuthErrorBanner(message: _errorMessage!),
+                  const SizedBox(height: 18),
                 ],
-              ),
-            ],
+                // حقل البريد وحده، بقاعدة التحقق المشتركة من صيغته.
+                AuthTextField(
+                  label: 'البريد الإلكتروني',
+                  hint: 'sohib@example.com',
+                  controller: _emailController,
+                  latin: true,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.done,
+                  validator: validateEmail,
+                  onFieldSubmitted: (_) => _submit(),
+                ),
+                const SizedBox(height: 24),
+                // زر طلب الرابط الأسود الكبسولة؛ مؤشر تحميل أثناء الطلب.
+                AuthPrimaryButton(
+                  label: 'ابعت رابط إعادة التعيين',
+                  loading: loading,
+                  onPressed: loading ? null : _submit,
+                ),
+                const SizedBox(height: 22),
+                // كارت التنبيه الرمادي الفاتح بعلامة الصح اللافندر
+                // كما في Figma: لا نكشف هل البريد مسجّل أم لا.
+                const _InfoCard(
+                  text: 'لو البريد مسجل عندنا، الرابط في الطريق إليك.',
+                ),
+                const SizedBox(height: 20),
+                // رابط سفلي لمن تذكّر كلمة مروره: عودة إلى تسجيل الدخول.
+                AuthFooterLink(
+                  question: 'افتكرت كلمة المرور؟',
+                  linkLabel: 'تسجيل الدخول',
+                  onTap: () => context.go(AppRoutes.signIn),
+                ),
+              ],
+            ),
           );
         },
       ),
@@ -165,10 +171,58 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
   }
 }
 
+/// كارت تنبيه رمادي فاتح بحواف دائرية: علامة صح داخل دائرة لافندر
+/// وبجانبها نص التنبيه، كما في فريم Figma.
+class _InfoCard extends StatelessWidget {
+  final String text;
+
+  const _InfoCard({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      decoration: BoxDecoration(
+        color: context.bg,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: const BoxDecoration(
+              color: AppColors.lavender,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.check_rounded,
+              size: 20,
+              color: AppColors.onLime,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: 14.5,
+                height: 1.6,
+                fontWeight: FontWeight.w600,
+                color: context.text,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Success state: confirms the code was sent and leads to the reset page.
-/// بالعربية: بطاقة ما بعد الإرسال؛ تؤكّد أن الرمز أُرسل (في النسخة
-/// التجريبية هو 123456 دائمًا) وتقود المستخدم إلى شاشة تعيين كلمة
-/// مرور جديدة.
+/// بالعربية: محتوى ما بعد الإرسال داخل كارت النموذج نفسه؛ يؤكّد أن
+/// الرمز أُرسل (في النسخة التجريبية هو 123456 دائمًا) ويقود المستخدم
+/// إلى شاشة تعيين كلمة مرور جديدة.
 class _SentCard extends StatelessWidget {
   final String email;
 
@@ -176,64 +230,28 @@ class _SentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return BentoCard(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // أيقونة نجاح دائرية بلون الليموني المميّز لهوية Slovac.
-          Center(
-            child: Container(
-              width: 72,
-              height: 72,
-              decoration: const BoxDecoration(
-                color: AppColors.lime,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.mark_email_read_rounded,
-                color: AppColors.onLime,
-                size: 36,
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            'ابعتنا كود إعادة التعيين',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.titleLarge?.copyWith(
-              color: context.text,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'لو الإيميل $email مسجّل عندنا، هتلاقي كود من 6 أرقام في '
-            'الإنبوكس. في النسخة التجريبية الكود هو 123456.',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: context.subText,
-              height: 1.6,
-            ),
-          ),
-          const SizedBox(height: 24),
-          // الانتقال إلى شاشة إعادة التعيين بـ push (تكديس فوق الحالية)
-          // حتى يستطيع المستخدم الرجوع إلى هذه البطاقة إن احتاج.
-          PrimaryButton(
-            label: 'عندي الكود، كمّل',
-            icon: Icons.arrow_back_rounded,
-            expanded: true,
-            onPressed: () => context.push(AppRoutes.resetPassword),
-          ),
-          const SizedBox(height: 12),
-          SecondaryButton(
-            label: 'ارجع لتسجيل الدخول',
-            expanded: true,
-            onPressed: () => context.go(AppRoutes.signIn),
-          ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _InfoCard(
+          text:
+              'لو البريد $email مسجّل عندنا، هتلاقي كود من 6 أرقام في '
+              'الإنبوكس. في النسخة التجريبية الكود هو 123456.',
+        ),
+        const SizedBox(height: 24),
+        // الانتقال إلى شاشة إعادة التعيين بـ push (تكديس فوق الحالية)
+        // حتى يستطيع المستخدم الرجوع إلى هذه البطاقة إن احتاج.
+        AuthPrimaryButton(
+          label: 'عندي الكود، كمّل',
+          onPressed: () => context.push(AppRoutes.resetPassword),
+        ),
+        const SizedBox(height: 20),
+        AuthFooterLink(
+          question: 'افتكرت كلمة المرور؟',
+          linkLabel: 'تسجيل الدخول',
+          onTap: () => context.go(AppRoutes.signIn),
+        ),
+      ],
     );
   }
 }
