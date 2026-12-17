@@ -1,3 +1,11 @@
+// ==========================================================================
+// ملف: شاشة إنشاء حساب جديد
+// --------------------------------------------------------------------------
+// الغرض: نموذج الاسم والبريد وكلمة المرور وتأكيدها. عند النجاح ينتقل
+// المستخدم إلى شاشة البداية (Onboarding)، وعند الفشل يظهر الخطأ أعلى
+// النموذج. التنفيذ الحالي تجريبي: يفشل إذا احتوى البريد كلمة taken.
+// ==========================================================================
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +20,10 @@ import '../../data/repositories/mock_auth_repository.dart';
 import '../cubit/auth_cubit.dart';
 import '../widgets/auth_scaffold.dart';
 
+/// شاشة إنشاء حساب جديد.
+///
+/// تنشئ [AuthCubit] خاصًا بها مع المستودع التجريبي؛ ولربط الخادم
+/// الحقيقي لاحقًا استبدل MockAuthRepository هنا بالتنفيذ الحقيقي فقط.
 class CreateAccountPage extends StatelessWidget {
   const CreateAccountPage({super.key});
 
@@ -24,6 +36,7 @@ class CreateAccountPage extends StatelessWidget {
   }
 }
 
+// الجزء التفاعلي من الشاشة: النموذج وحالته المحلية (رسالة الخطأ).
 class _CreateAccountView extends StatefulWidget {
   const _CreateAccountView();
 
@@ -48,6 +61,10 @@ class _CreateAccountViewState extends State<_CreateAccountView> {
     super.dispose();
   }
 
+  // إرسال النموذج: أولًا التحقق من كل الحقول (الاسم مطلوب، وصيغة
+  // البريد صحيحة، وكلمة المرور 6 أحرف فأكثر، وتطابق التأكيد معها)؛
+  // فإن فشل أي تحقق ظهرت الرسالة تحت الحقل ولم يُرسل شيء. عندها
+  // نمسح الخطأ السابق ونطلب إنشاء الحساب من الـ Cubit.
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _errorMessage = null);
@@ -60,15 +77,26 @@ class _CreateAccountViewState extends State<_CreateAccountView> {
 
   @override
   Widget build(BuildContext context) {
+    // الهيكل المشترك لشاشات المصادقة (التميمة والشعار والعنوان وتبويبات
+    // التنقل بين تسجيل الدخول وحساب جديد ونسيت كلمة المرور)؛ وقيمة
+    // activeRoute تحدّد التبويب المميّز حاليًا في هذه الشاشة.
     return AuthScaffold(
       title: 'حساب جديد',
       subtitle: 'اعمل حسابك وابدأ رحلتك في التدريب على مسائل ICPC.',
       activeRoute: AppRoutes.createAccount,
+      // BlocConsumer يجمع دورين: listener للآثار الجانبية (التنقل
+      // والرسائل المنبثقة) وbuilder لبناء النموذج حسب حالة التحميل،
+      // وlistenWhen يضمن ألا نتفاعل إلا مع نتيجة عملية هذه الشاشة.
       child: BlocConsumer<AuthCubit, AuthState>(
         listenWhen: (previous, current) =>
             current.action == AuthAction.createAccount &&
             current.status != AuthStatus.loading,
         listener: (context, state) {
+          // عند النجاح: رسالة ترحيب ثم الانتقال إلى شاشة البداية
+          // (Onboarding) لأن الحساب جديد ويحتاج إعدادًا أوليًا، وبـ go
+          // حتى لا يعود المستخدم إلى شاشة إنشاء الحساب بزر الرجوع.
+          // وعند الفشل: إظهار الخطأ في شريط أعلى النموذج ورسالة
+          // منبثقة معًا حتى لا يفوته.
           if (state.status == AuthStatus.success) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text('تم إنشاء الحساب، أهلاً بيك في Slovac')),
@@ -82,6 +110,7 @@ class _CreateAccountViewState extends State<_CreateAccountView> {
           }
         },
         builder: (context, state) {
+          // أثناء التحميل يُعطَّل زر الإرسال حتى لا تُرسل العملية مرتين.
           final loading = state.isLoading;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -93,10 +122,14 @@ class _CreateAccountViewState extends State<_CreateAccountView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      // شريط الخطأ: يظهر فقط بعد محاولة فاشلة، ويحمل
+                      // رسالة المستودع كما هي.
                       if (_errorMessage != null) ...[
                         AuthErrorBanner(message: _errorMessage!),
                         const SizedBox(height: 16),
                       ],
+                      // حقول النموذج الأربعة، ولكل حقل قاعدة تحقق خاصة
+                      // به (الدوال المشتركة في auth_scaffold.dart).
                       SlovacTextField(
                         label: 'الاسم',
                         hint: 'اسمك الكامل',
@@ -139,6 +172,7 @@ class _CreateAccountViewState extends State<_CreateAccountView> {
                         onFieldSubmitted: (_) => _submit(),
                       ),
                       const SizedBox(height: 24),
+                      // زر إنشاء الحساب: يعرض مؤشر تحميل ويتعطّل أثناء الطلب.
                       PrimaryButton(
                         label: 'إنشاء الحساب',
                         icon: Icons.arrow_back_rounded,
@@ -151,6 +185,8 @@ class _CreateAccountViewState extends State<_CreateAccountView> {
                 ),
               ),
               const SizedBox(height: 20),
+              // رابط سفلي لمن لديه حساب أصلًا: ينقل إلى شاشة تسجيل
+              // الدخول، إضافة إلى تبويبات التنقل في الأعلى.
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [

@@ -1,3 +1,11 @@
+// ==========================================================================
+// ملف: الهيكل المشترك لشاشات المصادقة وأدواتها
+// --------------------------------------------------------------------------
+// الغرض: كل ما تشترك فيه شاشات المصادقة الأربع في مكان واحد: دوال
+// التحقق من حقول النماذج، والهيكل البصري (التميمة والشعار والعنوان
+// وتبويبات التنقل)، وشريط الخطأ الذي يظهر أعلى النموذج عند الفشل.
+// ==========================================================================
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -9,9 +17,15 @@ import 'package:slovac/core/widgets/slovac_logo.dart';
 // ---------------------------------------------------------------------------
 // Shared form validators (Egyptian Arabic messages).
 // ---------------------------------------------------------------------------
+// دوال التحقق المشتركة من حقول نماذج المصادقة: كل دالة تعيد null عند
+// صحة الإدخال، أو رسالة خطأ تظهر تحت الحقل عند الخطأ. رسائل الواجهة
+// بالعامية المصرية كما هي، والتحقق هنا شكلي فقط (صيغة وطول)؛ أما
+// التحقق الحقيقي من البيانات فمسؤولية الخادم لاحقًا.
 
+// نمط مبسّط لصيغة البريد الإلكتروني: أحرف ونقاط قبل @ ونطاق بعدها.
 final RegExp _emailPattern = RegExp(r'^[\w.+-]+@[\w-]+\.[\w.]+$');
 
+/// التحقق من البريد: مطلوب، وبصيغة name@domain.tld تقريبًا.
 String? validateEmail(String? value) {
   final email = value?.trim() ?? '';
   if (email.isEmpty) return 'اكتب الإيميل بتاعك';
@@ -19,6 +33,7 @@ String? validateEmail(String? value) {
   return null;
 }
 
+/// التحقق من كلمة المرور: مطلوبة، و6 أحرف على الأقل.
 String? validatePassword(String? value) {
   final password = value ?? '';
   if (password.isEmpty) return 'اكتب الباسورد';
@@ -26,12 +41,15 @@ String? validatePassword(String? value) {
   return null;
 }
 
+/// التحقق من الاسم: مطلوب، ولا يكفي أن يكون مسافات فقط.
 String? validateName(String? value) {
   if ((value?.trim() ?? '').isEmpty) return 'اكتب اسمك';
   return null;
 }
 
 /// Builds a confirm-password validator bound to the original field.
+/// بالعربية: يبني دالة تحقق لحقل «تأكيد كلمة المرور» تقارن قيمته
+/// بكلمة المرور الأصلية لحظة الإرسال، فتكشف أي اختلاف بينهما.
 String? Function(String?) confirmPasswordValidator(
   TextEditingController passwordController,
 ) {
@@ -42,6 +60,7 @@ String? Function(String?) confirmPasswordValidator(
   };
 }
 
+/// التحقق من رمز إعادة التعيين: 6 أرقام بالضبط، لا أكثر ولا أقل.
 String? validateResetCode(String? value) {
   final code = value?.trim() ?? '';
   if (code.isEmpty) return 'اكتب الكود اللي وصلك';
@@ -53,7 +72,13 @@ String? validateResetCode(String? value) {
 // Scaffold shared by the four auth pages: Slo + logo header, eyebrow,
 // heading, tab pills, then the page's own card.
 // ---------------------------------------------------------------------------
+// الهيكل المشترك للشاشات الأربع: التميمة Slo والشعار، وكلمة «الحساب»
+// التعريفية، والعنوان والوصف، وتبويبات التنقل، ثم محتوى الشاشة نفسها.
 
+/// هيكل بصري موحّد لشاشات المصادقة الأربع حتى تبدو كعائلة واحدة.
+///
+/// تستقبل العنوان والوصف ومسار الشاشة الحالية لتمييز تبويبها،
+/// ومحتوى الشاشة (بطاقة النموذج وما تحتها) في [child].
 class AuthScaffold extends StatelessWidget {
   /// Big Cairo heading, e.g. 'تسجيل الدخول'.
   final String title;
@@ -64,6 +89,7 @@ class AuthScaffold extends StatelessWidget {
   /// Route of the current page, used to highlight the active tab.
   final String activeRoute;
 
+  /// محتوى الشاشة نفسه: بطاقة النموذج والروابط أسفلها.
   final Widget child;
 
   const AuthScaffold({
@@ -74,6 +100,9 @@ class AuthScaffold extends StatelessWidget {
     required this.child,
   });
 
+  // التبويبات الثلاثة على صورة (العنوان، المسار). شاشة إعادة تعيين
+  // كلمة المرور ليست تبويبًا؛ تُفتح من بطاقة التأكيد وتُبقي تبويب
+  // «نسيت كلمة المرور» مميّزًا لأنها تكملة للعملية نفسها.
   static const List<(String, String)> _tabs = [
     ('تسجيل الدخول', AppRoutes.signIn),
     ('حساب جديد', AppRoutes.createAccount),
@@ -94,6 +123,7 @@ class AuthScaffold extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // التميمة Slo ثم شعار Slovac في أعلى الشاشة.
                   Center(
                     child: SloMascot(size: 110, bodyColor: AppColors.lime),
                   ),
@@ -102,6 +132,7 @@ class AuthScaffold extends StatelessWidget {
                     child: SlovacLogo(size: 40, withWordmark: true),
                   ),
                   const SizedBox(height: 28),
+                  // كلمة تعريفية صغيرة فوق العنوان الرئيسي.
                   Text(
                     'الحساب',
                     textAlign: TextAlign.center,
@@ -130,8 +161,11 @@ class AuthScaffold extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 24),
+                  // تبويبات التنقل بين شاشات تسجيل الدخول وإنشاء الحساب
+                  // ونسيت كلمة المرور.
                   _AuthTabs(tabs: _tabs, activeRoute: activeRoute),
                   const SizedBox(height: 20),
+                  // محتوى الشاشة الحالية: بطاقة النموذج وما تحتها.
                   child,
                 ],
               ),
@@ -143,6 +177,9 @@ class AuthScaffold extends StatelessWidget {
   }
 }
 
+// صف التبويبات: كل تبويب يأخذ عرضًا متساويًا، والضغط على تبويب غير
+// نشط ينقل إلى شاشته بـ go (استبدال الشاشة الحالية لا تكديس فوقها)،
+// أما التبويب النشط فلا يستجيب للضغط لأنه الشاشة الحالية أصلًا.
 class _AuthTabs extends StatelessWidget {
   final List<(String, String)> tabs;
   final String activeRoute;
@@ -170,6 +207,7 @@ class _AuthTabs extends StatelessWidget {
   }
 }
 
+// تبويب واحد على هيئة حبة (Pill): النشط داكن ومميّز، وغيره هادئ.
 class _AuthTab extends StatelessWidget {
   final String label;
   final bool active;
@@ -208,6 +246,8 @@ class _AuthTab extends StatelessWidget {
 }
 
 /// Inline error card shown above a form when an auth action fails.
+/// بالعربية: شريط خطأ أحمر خفيف يظهر أعلى النموذج بعد فشل العملية،
+/// ويحمل رسالة المستودع كما هي حتى يعرف المستخدم ما الذي حدث.
 class AuthErrorBanner extends StatelessWidget {
   final String message;
 

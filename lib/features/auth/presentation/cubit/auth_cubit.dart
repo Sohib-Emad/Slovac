@@ -1,3 +1,11 @@
+// ==========================================================================
+// ملف: مدير حالة المصادقة (AuthCubit)
+// --------------------------------------------------------------------------
+// الغرض: استقبال طلبات الشاشات الأربع، وتنفيذها عبر المستودع، وبثّ
+// الحالات (تحميل ثم نجاح أو فشل) لتتفاعل الشاشة معها. لا يعرف الـ
+// Cubit هل المستودع تجريبي أم حقيقي، وهذا مقصود.
+// ==========================================================================
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -8,11 +16,24 @@ part 'auth_state.dart';
 /// Drives all four auth flows (sign in, create account, forgot/reset
 /// password). Each page creates its own instance with its own repository,
 /// so no DI setup is required.
+///
+/// شرح بالعربية:
+/// الـ Cubit هو «مدير الحالة» لشاشات المصادقة: يستقبل طلب العملية من
+/// الشاشة، ينادي المستودع (Repository)، ثم يبثّ الحالات بالترتيب:
+/// loading أثناء الانتظار، ثم success عند النجاح أو failure مع رسالة
+/// الخطأ عند الفشل. كل شاشة تنشئ نسختها الخاصة منه مع مستودعها، لذلك
+/// لا حاجة لإعداد حقن تبعيات (DI) في النموذج الأولي. وعند ربط الخادم
+/// الحقيقي لا يتغيّر هذا الصنف إطلاقًا؛ يكفي تمرير تنفيذ حقيقي لواجهة
+/// [AuthRepository] بدل التنفيذ التجريبي.
 class AuthCubit extends Cubit<AuthState> {
   final AuthRepository _repository;
 
   AuthCubit(this._repository) : super(const AuthState());
 
+  // ---------------------------------------------------------------------
+  // العمليات الأربع: كل واحدة تمرّر نوع الإجراء (AuthAction) والدالة
+  // المطلوبة إلى _run، حتى تعرف الشاشة أي عملية انتهت وتتفاعل معها.
+  // ---------------------------------------------------------------------
   Future<void> signIn({required String email, required String password}) {
     return _run(
       AuthAction.signIn,
@@ -53,8 +74,14 @@ class AuthCubit extends Cubit<AuthState> {
   }
 
   /// Back to a clean slate (e.g. after showing an error).
+  /// بالعربية: إعادة الحالة إلى البداية النظيفة (initial) دون أي رسالة.
   void reset() => emit(const AuthState());
 
+  /// قلب الـ Cubit: يشغّل أي عملية مصادقة ويبثّ حالاتها بالترتيب.
+  ///
+  /// أولًا loading (فتعطّل الشاشة الزر وتظهر مؤشر التحميل)، ثم عند
+  /// انتهاء العملية: success، أو failure مع رسالة [AuthException]
+  /// كما هي، أو رسالة عامة عند أي خطأ غير متوقّع.
   Future<void> _run(AuthAction action, Future<void> Function() task) async {
     emit(AuthState(status: AuthStatus.loading, action: action));
     try {
@@ -68,6 +95,7 @@ class AuthCubit extends Cubit<AuthState> {
           action: action,
         ),
       );
+      // خطأ غير متوقّع (شبكة، خادم...): رسالة عامة بدل تفاصيل تقنية.
     } catch (_) {
       emit(
         AuthState(

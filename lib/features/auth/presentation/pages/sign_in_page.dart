@@ -1,3 +1,11 @@
+// ==========================================================================
+// ملف: شاشة تسجيل الدخول
+// --------------------------------------------------------------------------
+// الغرض: دخول مستخدم موجود بالبريد وكلمة المرور. عند النجاح ينتقل إلى
+// لوحة التحكم، وعند الفشل يظهر الخطأ أعلى النموذج. التنفيذ الحالي
+// تجريبي: يفشل فقط إذا كانت كلمة المرور هي wrong.
+// ==========================================================================
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +20,10 @@ import '../../data/repositories/mock_auth_repository.dart';
 import '../cubit/auth_cubit.dart';
 import '../widgets/auth_scaffold.dart';
 
+/// شاشة تسجيل الدخول.
+///
+/// تنشئ [AuthCubit] خاصًا بها مع المستودع التجريبي؛ ولربط الخادم
+/// الحقيقي لاحقًا استبدل MockAuthRepository هنا بالتنفيذ الحقيقي فقط.
 class SignInPage extends StatelessWidget {
   const SignInPage({super.key});
 
@@ -24,6 +36,7 @@ class SignInPage extends StatelessWidget {
   }
 }
 
+// الجزء التفاعلي من الشاشة: النموذج وحالته المحلية (رسالة الخطأ).
 class _SignInView extends StatefulWidget {
   const _SignInView();
 
@@ -44,6 +57,9 @@ class _SignInViewState extends State<_SignInView> {
     super.dispose();
   }
 
+  // إرسال النموذج: أولًا التحقق من صيغة البريد وأن كلمة المرور 6
+  // أحرف فأكثر؛ فإن فشل أي تحقق ظهرت الرسالة تحت الحقل ولم يُرسل
+  // شيء. عندها نمسح الخطأ السابق ونطلب تسجيل الدخول من الـ Cubit.
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _errorMessage = null);
@@ -55,15 +71,24 @@ class _SignInViewState extends State<_SignInView> {
 
   @override
   Widget build(BuildContext context) {
+    // الهيكل المشترك لشاشات المصادقة (التميمة والشعار والعنوان وتبويبات
+    // التنقل بين تسجيل الدخول وحساب جديد ونسيت كلمة المرور)؛ وقيمة
+    // activeRoute تحدّد التبويب المميّز حاليًا في هذه الشاشة.
     return AuthScaffold(
       title: 'تسجيل الدخول',
       subtitle: 'أهلاً بيك تاني في Slovac، كمّل تدريبك من مكان ما وقفت.',
       activeRoute: AppRoutes.signIn,
+      // BlocConsumer يجمع دورين: listener للآثار الجانبية (التنقل
+      // والرسائل المنبثقة) وbuilder لبناء النموذج حسب حالة التحميل،
+      // وlistenWhen يضمن ألا نتفاعل إلا مع نتيجة عملية هذه الشاشة.
       child: BlocConsumer<AuthCubit, AuthState>(
         listenWhen: (previous, current) =>
             current.action == AuthAction.signIn &&
             current.status != AuthStatus.loading,
         listener: (context, state) {
+          // عند النجاح: الانتقال إلى لوحة التحكم بـ go حتى لا يعود
+          // المستخدم إلى شاشة تسجيل الدخول بزر الرجوع. وعند الفشل:
+          // إظهار الخطأ في شريط أعلى النموذج ورسالة منبثقة معًا.
           if (state.status == AuthStatus.success) {
             context.go(AppRoutes.dashboard);
           } else if (state.status == AuthStatus.failure) {
@@ -74,6 +99,7 @@ class _SignInViewState extends State<_SignInView> {
           }
         },
         builder: (context, state) {
+          // أثناء التحميل يُعطَّل زر الإرسال حتى لا تُرسل العملية مرتين.
           final loading = state.isLoading;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -85,10 +111,13 @@ class _SignInViewState extends State<_SignInView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      // شريط الخطأ: يظهر فقط بعد محاولة فاشلة، ويحمل
+                      // رسالة المستودع كما هي.
                       if (_errorMessage != null) ...[
                         AuthErrorBanner(message: _errorMessage!),
                         const SizedBox(height: 16),
                       ],
+                      // حقلا البريد وكلمة المرور وقاعدتا التحقق الخاصتان بهما.
                       SlovacTextField(
                         label: 'الإيميل',
                         hint: 'you@example.com',
@@ -110,6 +139,8 @@ class _SignInViewState extends State<_SignInView> {
                         onFieldSubmitted: (_) => _submit(),
                       ),
                       const SizedBox(height: 8),
+                      // رابط «نسيت كلمة المرور؟» أسفل الحقول، ويتعطّل
+                      // أثناء التحميل حتى لا يغادر المستخدم منتصف الطلب.
                       Align(
                         alignment: AlignmentDirectional.centerEnd,
                         child: TextButton(
@@ -120,6 +151,7 @@ class _SignInViewState extends State<_SignInView> {
                         ),
                       ),
                       const SizedBox(height: 8),
+                      // زر تسجيل الدخول: يعرض مؤشر تحميل ويتعطّل أثناء الطلب.
                       PrimaryButton(
                         label: 'تسجيل الدخول',
                         icon: Icons.arrow_back_rounded,
@@ -132,6 +164,8 @@ class _SignInViewState extends State<_SignInView> {
                 ),
               ),
               const SizedBox(height: 20),
+              // رابط سفلي لمن لا حساب له بعد: ينقل إلى شاشة إنشاء حساب،
+              // إضافة إلى تبويبات التنقل في الأعلى.
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [

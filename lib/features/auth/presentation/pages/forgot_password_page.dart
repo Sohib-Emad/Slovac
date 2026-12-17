@@ -1,3 +1,11 @@
+// ==========================================================================
+// ملف: شاشة نسيت كلمة المرور
+// --------------------------------------------------------------------------
+// الغرض: الخطوة الأولى من استعادة كلمة المرور: إدخال البريد لطلب رمز
+// إعادة التعيين، ثم بطاقة تأكيد تقود إلى شاشة تعيين كلمة مرور جديدة.
+// التنفيذ الحالي تجريبي: لا يُرسل بريد فعلي، والرمز الثابت هو 123456.
+// ==========================================================================
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +20,10 @@ import '../../data/repositories/mock_auth_repository.dart';
 import '../cubit/auth_cubit.dart';
 import '../widgets/auth_scaffold.dart';
 
+/// شاشة نسيت كلمة المرور (طلب رمز إعادة التعيين).
+///
+/// تنشئ [AuthCubit] خاصًا بها مع المستودع التجريبي؛ ولربط الخادم
+/// الحقيقي لاحقًا استبدل MockAuthRepository هنا بالتنفيذ الحقيقي فقط.
 class ForgotPasswordPage extends StatelessWidget {
   const ForgotPasswordPage({super.key});
 
@@ -24,6 +36,7 @@ class ForgotPasswordPage extends StatelessWidget {
   }
 }
 
+// الجزء التفاعلي من الشاشة: النموذج وحالته المحلية.
 class _ForgotPasswordView extends StatefulWidget {
   const _ForgotPasswordView();
 
@@ -35,6 +48,7 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   String? _errorMessage;
+  // تصبح true بعد نجاح الإرسال، فتتبدّل الشاشة إلى بطاقة التأكيد.
   bool _sent = false;
 
   @override
@@ -43,6 +57,8 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
     super.dispose();
   }
 
+  // إرسال النموذج: التحقق أولًا من صيغة البريد؛ فإن صحّت مسحنا
+  // الخطأ السابق وطلبنا من الـ Cubit إرسال رمز إعادة التعيين.
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _errorMessage = null);
@@ -53,15 +69,24 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
 
   @override
   Widget build(BuildContext context) {
+    // الهيكل المشترك لشاشات المصادقة (التميمة والشعار والعنوان وتبويبات
+    // التنقل بين تسجيل الدخول وحساب جديد ونسيت كلمة المرور)؛ وقيمة
+    // activeRoute تحدّد التبويب المميّز حاليًا في هذه الشاشة.
     return AuthScaffold(
       title: 'نسيت الباسورد',
       subtitle: 'اكتب إيميلك وهنبعتلك كود إعادة تعيين الباسورد.',
       activeRoute: AppRoutes.forgotPassword,
+      // BlocConsumer يجمع دورين: listener للآثار الجانبية (التنقل
+      // والرسائل المنبثقة) وbuilder لبناء النموذج حسب حالة التحميل،
+      // وlistenWhen يضمن ألا نتفاعل إلا مع نتيجة عملية هذه الشاشة.
       child: BlocConsumer<AuthCubit, AuthState>(
         listenWhen: (previous, current) =>
             current.action == AuthAction.forgotPassword &&
             current.status != AuthStatus.loading,
         listener: (context, state) {
+          // عند النجاح لا ننتقل فورًا؛ نبدّل الشاشة إلى بطاقة تأكيد
+          // تخبر المستخدم أن الرمز في طريقه إلى بريده. وعند الفشل
+          // يظهر الخطأ في شريط أعلى النموذج.
           if (state.status == AuthStatus.success) {
             setState(() => _sent = true);
           } else if (state.status == AuthStatus.failure) {
@@ -69,9 +94,11 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
           }
         },
         builder: (context, state) {
+          // بعد الإرسال الناجح نعرض بطاقة التأكيد بدل النموذج.
           if (_sent) {
             return _SentCard(email: _emailController.text.trim());
           }
+          // أثناء التحميل يُعطَّل زر الإرسال حتى لا تُرسل العملية مرتين.
           final loading = state.isLoading;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -83,10 +110,13 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      // شريط الخطأ: يظهر فقط بعد محاولة فاشلة، ويحمل
+                      // رسالة المستودع كما هي.
                       if (_errorMessage != null) ...[
                         AuthErrorBanner(message: _errorMessage!),
                         const SizedBox(height: 16),
                       ],
+                      // حقل البريد وحده، بقاعدة التحقق المشتركة من صيغته.
                       SlovacTextField(
                         label: 'الإيميل',
                         hint: 'you@example.com',
@@ -98,6 +128,7 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
                         onFieldSubmitted: (_) => _submit(),
                       ),
                       const SizedBox(height: 24),
+                      // زر طلب الرمز: يعرض مؤشر تحميل ويتعطّل أثناء الطلب.
                       PrimaryButton(
                         label: 'ابعت كود إعادة التعيين',
                         icon: Icons.send_rounded,
@@ -110,6 +141,7 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
                 ),
               ),
               const SizedBox(height: 20),
+              // رابط سفلي لمن تذكّر كلمة مروره: عودة إلى تسجيل الدخول.
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -134,6 +166,9 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
 }
 
 /// Success state: confirms the code was sent and leads to the reset page.
+/// بالعربية: بطاقة ما بعد الإرسال؛ تؤكّد أن الرمز أُرسل (في النسخة
+/// التجريبية هو 123456 دائمًا) وتقود المستخدم إلى شاشة تعيين كلمة
+/// مرور جديدة.
 class _SentCard extends StatelessWidget {
   final String email;
 
@@ -147,6 +182,7 @@ class _SentCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // أيقونة نجاح دائرية بلون الليموني المميّز لهوية Slovac.
           Center(
             child: Container(
               width: 72,
@@ -182,6 +218,8 @@ class _SentCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
+          // الانتقال إلى شاشة إعادة التعيين بـ push (تكديس فوق الحالية)
+          // حتى يستطيع المستخدم الرجوع إلى هذه البطاقة إن احتاج.
           PrimaryButton(
             label: 'عندي الكود، كمّل',
             icon: Icons.arrow_back_rounded,

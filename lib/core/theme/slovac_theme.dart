@@ -1,3 +1,6 @@
+// ثيما Slovac الفاتح والداكن مبنيّان من رموز الألوان في app_colors.dart.
+// الفكرة الأساسية: الوضع الداكن مجرد تبديل رموز ألوان، لا إعادة تصميم.
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -5,11 +8,18 @@ import 'app_colors.dart';
 
 /// Light + dark themes. Dark mode is a token swap, not a redesign.
 /// Headings: Cairo. Body/UI: IBM Plex Sans Arabic.
+/// ثيما التطبيق الفاتح والداكن.
+/// الخطوط: Cairo للعناوين، وIBM Plex Sans Arabic للنصوص وعناصر الواجهة.
 abstract final class SlovacTheme {
+  // الوضعان يُبنيان من الدالة نفسها حتى لا يتكرّر التعريف ويختلفا بالخطأ؛
+  // الفرق الوحيد بينهما هو درجة السطوع الممرّرة.
   static ThemeData get light => _build(Brightness.light);
   static ThemeData get dark => _build(Brightness.dark);
 
+  // بناء الثيم كاملًا انطلاقًا من درجة السطوع فقط.
   static ThemeData _build(Brightness brightness) {
+    // ١) اختيار رموز الألوان المناسبة للوضع الحالي مرة واحدة في الأعلى،
+    // ثم استخدامها في كل أجزاء الثيم بالأسفل.
     final isDark = brightness == Brightness.dark;
     final bg = isDark ? AppColors.paperDark : AppColors.paper;
     final card = isDark ? AppColors.panelDark : AppColors.panel;
@@ -17,16 +27,21 @@ abstract final class SlovacTheme {
     final ink2 = isDark ? AppColors.ink2Dark : AppColors.ink2;
     final lime = isDark ? AppColors.limeDark : AppColors.lime;
 
+    // ٢) الخطوط: IBM Plex Sans Arabic أساسًا لكل النصوص، ودالة heading تحوّل
+    // أي نمط عنوان إلى Cairo بوزن عريض مع الاحتفاظ بحجمه الأصلي.
     final body = GoogleFonts.ibmPlexSansArabicTextTheme(
       ThemeData(brightness: brightness).textTheme,
     );
     TextStyle heading(TextStyle? base) =>
         GoogleFonts.cairo(textStyle: base, fontWeight: FontWeight.w800);
 
+    // ٣) تجميع الثيم النهائي من الألوان والخطوط المختارة أعلاه.
     return ThemeData(
       brightness: brightness,
       useMaterial3: true,
       scaffoldBackgroundColor: bg,
+      // مخطّط ألوان Material: الليموني لون أساسي واللافندر ثانوي،
+      // وألوان onPrimary/onSecondary هي ما يُرسم فوقهما.
       colorScheme: ColorScheme(
         brightness: brightness,
         primary: lime,
@@ -38,6 +53,8 @@ abstract final class SlovacTheme {
         surface: card,
         onSurface: ink,
       ),
+      // العناوين بخط Cairo، والنصوص بارتفاع سطر مريح (1.6) يناسب العربية،
+      // والنص الصغير بلون ثانوي أفتح.
       textTheme: body.copyWith(
         displayLarge: heading(body.displayLarge),
         displayMedium: heading(body.displayMedium),
@@ -49,6 +66,7 @@ abstract final class SlovacTheme {
         bodyMedium: body.bodyMedium?.copyWith(color: ink, height: 1.6),
         bodySmall: body.bodySmall?.copyWith(color: ink2, height: 1.5),
       ),
+      // بطاقات مسطّحة بلا ظل وبزوايا كبيرة (28) — بصمة أسلوب Bento في Slovac.
       cardTheme: CardThemeData(
         color: card,
         elevation: 0,
@@ -56,6 +74,8 @@ abstract final class SlovacTheme {
           borderRadius: BorderRadius.circular(28),
         ),
       ),
+      // حقول إدخال على شكل كبسولة (نصف قطر 999 يعني استدارة كاملة) بلا حدود في
+      // الحالة العادية، وإطار ليموني عند التركيز وأحمر عند وجود خطأ.
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: card,
@@ -82,6 +102,7 @@ abstract final class SlovacTheme {
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
       ),
+      // مؤشرات التقدّم بالليموني، ومسارها بلون الخلفية المناسب للوضع.
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: lime,
         linearTrackColor: isDark ? AppColors.codeBgDark : AppColors.paper,

@@ -1,3 +1,12 @@
+// =============================================================================
+// صفحة قواعد التصميم (Design Rules) لمنصة Slovac
+// -----------------------------------------------------------------------------
+// مرجع حيّ لهوية المنصة البصرية كما تُستخدم فعليًا في الشاشات الست
+// عشرة: الشعار وSlo، ولوحات الألوان مع قيمها الست عشرية، والخطوط،
+// والمكوّنات الجاهزة (أزرار وشارات وحقل نص وشريط تقدّم)، وقواعد سريعة.
+// الهدف أن يرجع إليها أي عضو في الفريق قبل بناء شاشة جديدة.
+// =============================================================================
+
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
@@ -14,17 +23,27 @@ import '../../../../core/widgets/slovac_text_field.dart';
 
 /// Design rules: living reference for colors, typography, logo/mascot
 /// and components — the same identity used across all 16 screens.
+/// صفحة مرجعية حيّة لقواعد تصميم Slovac.
+///
+/// تعرض الشعار والتميمة والألوان والخطوط والمكوّنات الحقيقية نفسها
+/// المستخدمة في بقية الشاشات، لا صورًا ثابتة، حتى يبقى المرجع صادقًا
+/// دائمًا مع أي تعديل في الهوية.
 class DesignRulesPage extends StatelessWidget {
   const DesignRulesPage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    // متحكّم تجريبي لحقل الإيميل في قسم المكوّنات؛ الغرض منه العرض
+    // فقط، فلا تُقرأ قيمته ولا تُرسل لأي مكان.
     final demoController = TextEditingController();
+    // قائمة قابلة للتمرير لأن الأقسام أطول من شاشة واحدة، بحشوة
+    // موحّدة حول المحتوى كله.
     return Scaffold(
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
+            // الشريط العلوي: الشعار مع الاسم، وزر للعودة إلى الرئيسية.
             Row(
               children: [
                 const SlovacLogo(size: 44, withWordmark: true),
@@ -36,6 +55,7 @@ class DesignRulesPage extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 28),
+            // عنوان الصفحة ووصف مختصر لفكرة الهوية.
             Text(
               'قواعد التصميم',
               style: Theme.of(context).textTheme.displayMedium,
@@ -46,6 +66,8 @@ class DesignRulesPage extends StatelessWidget {
               style: TextStyle(color: context.subText, fontSize: 17),
             ),
             const SizedBox(height: 28),
+            // القسم الأول: الشعار وSlo بأحجام ونسخ مختلفة، مع ملف
+            // الشعار الأصلي بصيغة SVG كما هو.
             _section(context, 'اللوجو وسلو', [
               Wrap(
                 spacing: 24,
@@ -65,6 +87,8 @@ class DesignRulesPage extends StatelessWidget {
                 style: TextStyle(color: context.subText),
               ),
             ]),
+            // القسم الثاني: عيّنات الألوان الأساسية مع اسم كل لون في
+            // الكود وقيمته الست عشرية لسهولة النسخ.
             _section(context, 'الألوان', [
               Wrap(
                 spacing: 14,
@@ -84,6 +108,8 @@ class DesignRulesPage extends StatelessWidget {
                 ],
               ),
             ]),
+            // القسم الثالث: Cairo للعناوين والأرقام الضخمة، وIBM Plex
+            // Sans Arabic لنصوص الواجهة، والأرقام الجدولية باتجاه LTR.
             _section(context, 'الخطوط', [
               Text(
                 'العناوين والأرقام الضخمة — Cairo',
@@ -109,6 +135,8 @@ class DesignRulesPage extends StatelessWidget {
                 ),
               ),
             ]),
+            // القسم الرابع: المكوّنات الحية كما تظهر في التطبيق:
+            // أزرار وشارات وحقل نص وشريط تقدّم سميك مدوّر.
             _section(context, 'المكونات', [
               Wrap(
                 spacing: 14,
@@ -143,6 +171,7 @@ class DesignRulesPage extends StatelessWidget {
                 ),
               ),
             ]),
+            // القسم الأخير: أهم قواعد الهوية في سطور قصيرة عملية.
             _section(context, 'قواعد سريعة', [
               _rule('أكشن أساسي واحد في كل كارت، والليموني للتقدم والنجاح وCTA.'),
               _rule('كروت بينتو بيضاء براديوس كبير على خلفية رمادي فاتح.'),
@@ -156,6 +185,8 @@ class DesignRulesPage extends StatelessWidget {
     );
   }
 
+  // يغلّف كل قسم في بطاقة بينتو بيضاء بعنوان، حتى تتّسق الصفحة كلها
+  // دون تكرار نفس التغليف عند كل قسم.
   Widget _section(BuildContext context, String title, List<Widget> children) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 22),
@@ -172,6 +203,8 @@ class DesignRulesPage extends StatelessWidget {
     );
   }
 
+  // عيّنة لون واحدة: مستطيل ملوّن مدوّر الحواف، وتحته اسم اللون
+  // وقيمته الست عشرية باتجاه LTR لأنهما نص تقني إنجليزي.
   Widget _swatch(
     BuildContext context,
     String name,
@@ -204,6 +237,8 @@ class DesignRulesPage extends StatelessWidget {
     );
   }
 
+  // سطر قاعدة واحدة: نقطة ليمونية صغيرة ثم نص القاعدة، مع محاذاة
+  // النقطة مع أول سطر عند التفاف النص على أكثر من سطر.
   Widget _rule(String text) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),

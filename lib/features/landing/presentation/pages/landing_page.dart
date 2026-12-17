@@ -1,3 +1,19 @@
+// =============================================================================
+// صفحة الهبوط (Landing) لمنصة Slovac — الصفحة التسويقية العامة
+// -----------------------------------------------------------------------------
+// صفحة عربية RTL طويلة قابلة للتمرير، تعرّف الزائر بالمنصة قبل إنشاء
+// حساب، وأقسامها بالترتيب: الشريط العلوي، البطل (Hero) بأرقام ضخمة
+// ودوائر متداخلة وSlo، شريط موضوعات أسود، مقارنة «من غير Slovac /
+// مع Slovac»، أربع خطوات مع بطاقة رسم بياني سوداء، ست مميزات،
+// موضوعات بأشرطة تقدّم، شريط إحصائيات ليموني، قسم المدرب والفريق،
+// الأسئلة الشائعة، بطاقة دعوة أخيرة سوداء، ثم التذييل.
+//
+// التجاوب مع الشاشات: العرض 900 فأكثر يُعامل كشاشة واسعة (صفوف
+// جنبًا إلى جنب وأعمدة أكثر)، وأقل من 640 كجوال (عمود واحد وحشوة
+// وأحجام خط أصغر، ويناسب عرض 390)، وبينهما تخطيط متوسط. المحتوى
+// نفسه لا يتغيّر؛ تتغيّر فقط طريقة ترتيبه وعدد الأعمدة.
+// =============================================================================
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -19,13 +35,20 @@ class LandingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // نقاط التحوّل المتجاوبة: واسعة من 900، وجوال أقل من 640،
+    // ومتوسطة بينهما. تُحسب مرة هنا وتُمرَّر للأقسام التي تحتاجها.
     final double width = MediaQuery.sizeOf(context).width;
     final bool isWide = width >= 900;
     final bool isMobile = width < 640;
+    // حشوة جانبية أصغر على الجوال لاستغلال العرض الضيق، وعرض المحتوى
+    // الفعلي بعد خصمها؛ يُستخدم لحساب عرض بطاقات الشبكات (Wrap) حتى
+    // تتوزع الأعمدة بدقة دون فيض أو فراغات زائدة.
     final double pagePadding = isMobile ? 16 : 28;
     final double contentWidth =
         math.min(width, 1240.0) - (pagePadding * 2);
 
+    // الصفحة كلها قائمة واحدة قابلة للتمرير، والمحتوى محصور بعرض
+    // أقصى 1240 في المنتصف حتى لا يتمدد على الشاشات فائقة الاتساع.
     return Scaffold(
       backgroundColor: context.bg,
       body: SafeArea(
@@ -41,39 +64,51 @@ class LandingPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
+                    // 1) الشريط العلوي: الشعار وروابط التنقّل وزرّا الدخول.
                     _TopBar(isWide: isWide, isMobile: isMobile),
                     SizedBox(height: isMobile ? 18 : 28),
+                    // 2) البطل: العنوان الرئيسي وأزرار البدء والتكوين البصري.
                     _Hero(isWide: isWide, isMobile: isMobile),
                     const SizedBox(height: 20),
+                    // 3) شريط الموضوعات الأسود أسفل البطل مباشرة.
                     const _TopicsStrip(),
                     SizedBox(height: isMobile ? 44 : 72),
+                    // 4) مقارنة «من غير Slovac / مع Slovac».
                     _WhySlovac(isWide: isWide),
                     SizedBox(height: isMobile ? 44 : 72),
+                    // 5) أربع خطوات للشرح البصري وبطاقة الرسم البياني.
                     _HowItWorks(
                       isWide: isWide,
                       isMobile: isMobile,
                       contentWidth: contentWidth,
                     ),
                     SizedBox(height: isMobile ? 44 : 72),
+                    // 6) المميزات الست في شبكة بطاقات.
                     _Features(
                       isWide: isWide,
                       isMobile: isMobile,
                       contentWidth: contentWidth,
                     ),
                     SizedBox(height: isMobile ? 44 : 72),
+                    // 7) الموضوعات والمستويات مع أشرطة التقدّم.
                     _TopicsAndLevels(
                       isWide: isWide,
                       contentWidth: contentWidth,
                     ),
                     SizedBox(height: isMobile ? 44 : 72),
+                    // 8) شريط الإحصائيات الليموني بأرقام ضخمة.
                     const _StatsStrip(),
                     SizedBox(height: isMobile ? 44 : 72),
+                    // 9) قسم المدرب والفريق وتقدّم الأعضاء.
                     _CoachAndTeam(isWide: isWide),
                     SizedBox(height: isMobile ? 44 : 72),
+                    // 10) الأسئلة الشائعة القابلة للطي والفتح.
                     const _Faq(),
                     SizedBox(height: isMobile ? 44 : 72),
+                    // 11) بطاقة الدعوة الأخيرة السوداء لإنشاء حساب.
                     _FinalCta(isWide: isWide, isMobile: isMobile),
                     SizedBox(height: isMobile ? 36 : 52),
+                    // 12) التذييل: الشعار وروابط سريعة وسطر ختامي.
                     const _Footer(),
                     const SizedBox(height: 12),
                   ],
@@ -91,6 +126,8 @@ class LandingPage extends StatelessWidget {
 // أدوات تنسيق مشتركة
 // ---------------------------------------------------------------------------
 
+/// نمط عناوين موحّد مبني على خط العناوين في الثيم (Cairo)، مع
+/// التحكم في الحجم واللون وارتفاع السطر عند كل استخدام.
 TextStyle _heading(
   BuildContext context, {
   required double size,
@@ -107,6 +144,8 @@ TextStyle _heading(
   );
 }
 
+/// نمط نصوص الشرح الموحّد، بلون ثانوي افتراضيًا وارتفاع سطر مريح
+/// للقراءة العربية الطويلة.
 TextStyle _body(
   BuildContext context, {
   double size = 16,
@@ -124,6 +163,8 @@ TextStyle _body(
   );
 }
 
+/// ترويسة كل قسم: شارة صغيرة، ثم عنوان كبير، ثم سطر شرح، بمسافات
+/// وأحجام تصغر تلقائيًا على الجوال.
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({
     required this.badge,
@@ -197,6 +238,8 @@ class _ResponsiveRow extends StatelessWidget {
   }
 }
 
+/// شريط تقدّم سميك مدوّر الأطراف بلون قابل للتخصيص، يُستخدم في
+/// بطاقات الموضوعات وصفوف أعضاء الفريق.
 class _ProgressBar extends StatelessWidget {
   const _ProgressBar({
     required this.value,
@@ -228,6 +271,8 @@ class _ProgressBar extends StatelessWidget {
 // 1) الشريط العلوي
 // ---------------------------------------------------------------------------
 
+/// الشريط العلوي: الشعار دائمًا، وروابط الأقسام تظهر على الشاشات
+/// الواسعة فقط، بينما يبقى زرّا «دخول» و«اعمل حساب» في كل الأحجام.
 class _TopBar extends StatelessWidget {
   const _TopBar({required this.isWide, required this.isMobile});
 
@@ -240,6 +285,8 @@ class _TopBar extends StatelessWidget {
       children: <Widget>[
         SlovacLogo(size: isMobile ? 34 : 42, withWordmark: true),
         const Spacer(),
+        // على الشاشات الواسعة: روابط أقسام وزر دخول بإطار؛ وعلى
+        // الضيقة نكتفي برابط «دخول» نصي حتى لا يزدحم الشريط.
         if (isWide) ...<Widget>[
           _NavLink(label: 'إزاي بيشتغل', onTap: () {}),
           _NavLink(label: 'المميزات', onTap: () {}),
@@ -280,6 +327,7 @@ class _TopBar extends StatelessWidget {
   }
 }
 
+/// رابط تنقّل نصي بسيط، يُستخدم في الشريط العلوي والتذييل معًا.
 class _NavLink extends StatelessWidget {
   const _NavLink({required this.label, required this.onTap});
 
@@ -307,6 +355,9 @@ class _NavLink extends StatelessWidget {
 // 2) البطل (Hero)
 // ---------------------------------------------------------------------------
 
+/// قسم البطل: نص تسويقي وأزرار بدء وإحصائيات صغيرة في جهة، وتكوين
+/// بصري بدوائر متداخلة وSlo في الجهة الأخرى؛ جنبًا إلى جنب على
+/// الشاشات الواسعة، ومكدّسًا عموديًا على الضيقة والجوال.
 class _Hero extends StatelessWidget {
   const _Hero({required this.isWide, required this.isMobile});
 
@@ -315,6 +366,9 @@ class _Hero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // جهة النص: شارة، وعنوان ضخم تُظلَّل كلماته الأخيرة بالليموني،
+    // وشرح قصير، ثم أزرار إنشاء الحساب ومشاهدة شرح بصري وتشغيل
+    // شاشة البداية، وأخيرًا أرقام سريعة عن المنصة.
     final Widget copy = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -390,6 +444,8 @@ class _Hero extends StatelessWidget {
 
     const Widget visual = _HeroVisual();
 
+    // التبديل المتجاوب للبطل: صف بنسب 6:5 على الواسعة، وعمود يضع
+    // التكوين البصري تحت النص على الضيقة.
     return BentoCard(
       padding: EdgeInsets.all(isMobile ? 22 : 40),
       child: isWide
@@ -413,6 +469,7 @@ class _Hero extends StatelessWidget {
   }
 }
 
+/// صف الأرقام السريعة أسفل نص البطل؛ Wrap يلفّها عند ضيق العرض.
 class _HeroStats extends StatelessWidget {
   const _HeroStats();
 
@@ -431,6 +488,7 @@ class _HeroStats extends StatelessWidget {
   }
 }
 
+/// رقم ضخم واحد مع خط ليموني صغير تحته ووصف قصير.
 class _HeroStat extends StatelessWidget {
   const _HeroStat({required this.value, required this.label});
 
@@ -668,6 +726,8 @@ class _HeroVisual extends StatelessWidget {
 // 3) شريط الموضوعات الأسود
 // ---------------------------------------------------------------------------
 
+/// شريط أسود يعرض أسماء الموضوعات الإنجليزية مفصولة بنقاط ليمونية
+/// ولافندر بالتناوب، وباتجاه LTR لأن الأسماء إنجليزية.
 class _TopicsStrip extends StatelessWidget {
   const _TopicsStrip();
 
@@ -724,6 +784,8 @@ class _TopicsStrip extends StatelessWidget {
 // 4) ليه Slovac؟ من غيره / معاه
 // ---------------------------------------------------------------------------
 
+/// قسم المقارنة: بطاقة فاتحة لمعاناة التدريب من غير المنصة، وبطاقة
+/// سوداء لما تقدّمه Slovac؛ جنبًا إلى جنب واسعًا ومكدّستين ضيّقًا.
 class _WhySlovac extends StatelessWidget {
   const _WhySlovac({required this.isWide});
 
@@ -779,6 +841,7 @@ class _WhySlovac extends StatelessWidget {
   }
 }
 
+/// بطاقة مقارنة واحدة (فاتحة أو سوداء) بقائمة نقاط وأيقونات صح/خطأ.
 class _ComparisonCard extends StatelessWidget {
   const _ComparisonCard({
     required this.title,
@@ -859,6 +922,8 @@ class _ComparisonCard extends StatelessWidget {
 // 5) إزاي بيشتغل: 4 خطوات + عرض بصري
 // ---------------------------------------------------------------------------
 
+/// بيانات خطوة واحدة من خطوات الشرح البصري الأربع: رقمها وعنوانها
+/// ونصها ولون التمييز الخاص بها.
 class _Step {
   const _Step({
     required this.number,
@@ -873,6 +938,8 @@ class _Step {
   final Color accent;
 }
 
+/// قسم «إزاي بيشتغل»: أربع بطاقات خطوات ثم بطاقة الرسم البياني
+/// السوداء. عدد الأعمدة 4 على الواسعة و2 على المتوسطة و1 على الجوال.
 class _HowItWorks extends StatelessWidget {
   const _HowItWorks({
     required this.isWide,
@@ -921,6 +988,8 @@ class _HowItWorks extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // حساب عرض كل بطاقة من عرض المحتوى الفعلي بعد خصم الفجوات، حتى
+    // تملأ الشبكة العرض المتاح تمامًا في كل حجم شاشة.
     final int columns = isWide ? 4 : (isMobile ? 1 : 2);
     final double cardWidth =
         (contentWidth - (20 * (columns - 1))) / columns;
@@ -954,6 +1023,7 @@ class _HowItWorks extends StatelessWidget {
   }
 }
 
+/// بطاقة خطوة واحدة: رقم ضخم وخط ملوّن وعنوان وشرح قصير.
 class _StepCard extends StatelessWidget {
   const _StepCard({required this.step});
 
@@ -1072,6 +1142,7 @@ class _GraphDemo extends StatelessWidget {
   }
 }
 
+/// عنصر في مفتاح ألوان الرسم البياني: نقطة ملوّنة واسم معناها.
 class _LegendDot extends StatelessWidget {
   const _LegendDot({required this.color, required this.label});
 
@@ -1103,6 +1174,10 @@ class _LegendDot extends StatelessWidget {
   }
 }
 
+/// رسّام الرسم البياني التوضيحي (Dijkstra) داخل البطاقة السوداء:
+/// عقد وحواف ثابتة تُرسم برمجيًا، مع تظليل أقصر طريق بالليموني.
+/// الرسم ثابت لا يتحرّك، ومواضع العقد نسب من حجم البطاقة فيتجاوب
+/// مع أي عرض دون تشويه.
 class _GraphPainter extends CustomPainter {
   const _GraphPainter();
 
@@ -1199,6 +1274,7 @@ class _GraphPainter extends CustomPainter {
   }
 
   @override
+  // لا حاجة لإعادة الرسم أبدًا لأن الشكل ثابت لا يعتمد على أي حالة.
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
@@ -1206,6 +1282,8 @@ class _GraphPainter extends CustomPainter {
 // 6) المميزات
 // ---------------------------------------------------------------------------
 
+/// بيانات ميزة واحدة: أيقونتها وعنوانها ونصها ولونها، وهل بطاقتها
+/// سوداء مميّزة أم بيضاء عادية.
 class _Feature {
   const _Feature({
     required this.icon,
@@ -1222,6 +1300,8 @@ class _Feature {
   final bool dark;
 }
 
+/// قسم المميزات الست في شبكة: 3 أعمدة على الواسعة و2 على المتوسطة
+/// وعمود واحد على الجوال، وبطاقة «سباق الشبح» سوداء لتبرز بينها.
 class _Features extends StatelessWidget {
   const _Features({
     required this.isWide,
@@ -1322,6 +1402,7 @@ class _Features extends StatelessWidget {
   }
 }
 
+/// بطاقة ميزة واحدة: أيقونة داخل مربع ملوّن مدوّر، وعنوان، وشرح.
 class _FeatureCard extends StatelessWidget {
   const _FeatureCard({required this.feature});
 
@@ -1370,6 +1451,8 @@ class _FeatureCard extends StatelessWidget {
 // 7) الموضوعات والمستويات
 // ---------------------------------------------------------------------------
 
+/// بيانات موضوع تدريبي: اسمه الإنجليزي ومستواه ونسبة تقدّمه وعدد
+/// المسائل المحلولة ولون شريطه.
 class _Topic {
   const _Topic({
     required this.name,
@@ -1386,6 +1469,8 @@ class _Topic {
   final Color accent;
 }
 
+/// قسم الموضوعات والمستويات: بطاقات بشريط تقدّم لكل موضوع، في
+/// عمودين على الشاشات الواسعة وعمود واحد فيما دونها.
 class _TopicsAndLevels extends StatelessWidget {
   const _TopicsAndLevels({
     required this.isWide,
@@ -1473,6 +1558,8 @@ class _TopicsAndLevels extends StatelessWidget {
   }
 }
 
+/// بطاقة موضوع واحد: الاسم وشارة المستوى وشريط التقدّم، وتحته عدد
+/// المسائل المحلولة والنسبة المئوية.
 class _TopicCard extends StatelessWidget {
   const _TopicCard({required this.topic});
 
@@ -1532,6 +1619,8 @@ class _TopicCard extends StatelessWidget {
 // 8) شريط إحصائيات لايم
 // ---------------------------------------------------------------------------
 
+/// شريط إحصائيات ليموني بأربعة أرقام ضخمة؛ Wrap يعيد توزيعها على
+/// سطرين أو أكثر عند ضيق الشاشة بدل تصغيرها بشكل غير مقروء.
 class _StatsStrip extends StatelessWidget {
   const _StatsStrip();
 
@@ -1563,6 +1652,7 @@ class _StatsStrip extends StatelessWidget {
   }
 }
 
+/// إحصائية واحدة: رقم ضخم جدًا وتحته وصف قصير بلون داكن على الليموني.
 class _BigStat extends StatelessWidget {
   const _BigStat({required this.value, required this.label});
 
@@ -1609,6 +1699,8 @@ class _BigStat extends StatelessWidget {
 // 9) للكوتش والفريق
 // ---------------------------------------------------------------------------
 
+/// بيانات عضو فريق في العرض التوضيحي: حرفه الأول واسمه وموضوع تركيزه
+/// ونسبة تقدّمه ولون شريطه.
 class _Member {
   const _Member({
     required this.initials,
@@ -1625,6 +1717,8 @@ class _Member {
   final Color accent;
 }
 
+/// قسم المدرب والفريق: نص يشرح المتابعة وخصوصية الكود، وبطاقة
+/// تقدّم الأعضاء؛ جنبًا إلى جنب واسعًا ومكدّسين ضيّقًا.
 class _CoachAndTeam extends StatelessWidget {
   const _CoachAndTeam({required this.isWide});
 
@@ -1746,6 +1840,8 @@ class _CoachAndTeam extends StatelessWidget {
   }
 }
 
+/// صف عضو واحد: دائرة بالحرف الأول، والاسم وموضوع التركيز، وشريط
+/// تقدّم ونسبته المئوية.
 class _MemberRow extends StatelessWidget {
   const _MemberRow({required this.member});
 
@@ -1823,6 +1919,7 @@ class _MemberRow extends StatelessWidget {
 // 10) الأسئلة الشائعة
 // ---------------------------------------------------------------------------
 
+/// سؤال شائع واحد وإجابته.
 class _FaqItem {
   const _FaqItem({required this.question, required this.answer});
 
@@ -1830,6 +1927,8 @@ class _FaqItem {
   final String answer;
 }
 
+/// قسم الأسئلة الشائعة: كل سؤال في ExpansionTile يُفتح ويُطوى
+/// بحركة جاهزة من Flutter عند اللمس، داخل بطاقة واحدة مقسّمة بخطوط.
 class _Faq extends StatelessWidget {
   const _Faq();
 
@@ -1940,6 +2039,9 @@ class _Faq extends StatelessWidget {
 // 11) بطاقة الدعوة الأخيرة
 // ---------------------------------------------------------------------------
 
+/// بطاقة الدعوة الأخيرة السوداء: عنوان وزر إنشاء حساب وSlo فوق
+/// دائرة لافندر؛ نص ودائرة جنبًا إلى جنب واسعًا، ومكدّسان ومتمركزان
+/// على الشاشات الضيقة والجوال.
 class _FinalCta extends StatelessWidget {
   const _FinalCta({required this.isWide, required this.isMobile});
 
@@ -2038,6 +2140,8 @@ class _FinalCta extends StatelessWidget {
 // 12) التذييل
 // ---------------------------------------------------------------------------
 
+/// التذييل: الشعار وجملة المنصة وروابط سريعة (قواعد التصميم والدخول
+/// وإنشاء الحساب) وسطر ختامي بنقطة ليمونية.
 class _Footer extends StatelessWidget {
   const _Footer();
 

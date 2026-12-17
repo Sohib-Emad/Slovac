@@ -1,9 +1,14 @@
+// «سلو» (Slo): تميمة Slovac، شبح متسابق ودود مرسوم بالكود بـ CustomPainter.
+// الرسم بالكود بدل صورة جاهزة يجعله حادًّا بأي حجم وقابلًا لتغيير اللون.
+
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
 /// Slo (سلو) — the friendly ghost racer mascot, drawn with CustomPainter
 /// so it stays crisp and theme-aware without image assets.
+/// «سلو» تميمة Slovac الودودة، مرسومة بـ CustomPainter حتى تظل حادة
+/// ومتوافقة مع الثيم دون الحاجة إلى ملفات صور.
 class SloMascot extends StatelessWidget {
   const SloMascot({
     super.key,
@@ -11,6 +16,8 @@ class SloMascot extends StatelessWidget {
     this.bodyColor = AppColors.lime,
   });
 
+  // الحجم مربّع (العرض يساوي الارتفاع)، وكل الرسم نسب من هذا الحجم
+  // فيتدرّج سلو بسلاسة من أيقونة صغيرة إلى رسم كبير.
   final double size;
   final Color bodyColor;
 
@@ -24,6 +31,8 @@ class SloMascot extends StatelessWidget {
   }
 }
 
+// الرسّام الفعلي: كل الإحداثيات نسب بين 0 و1 من العرض والارتفاع،
+// لا أرقام ثابتة بالبكسل، ولهذا يعمل الرسم بأي حجم.
 class _SloPainter extends CustomPainter {
   const _SloPainter({required this.bodyColor});
 
@@ -31,11 +40,13 @@ class _SloPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    // w وh هما مرجع كل النسب المستخدمة في خطوات الرسم التالية.
     final w = size.width;
     final h = size.height;
     final body = Paint()..color = bodyColor;
     final ink = Paint()..color = AppColors.ink;
 
+    // ١) الهوائي: خط مائل قصير ينتهي بنقطة لافندر.
     // Antenna with lavender node.
     canvas.drawLine(
       Offset(w * 0.52, h * 0.16),
@@ -51,6 +62,8 @@ class _SloPainter extends CustomPainter {
       Paint()..color = AppColors.lavender,
     );
 
+    // ٢) الجسم: قبّة مستديرة من الأعلى، وحافة سفلية متموّجة مرسومة بأربع
+    // منحنيات بيزير تربيعية متتالية تعطي إحساس الشبح الطافي.
     // Ghost body: rounded dome with a wavy bottom.
     final path = Path()
       ..moveTo(w * 0.18, h * 0.82)
@@ -67,10 +80,12 @@ class _SloPainter extends CustomPainter {
       ..close();
     canvas.drawPath(path, body);
 
+    // ٣) الذراعان: دائرتان بلون الجسم على الجانبين.
     // Arms.
     canvas.drawCircle(Offset(w * 0.14, h * 0.60), w * 0.07, body);
     canvas.drawCircle(Offset(w * 0.86, h * 0.56), w * 0.07, body);
 
+    // ٤) العينان والابتسامة؛ الابتسامة قوس مرسوم كخط (stroke) لا كتعبئة.
     // Eyes + smile.
     canvas.drawCircle(Offset(w * 0.40, h * 0.46), w * 0.045, ink);
     canvas.drawCircle(Offset(w * 0.60, h * 0.46), w * 0.045, ink);
@@ -90,6 +105,8 @@ class _SloPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round,
     );
 
+    // ٥) شارة الكود </> على البطن: دائرة داكنة بداخلها نص يُوسَّط بدقة
+    // بحساب نصف عرض النص وارتفاعه بعد قياسه بـ TextPainter.
     // Code badge </> on the belly.
     canvas.drawCircle(Offset(w * 0.50, h * 0.70), w * 0.11, ink);
     final tp = TextPainter(
@@ -105,6 +122,7 @@ class _SloPainter extends CustomPainter {
     )..layout();
     tp.paint(canvas, Offset(w * 0.50 - tp.width / 2, h * 0.70 - tp.height / 2));
 
+    // ٦) القدمان: شكلان بيضاويان داكنان أسفل الجسم.
     // Feet.
     canvas.drawOval(
       Rect.fromCenter(
@@ -125,6 +143,7 @@ class _SloPainter extends CustomPainter {
   }
 
   @override
+  // لا حاجة لإعادة الرسم إلا إذا تغيّر لون الجسم، توفيرًا للأداء.
   bool shouldRepaint(_SloPainter oldDelegate) =>
       oldDelegate.bodyColor != bodyColor;
 }

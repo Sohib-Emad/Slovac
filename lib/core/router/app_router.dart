@@ -1,3 +1,6 @@
+// جدول مسارات التنقّل في Slovac باستخدام go_router.
+// كل مسار من AppRoutes يقابله هنا بناء الشاشة الخاصة به.
+
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/pages/create_account_page.dart';
@@ -13,10 +16,18 @@ import 'app_routes.dart';
 
 /// Single route table mirroring the 16 screens + splash.
 /// Teammates' screens are placeholders until their branches land.
+/// جدول مسارات واحد يطابق الشاشات الست عشرة إضافة إلى شاشة البداية.
+/// شاشات باقي الفريق ما تزال placeholders مؤقتة حتى تجهز فروعهم.
+/// ملاحظة: لا توجد حاليًّا إعادة توجيه أو حماية للمسارات (redirect/guard)؛
+/// كل مسار يُفتح مباشرة، وستُضاف الحماية عند ربط المصادقة الحقيقية.
 abstract final class AppRouter {
+  // نسخة واحدة ثابتة من الراوتر يستخدمها التطبيق كله (تُمرَّر في app.dart).
   static final GoRouter router = GoRouter(
+    // أول شاشة عند فتح التطبيق هي شاشة البداية (Splash).
     initialLocation: AppRoutes.splash,
+    // أي مسار غير معروف (404) يعرض صفحة «غير موجود» بدل شاشة خطأ.
     errorBuilder: (context, state) => const NotFoundPage(),
+    // --- شاشات صهيب الجاهزة ---
     routes: [
       GoRoute(
         path: AppRoutes.splash,
@@ -46,6 +57,9 @@ abstract final class AppRouter {
         path: AppRoutes.designRules,
         builder: (context, state) => const DesignRulesPage(),
       ),
+      // شاشات باقي الفريق: placeholders مؤقتة تحمل اسم صاحب كل شاشة.
+      // عند جاهزية أي شاشة يُستبدل الـ builder الخاص بها فقط، ويبقى المسار كما هو
+      // فلا تتأثر أي روابط أو أزرار تنقّل موجودة.
       // --- Teammates' screens (placeholders) ---
       GoRoute(
         path: AppRoutes.dashboard,
