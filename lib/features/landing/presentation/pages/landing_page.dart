@@ -1,120 +1,111 @@
 // =============================================================================
-// صفحة الهبوط (Landing) لمنصة Slovac — الصفحة التسويقية العامة
+// صفحة الهبوط (Landing) لمنصة Slovac — مطابقة لفريم Figma
+// «10 Landing — Sohib» (1440×5360).
 // -----------------------------------------------------------------------------
-// صفحة عربية RTL طويلة قابلة للتمرير، تعرّف الزائر بالمنصة قبل إنشاء
-// حساب، وأقسامها بالترتيب: الشريط العلوي، البطل (Hero) بأرقام ضخمة
-// ودوائر متداخلة وSlo، شريط موضوعات أسود، مقارنة «من غير Slovac /
-// مع Slovac»، أربع خطوات مع بطاقة رسم بياني سوداء، ست مميزات،
-// موضوعات بأشرطة تقدّم، شريط إحصائيات ليموني، قسم المدرب والفريق،
-// الأسئلة الشائعة، بطاقة دعوة أخيرة سوداء، ثم التذييل.
+// صفحة عربية RTL طويلة قابلة للتمرير، أقسامها بالترتيب كما في الفريم:
+// هيدر أسود كبسولة، هيرو بعنوان ضخم وكارت شرح بصري (دوائر متداخلة
+// وأعمدة)، أرقام وكبسولات موضوعات، المميزات الست، بانل أسود «إزاي
+// Slovac بيشتغل؟»، قسم الشرح البصري مع كارت كود، شريط أرقام ليموني،
+// الكوتش والفريق، الأسئلة الشائعة، دعوة أخيرة سوداء، ثم فوتر أسود.
 //
-// التجاوب مع الشاشات: العرض 900 فأكثر يُعامل كشاشة واسعة (صفوف
-// جنبًا إلى جنب وأعمدة أكثر)، وأقل من 640 كجوال (عمود واحد وحشوة
-// وأحجام خط أصغر، ويناسب عرض 390)، وبينهما تخطيط متوسط. المحتوى
-// نفسه لا يتغيّر؛ تتغيّر فقط طريقة ترتيبه وعدد الأعمدة.
+// الألوان هنا مأخوذة حرفيًا من فريم Figma (ليموني #D9F24F ولافندر
+// #B9B0F2 وبنفسجي #7C6FE0...)، وهي تختلف قليلًا عن رموز التطبيق
+// العامة، فعُرّفت محليًا في هذا الملف حتى لا تتأثر باقي الشاشات.
+//
+// التجاوب: العرض 900 فأكثر تخطيط واسع كما في الفريم، وأقل من 640
+// جوال (عمود واحد وخطوط أصغر، يناسب 390)، وبينهما تخطيط متوسط.
+// المحتوى نفسه لا يتغيّر؛ تتغيّر فقط طريقة ترتيبه وعدد الأعمدة.
 // =============================================================================
 
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:slovac/core/router/app_routes.dart';
-import 'package:slovac/core/theme/app_colors.dart';
-import 'package:slovac/core/widgets/bento_card.dart';
-import 'package:slovac/core/widgets/buttons.dart';
-import 'package:slovac/core/widgets/pill_badge.dart';
-import 'package:slovac/core/widgets/slo_mascot.dart';
 import 'package:slovac/core/widgets/slovac_logo.dart';
 
-/// صفحة الهبوط العامة لمنصة Slovac.
+// ألوان فريم Figma حرفيًا، معرّفة محليًا لهذه الصفحة فقط.
+const Color _bg = Color(0xFFE9E9E7); // خلفية الصفحة رمادية فاتحة.
+const Color _ink = Color(0xFF151515); // الأسود الأساسي للنصوص والبانلات.
+const Color _lime = Color(0xFFD9F24F); // الليموني الأساسي في الهوية.
+const Color _lavender = Color(0xFFB9B0F2); // اللافندر الثانوي.
+const Color _violet = Color(0xFF7C6FE0); // بنفسجي التسميات الصغيرة.
+const Color _gray = Color(0xFF6B7280); // رمادي النصوص الشارحة.
+const Color _gray2 = Color(0xFF6F6F6F); // رمادي ثانٍ أفتح قليلًا.
+const Color _gray3 = Color(0xFF9AA0AA); // رمادي باهت للفواصل والتفاصيل.
+const Color _darkPill = Color(0xFF2A2A2A); // كبسولة غامقة فوق الأسود.
+
+/// صفحة الهبوط العامة لمنصة Slovac، مطابقة لفريم Figma.
 ///
 /// الصفحة عربية وRTL بالكامل (الاتجاه مضبوط من جذر التطبيق)، والأرقام
-/// والمصطلحات الإنجليزية محطوطة داخل جزر LTR صريحة عشان ما تتلخبطش.
+/// والمصطلحات الإنجليزية داخل جزر LTR صريحة حتى لا يتلخبط ترتيبها.
 class LandingPage extends StatelessWidget {
   const LandingPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // نقاط التحوّل المتجاوبة: واسعة من 900، وجوال أقل من 640،
-    // ومتوسطة بينهما. تُحسب مرة هنا وتُمرَّر للأقسام التي تحتاجها.
+    // نقاط التحوّل المتجاوبة: واسعة من 900، وجوال أقل من 640.
     final double width = MediaQuery.sizeOf(context).width;
     final bool isWide = width >= 900;
     final bool isMobile = width < 640;
-    // حشوة جانبية أصغر على الجوال لاستغلال العرض الضيق، وعرض المحتوى
-    // الفعلي بعد خصمها؛ يُستخدم لحساب عرض بطاقات الشبكات (Wrap) حتى
-    // تتوزع الأعمدة بدقة دون فيض أو فراغات زائدة.
-    final double pagePadding = isMobile ? 16 : 28;
-    final double contentWidth =
-        math.min(width, 1240.0) - (pagePadding * 2);
+    final double pagePadding = isMobile ? 16 : 40;
+    // عرض المحتوى الفعلي بعد الحشوة، لحساب عرض بطاقات الشبكات بدقة.
+    final double contentWidth = math.min(width, 1360.0) - (pagePadding * 2);
+    final double sectionGap = isMobile ? 56 : 96;
 
-    // الصفحة كلها قائمة واحدة قابلة للتمرير، والمحتوى محصور بعرض
-    // أقصى 1240 في المنتصف حتى لا يتمدد على الشاشات فائقة الاتساع.
     return Scaffold(
-      backgroundColor: context.bg,
+      backgroundColor: _bg,
       body: SafeArea(
         child: ListView(
-          padding: EdgeInsets.symmetric(
-            horizontal: pagePadding,
-            vertical: isMobile ? 14 : 22,
-          ),
+          padding: EdgeInsets.zero,
           children: <Widget>[
+            // المحتوى محصور بعرض أقصى 1360 في المنتصف كفريم Figma،
+            // والفوتر وحده يمتد بعرض الشاشة كاملًا كما في الفريم.
             Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1240),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    // 1) الشريط العلوي: الشعار وروابط التنقّل وزرّا الدخول.
-                    _TopBar(isWide: isWide, isMobile: isMobile),
-                    SizedBox(height: isMobile ? 18 : 28),
-                    // 2) البطل: العنوان الرئيسي وأزرار البدء والتكوين البصري.
-                    _Hero(isWide: isWide, isMobile: isMobile),
-                    const SizedBox(height: 20),
-                    // 3) شريط الموضوعات الأسود أسفل البطل مباشرة.
-                    const _TopicsStrip(),
-                    SizedBox(height: isMobile ? 44 : 72),
-                    // 4) مقارنة «من غير Slovac / مع Slovac».
-                    _WhySlovac(isWide: isWide),
-                    SizedBox(height: isMobile ? 44 : 72),
-                    // 5) أربع خطوات للشرح البصري وبطاقة الرسم البياني.
-                    _HowItWorks(
-                      isWide: isWide,
-                      isMobile: isMobile,
-                      contentWidth: contentWidth,
-                    ),
-                    SizedBox(height: isMobile ? 44 : 72),
-                    // 6) المميزات الست في شبكة بطاقات.
-                    _Features(
-                      isWide: isWide,
-                      isMobile: isMobile,
-                      contentWidth: contentWidth,
-                    ),
-                    SizedBox(height: isMobile ? 44 : 72),
-                    // 7) الموضوعات والمستويات مع أشرطة التقدّم.
-                    _TopicsAndLevels(
-                      isWide: isWide,
-                      contentWidth: contentWidth,
-                    ),
-                    SizedBox(height: isMobile ? 44 : 72),
-                    // 8) شريط الإحصائيات الليموني بأرقام ضخمة.
-                    const _StatsStrip(),
-                    SizedBox(height: isMobile ? 44 : 72),
-                    // 9) قسم المدرب والفريق وتقدّم الأعضاء.
-                    _CoachAndTeam(isWide: isWide),
-                    SizedBox(height: isMobile ? 44 : 72),
-                    // 10) الأسئلة الشائعة القابلة للطي والفتح.
-                    const _Faq(),
-                    SizedBox(height: isMobile ? 44 : 72),
-                    // 11) بطاقة الدعوة الأخيرة السوداء لإنشاء حساب.
-                    _FinalCta(isWide: isWide, isMobile: isMobile),
-                    SizedBox(height: isMobile ? 36 : 52),
-                    // 12) التذييل: الشعار وروابط سريعة وسطر ختامي.
-                    const _Footer(),
-                    const SizedBox(height: 12),
-                  ],
+                constraints: const BoxConstraints(maxWidth: 1360),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: pagePadding),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      const SizedBox(height: 20),
+                      _Header(isWide: isWide, isMobile: isMobile),
+                      SizedBox(height: isMobile ? 40 : 72),
+                      _Hero(isMobile: isMobile),
+                      SizedBox(height: isMobile ? 28 : 40),
+                      const _VisualCard(),
+                      SizedBox(height: isMobile ? 32 : 48),
+                      _StatsAndTopics(isMobile: isMobile),
+                      SizedBox(height: sectionGap),
+                      _Features(
+                        isWide: isWide,
+                        isMobile: isMobile,
+                        contentWidth: contentWidth,
+                      ),
+                      SizedBox(height: sectionGap),
+                      _HowItWorks(isWide: isWide, isMobile: isMobile),
+                      SizedBox(height: sectionGap),
+                      _VisualExplanation(
+                        isWide: isWide,
+                        isMobile: isMobile,
+                      ),
+                      SizedBox(height: sectionGap),
+                      _LimeStats(isMobile: isMobile),
+                      SizedBox(height: sectionGap),
+                      _CoachAndTeam(isWide: isWide, isMobile: isMobile),
+                      SizedBox(height: sectionGap),
+                      _Faq(isMobile: isMobile),
+                      SizedBox(height: sectionGap),
+                      _FinalCta(isMobile: isMobile),
+                      SizedBox(height: isMobile ? 48 : 80),
+                    ],
+                  ),
                 ),
               ),
             ),
+            _Footer(isWide: isWide, isMobile: isMobile),
           ],
         ),
       ),
@@ -122,285 +113,347 @@ class LandingPage extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 // أدوات تنسيق مشتركة
-// ---------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
 
-/// نمط عناوين موحّد مبني على خط العناوين في الثيم (Cairo)، مع
-/// التحكم في الحجم واللون وارتفاع السطر عند كل استخدام.
-TextStyle _heading(
-  BuildContext context, {
-  required double size,
-  Color? color,
-  double height = 1.15,
-}) {
-  final TextTheme textTheme = Theme.of(context).textTheme;
-  final TextStyle base = textTheme.displayMedium ?? const TextStyle();
-  return base.copyWith(
+/// نمط العناوين: خط Cairo بوزن عريض كما في الفريم.
+TextStyle _heading(double size, {Color color = _ink, double height = 1.2}) {
+  return GoogleFonts.cairo(
     fontSize: size,
     fontWeight: FontWeight.w800,
     height: height,
-    color: color ?? context.text,
+    color: color,
   );
 }
 
-/// نمط نصوص الشرح الموحّد، بلون ثانوي افتراضيًا وارتفاع سطر مريح
-/// للقراءة العربية الطويلة.
+/// نمط النصوص الشارحة: IBM Plex Sans Arabic بارتفاع سطر مريح.
 TextStyle _body(
-  BuildContext context, {
-  double size = 16,
-  Color? color,
+  double size, {
+  Color color = _gray,
   FontWeight weight = FontWeight.w400,
   double height = 1.7,
 }) {
-  final TextTheme textTheme = Theme.of(context).textTheme;
-  final TextStyle base = textTheme.bodyLarge ?? const TextStyle();
-  return base.copyWith(
+  return GoogleFonts.ibmPlexSansArabic(
     fontSize: size,
     fontWeight: weight,
     height: height,
-    color: color ?? context.subText,
+    color: color,
   );
 }
 
-/// ترويسة كل قسم: شارة صغيرة، ثم عنوان كبير، ثم سطر شرح، بمسافات
-/// وأحجام تصغر تلقائيًا على الجوال.
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({
-    required this.badge,
-    required this.title,
-    required this.subtitle,
-    this.badgeColor,
-  });
-
-  final String badge;
-  final String title;
-  final String subtitle;
-  final Color? badgeColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool isMobile = MediaQuery.sizeOf(context).width < 640;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        PillBadge(label: badge, color: badgeColor),
-        const SizedBox(height: 16),
-        Text(
-          title,
-          style: _heading(context, size: isMobile ? 32 : 44),
-        ),
-        const SizedBox(height: 10),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: Text(subtitle, style: _body(context, size: 17)),
-        ),
-        SizedBox(height: isMobile ? 24 : 34),
-      ],
-    );
-  }
+/// نمط التسميات الإنجليزية الصغيرة (eyebrow/tags): خط أحادي المسافة.
+TextStyle _mono(double size, {Color color = _violet}) {
+  // Cairo بوزن عريض وتباعد حروف يعطي إحساس التسمية التقنية
+  // دون الحاجة لخط إضافي يُحمّل من الإنترنت.
+  return GoogleFonts.cairo(
+    fontSize: size,
+    fontWeight: FontWeight.w700,
+    letterSpacing: 1.6,
+    color: color,
+  );
 }
 
-/// صف على الشاشات الواسعة وعمود على الضيقة، بمسافة موحّدة بين العناصر.
-class _ResponsiveRow extends StatelessWidget {
-  const _ResponsiveRow({
-    required this.isWide,
-    required this.children,
-    this.gap = 20,
-  });
+/// تسمية قسم إنجليزية صغيرة على الطرف الأيسر كما في الفريم.
+class _Eyebrow extends StatelessWidget {
+  const _Eyebrow(this.label, {this.onDark = false});
 
-  final bool isWide;
-  final List<Widget> children;
-  final double gap;
+  final String label;
+  // على البانلات السوداء تكون التسمية ليمونية بدل البنفسجية.
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
-    if (!isWide) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          for (int i = 0; i < children.length; i++) ...<Widget>[
-            children[i],
-            if (i != children.length - 1) SizedBox(height: gap),
-          ],
-        ],
-      );
-    }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        for (int i = 0; i < children.length; i++) ...<Widget>[
-          Expanded(child: children[i]),
-          if (i != children.length - 1) SizedBox(width: gap),
-        ],
-      ],
-    );
-  }
-}
-
-/// شريط تقدّم سميك مدوّر الأطراف بلون قابل للتخصيص، يُستخدم في
-/// بطاقات الموضوعات وصفوف أعضاء الفريق.
-class _ProgressBar extends StatelessWidget {
-  const _ProgressBar({
-    required this.value,
-    required this.color,
-    this.height = 12,
-  });
-
-  final double value;
-  final Color color;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(height),
-      child: LinearProgressIndicator(
-        value: value,
-        minHeight: height,
-        backgroundColor: context.isDark
-            ? Colors.white.withValues(alpha: 0.12)
-            : Colors.black.withValues(alpha: 0.08),
-        valueColor: AlwaysStoppedAnimation<Color>(color),
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Text(
+        label,
+        style: _mono(13, color: onDark ? _lime : _violet),
       ),
     );
   }
 }
 
-// ---------------------------------------------------------------------------
-// 1) الشريط العلوي
-// ---------------------------------------------------------------------------
+/// ترويسة قسم: عنوان ووصف محاذيان يمينًا، والتسمية الإنجليزية يسارًا.
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({
+    required this.eyebrow,
+    required this.title,
+    this.description,
+    required this.isMobile,
+    this.onDark = false,
+  });
 
-/// الشريط العلوي: الشعار دائمًا، وروابط الأقسام تظهر على الشاشات
-/// الواسعة فقط، بينما يبقى زرّا «دخول» و«اعمل حساب» في كل الأحجام.
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.isWide, required this.isMobile});
+  final String eyebrow;
+  final String title;
+  final String? description;
+  final bool isMobile;
+  final bool onDark;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        // في RTL أول عنصر في الصف يظهر يمينًا: العنوان والوصف.
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                title,
+                style: _heading(
+                  isMobile ? 30 : 44,
+                  color: onDark ? Colors.white : _ink,
+                ),
+              ),
+              if (description != null) ...<Widget>[
+                const SizedBox(height: 12),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 640),
+                  child: Text(
+                    description!,
+                    style: _body(
+                      isMobile ? 15 : 17,
+                      color: onDark ? _gray3 : _gray,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(width: 16),
+        Padding(
+          padding: const EdgeInsets.only(top: 10),
+          child: _Eyebrow(eyebrow, onDark: onDark),
+        ),
+      ],
+    );
+  }
+}
+
+/// زر كبسولة بلون وخلفية قابلين للضبط، يُستخدم في كل أقسام الصفحة.
+class _PillButton extends StatelessWidget {
+  const _PillButton({
+    required this.label,
+    required this.background,
+    required this.foreground,
+    required this.onPressed,
+    this.compact = false,
+  });
+
+  final String label;
+  final Color background;
+  final Color foreground;
+  final VoidCallback onPressed;
+  // compact للأزرار الصغيرة داخل الهيدر.
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: background,
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        onTap: onPressed,
+        borderRadius: BorderRadius.circular(999),
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 16 : 30,
+            vertical: compact ? 10 : 15,
+          ),
+          child: Text(
+            label,
+            style: _body(
+              compact ? 14 : 16,
+              color: foreground,
+              weight: FontWeight.w700,
+              height: 1.2,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// دائرة مرقّمة صغيرة تتناوب بين الليموني واللافندر كما في الفريم.
+class _NumberCircle extends StatelessWidget {
+  const _NumberCircle(this.label, {required this.lime, this.size = 46});
+
+  final String label;
+  final bool lime;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: lime ? _lime : _lavender,
+        shape: BoxShape.circle,
+      ),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Text(
+          label,
+          style: GoogleFonts.cairo(
+            fontSize: size * 0.36,
+            fontWeight: FontWeight.w800,
+            height: 1,
+            color: _ink,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// الهيدر: شريط أسود كبسولة
+// -----------------------------------------------------------------------------
+
+/// هيدر الصفحة: شريط أسود مدوّر الحواف داخل حواف الصفحة، الشعار
+/// والتنقّل يمينًا وزرّا الدخول والبدء يسارًا كما في الفريم.
+class _Header extends StatelessWidget {
+  const _Header({required this.isWide, required this.isMobile});
 
   final bool isWide;
   final bool isMobile;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        SlovacLogo(size: isMobile ? 34 : 42, withWordmark: true),
-        const Spacer(),
-        // على الشاشات الواسعة: روابط أقسام وزر دخول بإطار؛ وعلى
-        // الضيقة نكتفي برابط «دخول» نصي حتى لا يزدحم الشريط.
-        if (isWide) ...<Widget>[
-          _NavLink(label: 'إزاي بيشتغل', onTap: () {}),
-          _NavLink(label: 'المميزات', onTap: () {}),
-          _NavLink(label: 'الموضوعات', onTap: () {}),
-          _NavLink(label: 'الأسئلة', onTap: () {}),
-          const SizedBox(width: 18),
-          SecondaryButton(
-            label: 'دخول',
-            onPressed: () => context.go(AppRoutes.signIn),
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 10 : 22,
+        vertical: 12,
+      ),
+      decoration: BoxDecoration(
+        color: _ink,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        children: <Widget>[
+          // الشعار: حرف S داخل مربع ليموني مدوّر وبجانبه اسم Slovac.
+          Container(
+            width: 38,
+            height: 38,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: _lime,
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: const SlovacLogo(size: 24),
           ),
           const SizedBox(width: 10),
-        ] else ...<Widget>[
-          TextButton(
-            onPressed: () => context.go(AppRoutes.signIn),
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
+          Directionality(
+            textDirection: TextDirection.ltr,
             child: Text(
-              'دخول',
-              style: _body(
-                context,
-                size: 15,
-                weight: FontWeight.w700,
-                color: context.text,
+              'Slovac',
+              style: GoogleFonts.cairo(
+                fontSize: 21,
+                fontWeight: FontWeight.w900,
+                height: 1,
+                color: Colors.white,
               ),
             ),
           ),
-          const SizedBox(width: 4),
+          // روابط التنقّل تظهر على الشاشات الواسعة فقط حتى لا يزدحم
+          // الهيدر على الجوال؛ الأقسام نفسها موجودة في الفوتر.
+          if (isWide) ...<Widget>[
+            const SizedBox(width: 40),
+            _HeaderLink('المسائل', AppRoutes.problems),
+            _HeaderLink('التدريب', AppRoutes.training),
+            _HeaderLink('السباق', AppRoutes.race),
+            _HeaderLink('الفريق', AppRoutes.team),
+          ],
+          const Spacer(),
+          // على الجوال تصغر حشوة الأزرار حتى يتسع الهيدر كله.
+          _PillButton(
+            label: 'تسجيل الدخول',
+            background: _darkPill,
+            foreground: Colors.white,
+            compact: true,
+            onPressed: () => context.go(AppRoutes.signIn),
+          ),
+          const SizedBox(width: 8),
+          _PillButton(
+            label: 'ابدأ مجانًا',
+            background: _lime,
+            foreground: _ink,
+            compact: true,
+            onPressed: () => context.go(AppRoutes.createAccount),
+          ),
         ],
-        PrimaryButton(
-          label: 'اعمل حساب',
-          onPressed: () => context.go(AppRoutes.createAccount),
-        ),
-      ],
+      ),
     );
   }
 }
 
-/// رابط تنقّل نصي بسيط، يُستخدم في الشريط العلوي والتذييل معًا.
-class _NavLink extends StatelessWidget {
-  const _NavLink({required this.label, required this.onTap});
+/// رابط تنقّل نصي أبيض داخل الهيدر الأسود.
+class _HeaderLink extends StatelessWidget {
+  const _HeaderLink(this.label, this.route);
 
   final String label;
-  final VoidCallback onTap;
+  final String route;
 
   @override
   Widget build(BuildContext context) {
     return TextButton(
-      onPressed: onTap,
+      onPressed: () => context.go(route),
       child: Text(
         label,
-        style: _body(
-          context,
-          size: 15,
-          weight: FontWeight.w600,
-          color: context.text,
-        ),
+        style: _body(15, color: Colors.white, weight: FontWeight.w600),
       ),
     );
   }
 }
 
-// ---------------------------------------------------------------------------
-// 2) البطل (Hero)
-// ---------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
+// الهيرو: عنوان ضخم ووصف وأزرار
+// -----------------------------------------------------------------------------
 
-/// قسم البطل: نص تسويقي وأزرار بدء وإحصائيات صغيرة في جهة، وتكوين
-/// بصري بدوائر متداخلة وSlo في الجهة الأخرى؛ جنبًا إلى جنب على
-/// الشاشات الواسعة، ومكدّسًا عموديًا على الضيقة والجوال.
+/// قسم الهيرو: عنوان ضخم بسطرين محاذى يمينًا مع شريط ليموني سميك
+/// تحت نهاية السطر الثاني، ثم وصف وزرّا بدء كما في الفريم.
 class _Hero extends StatelessWidget {
-  const _Hero({required this.isWide, required this.isMobile});
+  const _Hero({required this.isMobile});
 
-  final bool isWide;
   final bool isMobile;
 
   @override
   Widget build(BuildContext context) {
-    // جهة النص: شارة، وعنوان ضخم تُظلَّل كلماته الأخيرة بالليموني،
-    // وشرح قصير، ثم أزرار إنشاء الحساب ومشاهدة شرح بصري وتشغيل
-    // شاشة البداية، وأخيرًا أرقام سريعة عن المنصة.
-    final Widget copy = Column(
+    final double titleSize = isMobile ? 40 : 76;
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        const PillBadge(label: 'منصة تدريب ICPC بالعربي'),
-        const SizedBox(height: 22),
-        Text.rich(
-          TextSpan(
-            children: <InlineSpan>[
-              const TextSpan(text: 'افهم المسألة.\nشوفها بتتحرك.\n'),
-              TextSpan(
-                text: 'حلّها أسرع.',
-                style: TextStyle(
-                  color: AppColors.onLime,
-                  backgroundColor: AppColors.lime,
-                ),
-              ),
-            ],
-          ),
-          style: _heading(
-            context,
-            size: isMobile ? 40 : (isWide ? 64 : 52),
-            height: 1.25,
+        Text(
+          'افهم المسألة بصريًا.\nوبعدين اكتب الحل بثقة.',
+          style: _heading(titleSize, height: 1.25),
+        ),
+        const SizedBox(height: 14),
+        // الشريط الليموني السميك القصير تحت نهاية السطر الثاني من
+        // جهة اليسار كما في الفريم؛ محاذاته فيزيائية يسارًا عمدًا.
+        Align(
+          alignment: const Alignment(-0.32, 0),
+          child: Container(
+            width: isMobile ? 150 : 260,
+            height: 9,
+            decoration: BoxDecoration(
+              color: _lime,
+              borderRadius: BorderRadius.circular(999),
+            ),
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 22),
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
+          constraints: const BoxConstraints(maxWidth: 720),
           child: Text(
-            'Slovac بيحوّل مسائل البرمجة التنافسية لشرح بصري خطوة بخطوة: '
-            'تفهم المطلوب، تشوف الخوارزمية وهي شغّالة، وتقارن نفسك بشبح '
-            'حلّك السابق لحد ما تبقى أسرع في كل مرة.',
-            style: _body(context, size: isMobile ? 16 : 18),
+            'منصة تدريب ICPC بالشرح البصري المتحرك، تحليل الأداء، '
+            'سباقات الشبح، وخطة تدريب على مقاسك.',
+            style: _body(isMobile ? 16 : 19, color: _gray2),
           ),
         ),
         const SizedBox(height: 28),
@@ -408,765 +461,106 @@ class _Hero extends StatelessWidget {
           spacing: 12,
           runSpacing: 12,
           children: <Widget>[
-            PrimaryButton(
-              label: 'اعمل حساب وابدأ مجانًا',
-              icon: Icons.arrow_back,
+            _PillButton(
+              label: 'ابدأ التدريب',
+              background: _ink,
+              foreground: Colors.white,
               onPressed: () => context.go(AppRoutes.createAccount),
             ),
-            SecondaryButton(
-              label: 'شوف شرح بصري',
-              icon: Icons.play_circle_outline,
+            _PillButton(
+              label: 'شوف الشرح',
+              background: Colors.white,
+              foreground: _ink,
               onPressed: () => context.go(AppRoutes.problems),
-            ),
-            TextButton.icon(
-              onPressed: () => context.go(AppRoutes.splash),
-              icon: Icon(
-                Icons.auto_awesome_outlined,
-                size: 19,
-                color: context.text,
-              ),
-              label: Text(
-                'شغّل السبلاش',
-                style: _body(
-                  context,
-                  size: 15,
-                  weight: FontWeight.w700,
-                  color: context.text,
-                ),
-              ),
             ),
           ],
         ),
-        SizedBox(height: isMobile ? 32 : 44),
-        const _HeroStats(),
-      ],
-    );
-
-    const Widget visual = _HeroVisual();
-
-    // التبديل المتجاوب للبطل: صف بنسب 6:5 على الواسعة، وعمود يضع
-    // التكوين البصري تحت النص على الضيقة.
-    return BentoCard(
-      padding: EdgeInsets.all(isMobile ? 22 : 40),
-      child: isWide
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: <Widget>[
-                Expanded(flex: 6, child: copy),
-                const SizedBox(width: 36),
-                const Expanded(flex: 5, child: visual),
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                copy,
-                const SizedBox(height: 32),
-                visual,
-              ],
-            ),
-    );
-  }
-}
-
-/// صف الأرقام السريعة أسفل نص البطل؛ Wrap يلفّها عند ضيق العرض.
-class _HeroStats extends StatelessWidget {
-  const _HeroStats();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Wrap(
-      spacing: 28,
-      runSpacing: 20,
-      children: <Widget>[
-        _HeroStat(value: '16', label: 'شاشة كاملة'),
-        _HeroStat(value: '4', label: 'خطوات شرح بصري'),
-        _HeroStat(value: '4', label: 'لغات برمجة'),
-        _HeroStat(value: '4', label: 'تلميحات متدرجة'),
       ],
     );
   }
 }
 
-/// رقم ضخم واحد مع خط ليموني صغير تحته ووصف قصير.
-class _HeroStat extends StatelessWidget {
-  const _HeroStat({required this.value, required this.label});
+// -----------------------------------------------------------------------------
+// كارت الشرح البصري: دوائر متداخلة وأعمدة
+// -----------------------------------------------------------------------------
 
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool isMobile = MediaQuery.sizeOf(context).width < 640;
-    return SizedBox(
-      width: isMobile ? 128 : 132,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Text(
-              value,
-              style: _heading(context, size: isMobile ? 44 : 54, height: 1),
-            ),
-          ),
-          const SizedBox(height: 6),
-          Container(
-            width: 34,
-            height: 6,
-            decoration: BoxDecoration(
-              color: AppColors.lime,
-              borderRadius: BorderRadius.circular(6),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            label,
-            style: _body(context, size: 14, weight: FontWeight.w600),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// التكوين البصري في البطل: دوائر متداخلة وبطاقات نتيجة وشبح Slo.
-class _HeroVisual extends StatelessWidget {
-  const _HeroVisual();
-
-  @override
-  Widget build(BuildContext context) {
-    final bool isMobile = MediaQuery.sizeOf(context).width < 640;
-    final double height = isMobile ? 360 : 440;
-
-    return SizedBox(
-      height: height,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: <Widget>[
-          // دائرة لافندر كبيرة في الخلفية.
-          PositionedDirectional(
-            top: 8,
-            end: 6,
-            child: Container(
-              width: isMobile ? 190 : 240,
-              height: isMobile ? 190 : 240,
-              decoration: const BoxDecoration(
-                color: AppColors.lavender,
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-          // دائرة لايم متداخلة معاها.
-          PositionedDirectional(
-            bottom: 18,
-            start: 0,
-            child: Container(
-              width: isMobile ? 170 : 215,
-              height: isMobile ? 170 : 215,
-              decoration: const BoxDecoration(
-                color: AppColors.lime,
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-          // Slo في النص.
-          Align(
-            alignment: Alignment.center,
-            child: SloMascot(size: isMobile ? 150 : 190),
-          ),
-          // دائرة سوداء: تقييم Dijkstra.
-          PositionedDirectional(
-            top: 0,
-            start: isMobile ? 2 : 18,
-            child: Container(
-              width: isMobile ? 118 : 142,
-              height: isMobile ? 118 : 142,
-              decoration: const BoxDecoration(
-                color: AppColors.ink,
-                shape: BoxShape.circle,
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Text(
-                      '1500',
-                      style: _heading(
-                        context,
-                        size: isMobile ? 34 : 42,
-                        color: Colors.white,
-                        height: 1,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  const Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Text(
-                      'Dijkstra',
-                      style: TextStyle(
-                        color: AppColors.lime,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          // بطاقة نتيجة الحل.
-          PositionedDirectional(
-            bottom: isMobile ? 6 : 22,
-            end: 0,
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 18,
-                vertical: 14,
-              ),
-              decoration: BoxDecoration(
-                color: context.card,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: context.isDark
-                      ? Colors.white.withValues(alpha: 0.14)
-                      : Colors.black.withValues(alpha: 0.08),
-                ),
-                boxShadow: <BoxShadow>[
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.10),
-                    blurRadius: 24,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Container(
-                        width: 10,
-                        height: 10,
-                        decoration: const BoxDecoration(
-                          color: AppColors.lime,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        'الحل اتقبل',
-                        style: _body(
-                          context,
-                          size: 14,
-                          weight: FontWeight.w700,
-                          color: context.text,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Text(
-                      'AC · 0.42s · 12MB',
-                      style: _heading(context, size: 19, height: 1.1),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          // شارة سباق الشبح.
-          PositionedDirectional(
-            top: isMobile ? 128 : 158,
-            end: isMobile ? 0 : 8,
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 14,
-                vertical: 9,
-              ),
-              decoration: BoxDecoration(
-                color: AppColors.ink,
-                borderRadius: BorderRadius.circular(999),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  const Icon(
-                    Icons.timer_outlined,
-                    size: 17,
-                    color: AppColors.lime,
-                  ),
-                  const SizedBox(width: 7),
-                  Text(
-                    '-9 دقايق قدام الشبح',
-                    style: _body(
-                      context,
-                      size: 13,
-                      weight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// 3) شريط الموضوعات الأسود
-// ---------------------------------------------------------------------------
-
-/// شريط أسود يعرض أسماء الموضوعات الإنجليزية مفصولة بنقاط ليمونية
-/// ولافندر بالتناوب، وباتجاه LTR لأن الأسماء إنجليزية.
-class _TopicsStrip extends StatelessWidget {
-  const _TopicsStrip();
-
-  static const List<String> _topics = <String>[
-    'Strings',
-    'Number Theory',
-    'Segment Tree',
-    'Binary Search',
-    'Greedy',
-    'Graphs',
-    'DP',
-    'Dijkstra',
-  ];
+/// كارت الشرح البصري الأبيض الكبير أسفل الهيرو: ترويسة فيها عنوان
+/// الشرح وكبسولة النتيجة، وثلاث دوائر متداخلة يمينًا وسبعة أعمدة
+/// يسارًا، وسطر خطوات الشرح تحت الأعمدة كما في الفريم.
+class _VisualCard extends StatelessWidget {
+  const _VisualCard();
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 24),
+      padding: const EdgeInsets.fromLTRB(28, 24, 28, 28),
       decoration: BoxDecoration(
-        color: AppColors.ink,
-        borderRadius: BorderRadius.circular(28),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(36),
       ),
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: Wrap(
-          alignment: WrapAlignment.center,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 18,
-          runSpacing: 14,
-          children: <Widget>[
-            for (int i = 0; i < _topics.length; i++) ...<Widget>[
-              Text(
-                _topics[i],
-                style: _heading(context, size: 19, color: Colors.white),
-              ),
-              if (i != _topics.length - 1)
-                Container(
-                  width: 9,
-                  height: 9,
-                  decoration: BoxDecoration(
-                    color: i.isEven ? AppColors.lime : AppColors.lavender,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// 4) ليه Slovac؟ من غيره / معاه
-// ---------------------------------------------------------------------------
-
-/// قسم المقارنة: بطاقة فاتحة لمعاناة التدريب من غير المنصة، وبطاقة
-/// سوداء لما تقدّمه Slovac؛ جنبًا إلى جنب واسعًا ومكدّستين ضيّقًا.
-class _WhySlovac extends StatelessWidget {
-  const _WhySlovac({required this.isWide});
-
-  final bool isWide;
-
-  static const List<String> _without = <String>[
-    'تقرأ المسألة ثلاث مرات ولسه مش متأكد المطلوب إيه بالظبط.',
-    'تفتح Editorial إنجليزي طويل وتضيع في نص الطريق.',
-    'تكتب حل وتجرّب، ولو طلع WA مش عارف الغلطة فين.',
-    'تتدرّب عشوائي من غير ما تعرف نقطة ضعفك الحقيقية.',
-  ];
-
-  static const List<String> _with = <String>[
-    'المسألة بتتشرح بصريًا خطوة خطوة قبل ما تكتب سطر كود.',
-    'تشوف الخوارزمية وهي بتتحرك على مثال حقيقي قدام عينك.',
-    'تلميحات متدرجة توصّلك للحل من غير ما تحرق الفكرة كلها.',
-    'تحليل أداء وخطة تدريب مبنية على مستواك الفعلي.',
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        const _SectionHeader(
-          badge: 'ليه Slovac؟',
-          title: 'الفرق بين التخمين والفهم',
-          subtitle:
-              'أغلب وقت المسابقة بيضيع قبل ما تكتب الكود أصلًا: في فهم '
-              'المسألة واختيار الطريقة. Slovac بيختصر الجزء ده.',
-        ),
-        _ResponsiveRow(
-          isWide: isWide,
-          children: <Widget>[
-            _ComparisonCard(
-              title: 'من غير Slovac',
-              items: _without,
-              icon: Icons.close_rounded,
-              iconColor: context.subText,
-              dark: false,
-            ),
-            _ComparisonCard(
-              title: 'مع Slovac',
-              items: _with,
-              icon: Icons.check_rounded,
-              iconColor: AppColors.lime,
-              dark: true,
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// بطاقة مقارنة واحدة (فاتحة أو سوداء) بقائمة نقاط وأيقونات صح/خطأ.
-class _ComparisonCard extends StatelessWidget {
-  const _ComparisonCard({
-    required this.title,
-    required this.items,
-    required this.icon,
-    required this.iconColor,
-    required this.dark,
-  });
-
-  final String title;
-  final List<String> items;
-  final IconData icon;
-  final Color iconColor;
-  final bool dark;
-
-  @override
-  Widget build(BuildContext context) {
-    final Color titleColor = dark ? Colors.white : context.text;
-    final Color itemColor = dark
-        ? Colors.white.withValues(alpha: 0.82)
-        : context.subText;
-
-    return BentoCard(
-      color: dark ? AppColors.ink : null,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: dark
-                      ? AppColors.lime
-                      : (context.isDark
-                          ? Colors.white.withValues(alpha: 0.10)
-                          : Colors.black.withValues(alpha: 0.06)),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  icon,
-                  size: 24,
-                  color: dark ? AppColors.onLime : context.subText,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Text(title, style: _heading(context, size: 26, color: titleColor)),
-            ],
+          const _VisualCardHeader(),
+          const SizedBox(height: 12),
+          // على العروض الضيقة تتكدّس الدوائر فوق الأعمدة بدل
+          // جنبًا إلى جنب حتى لا تُقصّ أي عناصر.
+          LayoutBuilder(
+            builder: (BuildContext context, BoxConstraints constraints) {
+              if (constraints.maxWidth < 640) {
+                return const Column(
+                  children: <Widget>[
+                    _TopicCircles(),
+                    SizedBox(height: 8),
+                    _BarsChart(),
+                  ],
+                );
+              }
+              return const Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  // في RTL أول عنصر يمينًا: الدوائر المتداخلة.
+                  _TopicCircles(),
+                  SizedBox(width: 24),
+                  Expanded(child: _BarsChart()),
+                ],
+              );
+            },
           ),
-          const SizedBox(height: 24),
-          for (int i = 0; i < items.length; i++) ...<Widget>[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Padding(
-                  padding: const EdgeInsets.only(top: 3),
-                  child: Icon(icon, size: 20, color: iconColor),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    items[i],
-                    style: _body(context, size: 16, color: itemColor),
-                  ),
-                ),
-              ],
-            ),
-            if (i != items.length - 1) const SizedBox(height: 18),
-          ],
         ],
       ),
     );
   }
 }
 
-// ---------------------------------------------------------------------------
-// 5) إزاي بيشتغل: 4 خطوات + عرض بصري
-// ---------------------------------------------------------------------------
-
-/// بيانات خطوة واحدة من خطوات الشرح البصري الأربع: رقمها وعنوانها
-/// ونصها ولون التمييز الخاص بها.
-class _Step {
-  const _Step({
-    required this.number,
-    required this.title,
-    required this.text,
-    required this.accent,
-  });
-
-  final String number;
-  final String title;
-  final String text;
-  final Color accent;
-}
-
-/// قسم «إزاي بيشتغل»: أربع بطاقات خطوات ثم بطاقة الرسم البياني
-/// السوداء. عدد الأعمدة 4 على الواسعة و2 على المتوسطة و1 على الجوال.
-class _HowItWorks extends StatelessWidget {
-  const _HowItWorks({
-    required this.isWide,
-    required this.isMobile,
-    required this.contentWidth,
-  });
-
-  final bool isWide;
-  final bool isMobile;
-  final double contentWidth;
-
-  static const List<_Step> _steps = <_Step>[
-    _Step(
-      number: '01',
-      title: 'معنى المسألة',
-      text:
-          'بنعيد صياغة المسألة بالعربي وبمثال صغير، لحد ما المطلوب '
-          'يبقى واضح تمامًا قبل أي كود.',
-      accent: AppColors.lime,
-    ),
-    _Step(
-      number: '02',
-      title: 'تحويلها لموديل',
-      text:
-          'نشوف المسألة على حقيقتها: جراف، مصفوفة، أو حالات DP، '
-          'وإيه اللي بيتغيّر مع كل خطوة.',
-      accent: AppColors.lavender,
-    ),
-    _Step(
-      number: '03',
-      title: 'ليه الطريقة دي',
-      text:
-          'ليه Dijkstra هنا ومش BFS؟ بنقارن البدائل ونفهم سبب '
-          'الاختيار، مش بس نحفظ الحل.',
-      accent: AppColors.lime,
-    ),
-    _Step(
-      number: '04',
-      title: 'التنفيذ',
-      text:
-          'تكتب الحل في مساحة الكود، تجرّبه على حالات جاهزة، '
-          'وتسلّم وانت واثق من النتيجة.',
-      accent: AppColors.lavender,
-    ),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    // حساب عرض كل بطاقة من عرض المحتوى الفعلي بعد خصم الفجوات، حتى
-    // تملأ الشبكة العرض المتاح تمامًا في كل حجم شاشة.
-    final int columns = isWide ? 4 : (isMobile ? 1 : 2);
-    final double cardWidth =
-        (contentWidth - (20 * (columns - 1))) / columns;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        const _SectionHeader(
-          badge: 'إزاي بيشتغل',
-          title: 'أربع خطوات من القراءة للقبول',
-          subtitle:
-              'كل مسألة في Slovac ماشية بنفس الرحلة: افهم، حوّل لموديل، '
-              'برّر الطريقة، وبعدين نفّذ. كده المهارة بتثبت ومش بتتنسي.',
-          badgeColor: AppColors.lavender,
-        ),
-        Wrap(
-          spacing: 20,
-          runSpacing: 20,
-          children: <Widget>[
-            for (final _Step step in _steps)
-              SizedBox(
-                width: cardWidth,
-                child: _StepCard(step: step),
-              ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        _GraphDemo(isWide: isWide, isMobile: isMobile),
-      ],
-    );
-  }
-}
-
-/// بطاقة خطوة واحدة: رقم ضخم وخط ملوّن وعنوان وشرح قصير.
-class _StepCard extends StatelessWidget {
-  const _StepCard({required this.step});
-
-  final _Step step;
-
-  @override
-  Widget build(BuildContext context) {
-    return BentoCard(
-      padding: const EdgeInsets.all(26),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Text(
-              step.number,
-              style: _heading(context, size: 56, height: 1),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Container(
-            width: 40,
-            height: 7,
-            decoration: BoxDecoration(
-              color: step.accent,
-              borderRadius: BorderRadius.circular(7),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(step.title, style: _heading(context, size: 23)),
-          const SizedBox(height: 8),
-          Text(step.text, style: _body(context, size: 15)),
-        ],
-      ),
-    );
-  }
-}
-
-/// بطاقة سوداء فيها رسم جراف صغير كمثال على الشرح البصري.
-class _GraphDemo extends StatelessWidget {
-  const _GraphDemo({required this.isWide, required this.isMobile});
-
-  final bool isWide;
-  final bool isMobile;
-
-  @override
-  Widget build(BuildContext context) {
-    final Widget copy = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        const PillBadge(label: 'شرح بصري حي'),
-        const SizedBox(height: 18),
-        Text(
-          'شوف أقصر طريق وهو بيتبني',
-          style: _heading(context, size: isMobile ? 28 : 36, color: Colors.white),
-        ),
-        const SizedBox(height: 12),
-        Text(
-          'في مسألة Dijkstra، كل عقدة بتتلوّن أول ما يتثبّت أقصر طريق '
-          'ليها، والحافة اللي اخترناها بتلمع باللايم. بتتحكم في السرعة، '
-          'ترجع خطوة، وتشوف ليه الطريق ده كسب غيره.',
-          style: _body(
-            context,
-            size: 16,
-            color: Colors.white.withValues(alpha: 0.78),
-          ),
-        ),
-        const SizedBox(height: 22),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: const <Widget>[
-            _LegendDot(color: AppColors.lime, label: 'الطريق الأقصر'),
-            _LegendDot(color: AppColors.lavender, label: 'عقدة اتثبّتت'),
-            _LegendDot(color: Colors.white, label: 'لسه بنستكشفها'),
-          ],
-        ),
-      ],
-    );
-
-    final Widget graph = Container(
-      height: isMobile ? 240 : 300,
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.05),
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.10)),
-      ),
-      child: const CustomPaint(
-        painter: _GraphPainter(),
-        size: Size.infinite,
-      ),
-    );
-
-    return BentoCard(
-      color: AppColors.ink,
-      padding: EdgeInsets.all(isMobile ? 24 : 36),
-      child: isWide
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: <Widget>[
-                Expanded(flex: 5, child: copy),
-                const SizedBox(width: 36),
-                Expanded(flex: 6, child: graph),
-              ],
-            )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                copy,
-                const SizedBox(height: 26),
-                graph,
-              ],
-            ),
-    );
-  }
-}
-
-/// عنصر في مفتاح ألوان الرسم البياني: نقطة ملوّنة واسم معناها.
-class _LegendDot extends StatelessWidget {
-  const _LegendDot({required this.color, required this.label});
-
-  final Color color;
-  final String label;
+/// ترويسة كارت الشرح: العنوان يمينًا وكبسولة النتيجة الليمونية يسارًا.
+class _VisualCardHeader extends StatelessWidget {
+  const _VisualCardHeader();
 
   @override
   Widget build(BuildContext context) {
     return Row(
-      mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        Container(
-          width: 11,
-          height: 11,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        Expanded(
+          child: Text(
+            'الشرح البصري — 1730C',
+            overflow: TextOverflow.ellipsis,
+            style: _body(16, color: _ink, weight: FontWeight.w700),
+          ),
         ),
-        const SizedBox(width: 7),
-        Text(
-          label,
-          style: _body(
-            context,
-            size: 13,
-            weight: FontWeight.w600,
-            color: Colors.white.withValues(alpha: 0.85),
+        const SizedBox(width: 12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+          decoration: BoxDecoration(
+            color: _lime,
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(
+              'AC · 0.42s',
+              style: _mono(13, color: _ink),
+            ),
           ),
         ),
       ],
@@ -1174,134 +568,304 @@ class _LegendDot extends StatelessWidget {
   }
 }
 
-/// رسّام الرسم البياني التوضيحي (Dijkstra) داخل البطاقة السوداء:
-/// عقد وحواف ثابتة تُرسم برمجيًا، مع تظليل أقصر طريق بالليموني.
-/// الرسم ثابت لا يتحرّك، ومواضع العقد نسب من حجم البطاقة فيتجاوب
-/// مع أي عرض دون تشويه.
-class _GraphPainter extends CustomPainter {
-  const _GraphPainter();
+/// الدوائر الثلاث المتداخلة: لافندر كبيرة وسوداء وليمونية أصغر،
+/// كل واحدة بعدد مسائل موضوعها كما في الفريم.
+class _TopicCircles extends StatelessWidget {
+  const _TopicCircles();
 
   @override
-  void paint(Canvas canvas, Size size) {
-    // مواضع العقد كنسب من حجم البطاقة عشان الرسم يبقى متجاوب.
-    final List<Offset> nodes = <Offset>[
-      Offset(size.width * 0.10, size.height * 0.55),
-      Offset(size.width * 0.32, size.height * 0.22),
-      Offset(size.width * 0.34, size.height * 0.82),
-      Offset(size.width * 0.58, size.height * 0.48),
-      Offset(size.width * 0.72, size.height * 0.16),
-      Offset(size.width * 0.90, size.height * 0.62),
-    ];
-
-    const List<List<int>> edges = <List<int>>[
-      <int>[0, 1],
-      <int>[0, 2],
-      <int>[1, 3],
-      <int>[2, 3],
-      <int>[1, 4],
-      <int>[3, 4],
-      <int>[3, 5],
-      <int>[4, 5],
-    ];
-
-    // الحواف العادية.
-    final Paint edgePaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.28)
-      ..strokeWidth = 2.5
-      ..strokeCap = StrokeCap.round;
-    for (final List<int> edge in edges) {
-      canvas.drawLine(nodes[edge[0]], nodes[edge[1]], edgePaint);
-    }
-
-    // أقصر طريق مظلّل باللايم: 0 → 1 → 3 → 5.
-    final Paint pathPaint = Paint()
-      ..color = AppColors.lime
-      ..strokeWidth = 6
-      ..strokeCap = StrokeCap.round;
-    const List<int> shortestPath = <int>[0, 1, 3, 5];
-    for (int i = 0; i < shortestPath.length - 1; i++) {
-      canvas.drawLine(
-        nodes[shortestPath[i]],
-        nodes[shortestPath[i + 1]],
-        pathPaint,
-      );
-    }
-
-    // العقد: البداية والنهاية لايم، اللي اتثبّتت لافندر، والباقي أبيض.
-    const List<Color> nodeColors = <Color>[
-      AppColors.lime,
-      AppColors.lavender,
-      Colors.white,
-      AppColors.lavender,
-      Colors.white,
-      AppColors.lime,
-    ];
-    const List<String> labels = <String>['0', '4', '7', '9', '12', '15'];
-
-    for (int i = 0; i < nodes.length; i++) {
-      final bool isEndpoint = i == 0 || i == nodes.length - 1;
-      final double radius = isEndpoint ? 27 : 23;
-      canvas.drawCircle(
-        nodes[i],
-        radius,
-        Paint()..color = nodeColors[i],
-      );
-      canvas.drawCircle(
-        nodes[i],
-        radius,
-        Paint()
-          ..color = AppColors.panel
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 3,
-      );
-
-      final TextPainter textPainter = TextPainter(
-        text: TextSpan(
-          text: labels[i],
-          style: const TextStyle(
-            color: AppColors.onLime,
-            fontSize: 16,
-            fontWeight: FontWeight.w800,
+  Widget build(BuildContext context) {
+    // المواضع فيزيائية (right) حتى يطابق التداخل لقطة الفريم تمامًا
+    // بغض النظر عن اتجاه الواجهة.
+    return const SizedBox(
+      width: 330,
+      height: 300,
+      child: Stack(
+        children: <Widget>[
+          Positioned(
+            right: 0,
+            top: 0,
+            child: _TopicCircle(
+              number: '64',
+              label: 'DP',
+              color: _lavender,
+              size: 196,
+              foreground: _ink,
+            ),
           ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      textPainter.paint(
-        canvas,
-        nodes[i] - Offset(textPainter.width / 2, textPainter.height / 2),
-      );
-    }
+          Positioned(
+            right: 148,
+            top: 74,
+            child: _TopicCircle(
+              number: '41',
+              label: 'Graphs',
+              color: _ink,
+              size: 158,
+              foreground: Colors.white,
+            ),
+          ),
+          Positioned(
+            right: 96,
+            bottom: 0,
+            child: _TopicCircle(
+              number: '23',
+              label: 'Greedy',
+              color: _lime,
+              size: 118,
+              foreground: _ink,
+            ),
+          ),
+        ],
+      ),
+    );
   }
-
-  @override
-  // لا حاجة لإعادة الرسم أبدًا لأن الشكل ثابت لا يعتمد على أي حالة.
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-// ---------------------------------------------------------------------------
-// 6) المميزات
-// ---------------------------------------------------------------------------
-
-/// بيانات ميزة واحدة: أيقونتها وعنوانها ونصها ولونها، وهل بطاقتها
-/// سوداء مميّزة أم بيضاء عادية.
-class _Feature {
-  const _Feature({
-    required this.icon,
-    required this.title,
-    required this.text,
-    required this.accent,
-    required this.dark,
+/// دائرة موضوع واحدة: عدد ضخم واسم الموضوع تحته في المنتصف.
+class _TopicCircle extends StatelessWidget {
+  const _TopicCircle({
+    required this.number,
+    required this.label,
+    required this.color,
+    required this.size,
+    required this.foreground,
   });
 
-  final IconData icon;
-  final String title;
-  final String text;
-  final Color accent;
-  final bool dark;
+  final String number;
+  final String label;
+  final Color color;
+  final double size;
+  final Color foreground;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(
+              number,
+              style: GoogleFonts.cairo(
+                fontSize: size * 0.27,
+                fontWeight: FontWeight.w900,
+                height: 1,
+                color: foreground,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: GoogleFonts.cairo(
+                fontSize: size * 0.095,
+                fontWeight: FontWeight.w700,
+                height: 1,
+                color: foreground,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-/// قسم المميزات الست في شبكة: 3 أعمدة على الواسعة و2 على المتوسطة
-/// وعمود واحد على الجوال، وبطاقة «سباق الشبح» سوداء لتبرز بينها.
+/// رسم الأعمدة السبعة وسطر خطوات الشرح تحته، كما في كارت الفريم.
+class _BarsChart extends StatelessWidget {
+  const _BarsChart();
+
+  // ارتفاعات الأعمدة وألوانها بالترتيب من اليمين لليسار في الفريم:
+  // أغلبها رمادي غامق، وواحد ليموني وواحد لافندر.
+  static const List<(double, Color)> _bars = <(double, Color)>[
+    (74, Color(0xFF3A3A3A)),
+    (118, Color(0xFF3A3A3A)),
+    (172, Color(0xFF3A3A3A)),
+    (102, _lime),
+    (140, _lavender),
+    (90, Color(0xFF3A3A3A)),
+    (126, Color(0xFF3A3A3A)),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: <Widget>[
+        // FittedBox يقيس الأعمدة كلها بمعامل واحد على العروض
+        // الضيقة حتى لا تفيض خارج الكارت على الجوال.
+        SizedBox(
+          height: 190,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.bottomCenter,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: <Widget>[
+                  for (final (double height, Color color) in _bars) ...<Widget>[
+                    Container(
+                      width: 46,
+                      height: height,
+                      decoration: BoxDecoration(
+                        color: color,
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'النص ← الموديل ← ليه الطريقة دي؟ ← التنفيذ',
+          textAlign: TextAlign.center,
+          style: _body(14, color: _gray2, weight: FontWeight.w600),
+        ),
+      ],
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// الأرقام وكبسولات الموضوعات
+// -----------------------------------------------------------------------------
+
+/// ثلاثة أرقام في المنتصف ثم صف كبسولات الموضوعات البيضاء بنقط
+/// ليمونية، كما في الفريم أسفل كارت الشرح البصري.
+class _StatsAndTopics extends StatelessWidget {
+  const _StatsAndTopics({required this.isMobile});
+
+  final bool isMobile;
+
+  static const List<String> _topics = <String>[
+    'DP',
+    'Graphs',
+    'Greedy',
+    'Trees',
+    'Strings',
+    'Math',
+    'Data Structures',
+    'Binary Search',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: <Widget>[
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: isMobile ? 36 : 110,
+          runSpacing: 20,
+          children: const <Widget>[
+            _HeroStat(number: '128+', label: 'مسألة بشرح بصري'),
+            _HeroStat(number: '4', label: 'خطوات لكل شرح'),
+            _HeroStat(number: '24/7', label: 'سباق شبح متاح'),
+          ],
+        ),
+        SizedBox(height: isMobile ? 28 : 40),
+        // كبسولات الموضوعات؛ Wrap يلفّها لصف ثانٍ على العروض
+        // الضيقة، وكل كبسولة بسطر واحد لا ينكسر.
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 12,
+          runSpacing: 12,
+          children: <Widget>[
+            for (final String topic in _topics) _TopicPill(topic),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// رقم ضخم ووصفه تحته، في صف أرقام الهيرو.
+class _HeroStat extends StatelessWidget {
+  const _HeroStat({required this.number, required this.label});
+
+  final String number;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Text(number, style: _heading(38, height: 1)),
+        ),
+        const SizedBox(height: 6),
+        Text(label, style: _body(14, color: _gray2)),
+      ],
+    );
+  }
+}
+
+/// كبسولة موضوع بيضاء بنقطة ليمونية واسم الموضوع بالإنجليزية.
+class _TopicPill extends StatelessWidget {
+  const _TopicPill(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Container(
+            width: 9,
+            height: 9,
+            decoration: const BoxDecoration(
+              color: _lime,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(
+              label,
+              softWrap: false,
+              style: _mono(14, color: _ink),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// المميزات الست
+// -----------------------------------------------------------------------------
+
+/// بيانات بطاقة ميزة واحدة: رقمها وعنوانها ووصفها وتاجها الإنجليزي.
+class _Feature {
+  const _Feature(this.number, this.title, this.description, this.tag);
+
+  final String number;
+  final String title;
+  final String description;
+  final String tag;
+}
+
+/// قسم المميزات: ست بطاقات بيضاء في شبكة 3×2 على الواسعة،
+/// وعمودين على المتوسطة، وعمود واحد على الجوال.
 class _Features extends StatelessWidget {
   const _Features({
     required this.isWide,
@@ -1315,85 +879,79 @@ class _Features extends StatelessWidget {
 
   static const List<_Feature> _features = <_Feature>[
     _Feature(
-      icon: Icons.visibility_outlined,
-      title: 'شرح بصري',
-      text:
-          'كل خوارزمية بتتحرك قدامك خطوة بخطوة على مثال حقيقي، '
-          'مع تحكم كامل في السرعة والرجوع لأي خطوة.',
-      accent: AppColors.lime,
-      dark: false,
+      '01',
+      'الشرح البصري المتحرك',
+      'المسألة تتقسم ٤ خطوات: معنى النص، الموديل، ليه الطريقة دي، '
+          'والتنفيذ — برسم متحرك لكل خطوة.',
+      '4 STEPS',
     ),
     _Feature(
-      icon: Icons.insights_outlined,
-      title: 'تحليل أداء',
-      text:
-          'بنقيس وقتك ودقتك لكل موضوع، ونطلع لك خريطة واضحة '
-          'بنقاط قوتك واللي محتاج شغل عليه.',
-      accent: AppColors.lavender,
-      dark: false,
+      '02',
+      'مساحة كود متكاملة',
+      'المسألة والمحرر والتلميحات وحالة النجاح في شاشة واحدة، '
+          'بـ ٤ لغات وتشغيل على الأمثلة.',
+      'C++ · PY · JAVA',
     ),
     _Feature(
-      icon: Icons.sports_esports_outlined,
-      title: 'سباق الشبح',
-      text:
-          'سابق نفسك: شبح محاولتك السابقة بيحل معاك في نفس الوقت، '
-          'وشوف انت متقدم عنه بكام دقيقة.',
-      accent: AppColors.lime,
-      dark: true,
+      '03',
+      'تحليل الأداء',
+      'بعد كل محاولة: النتيجة والوقت والمحاولات والموضوعات، '
+          'وتقرير يوريك قوي في إيه وضعيف في إيه.',
+      'REPORT',
     ),
     _Feature(
-      icon: Icons.route_outlined,
-      title: 'خطة تدريب',
-      text:
-          'مسار متدرج من الأساسيات للموضوعات المتقدمة، بمسائل '
-          'مختارة على قد مستواك الحالي بالظبط.',
-      accent: AppColors.lavender,
-      dark: false,
+      '04',
+      'سباق الشبح',
+      'اتسابق مع شبح ذكاء اصطناعي تحت ضغط الوقت، وخد تقرير '
+          'مفصل بعد السباق.',
+      'GHOST RACE',
     ),
     _Feature(
-      icon: Icons.code_outlined,
-      title: 'مساحة كود',
-      text:
-          'محرر سريع بأربع لغات، حالات اختبار جاهزة، وتشغيل فوري '
-          'من غير ما تخرج من الصفحة.',
-      accent: AppColors.lime,
-      dark: false,
+      '05',
+      'التدريب المنظم',
+      'خطة على حسب مستواك وساعاتك، ومحاكاة بضغط المسابقة الحقيقية.',
+      'PLAN',
     ),
     _Feature(
-      icon: Icons.groups_outlined,
-      title: 'للفريق والكوتش',
-      text:
-          'الكوتش بيتابع تقدم الفريق كله من شاشة واحدة، وبيوزّع '
-          'التدريبات حسب مستوى كل عضو.',
-      accent: AppColors.lavender,
-      dark: false,
+      '06',
+      'الكوتش والفريق',
+      'الكوتش يدعي الطلاب ويشوف مين متأخر في إيه — من غير ما '
+          'يشوف الكود قبل التسليم.',
+      'TEAM',
     ),
   ];
 
   @override
   Widget build(BuildContext context) {
+    // عدد الأعمدة حسب العرض، وعرض البطاقة محسوب من عرض المحتوى
+    // بعد خصم الفراغات حتى تتوزع الشبكة دون فيض.
     final int columns = isWide ? 3 : (isMobile ? 1 : 2);
-    final double cardWidth =
-        (contentWidth - (20 * (columns - 1))) / columns;
+    const double gap = 20;
+    final double cardWidth = (contentWidth - gap * (columns - 1)) / columns;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const _SectionHeader(
-          badge: 'المميزات',
-          title: 'كل اللي تحتاجه عشان تتقدّم',
-          subtitle:
-              'من أول قراءة المسألة لحد تحليل أدائك بعد التسليم، '
-              'الأدوات كلها في مكان واحد وبالعربي.',
+        _SectionHeader(
+          eyebrow: 'FEATURES',
+          title: 'كل اللي تحتاجه عشان تتقدم في ICPC',
+          description: 'مش مجرد مسائل وحلول — منظومة كاملة: افهم، '
+              'اتدرب، اتسابق، وحلّل أداءك خطوة بخطوة.',
+          isMobile: isMobile,
         ),
+        SizedBox(height: isMobile ? 28 : 44),
         Wrap(
-          spacing: 20,
-          runSpacing: 20,
+          spacing: gap,
+          runSpacing: gap,
           children: <Widget>[
-            for (final _Feature feature in _features)
+            for (int i = 0; i < _features.length; i++)
               SizedBox(
                 width: cardWidth,
-                child: _FeatureCard(feature: feature),
+                child: _FeatureCard(
+                  feature: _features[i],
+                  // الدوائر تتناوب ليموني/لافندر كما في الفريم.
+                  lime: i.isEven,
+                ),
               ),
           ],
         ),
@@ -1402,446 +960,595 @@ class _Features extends StatelessWidget {
   }
 }
 
-/// بطاقة ميزة واحدة: أيقونة داخل مربع ملوّن مدوّر، وعنوان، وشرح.
+/// بطاقة ميزة بيضاء: دائرة مرقّمة أعلى اليمين، وعنوان ووصف،
+/// وتاج إنجليزي صغير أسفل اليسار.
 class _FeatureCard extends StatelessWidget {
-  const _FeatureCard({required this.feature});
+  const _FeatureCard({required this.feature, required this.lime});
 
   final _Feature feature;
+  final bool lime;
 
   @override
   Widget build(BuildContext context) {
-    final Color titleColor = feature.dark ? Colors.white : context.text;
-    final Color textColor = feature.dark
-        ? Colors.white.withValues(alpha: 0.78)
-        : context.subText;
-
-    return BentoCard(
-      color: feature.dark ? AppColors.ink : null,
-      padding: const EdgeInsets.all(26),
+    return Container(
+      padding: const EdgeInsets.all(28),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(32),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: feature.accent,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Icon(
-              feature.icon,
-              size: 28,
-              color: AppColors.onLime,
+          _NumberCircle(feature.number, lime: lime),
+          const SizedBox(height: 22),
+          Text(feature.title, style: _heading(23)),
+          const SizedBox(height: 10),
+          Text(feature.description, style: _body(15)),
+          const SizedBox(height: 22),
+          // التاج على الطرف الأيسر من البطاقة كما في الفريم.
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text(feature.tag, style: _mono(12)),
             ),
           ),
-          const SizedBox(height: 20),
-          Text(
-            feature.title,
-            style: _heading(context, size: 24, color: titleColor),
-          ),
-          const SizedBox(height: 8),
-          Text(feature.text, style: _body(context, size: 15, color: textColor)),
         ],
       ),
     );
   }
 }
 
-// ---------------------------------------------------------------------------
-// 7) الموضوعات والمستويات
-// ---------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
+// إزاي Slovac بيشتغل؟ — بانل أسود بخط زمني
+// -----------------------------------------------------------------------------
 
-/// بيانات موضوع تدريبي: اسمه الإنجليزي ومستواه ونسبة تقدّمه وعدد
-/// المسائل المحلولة ولون شريطه.
-class _Topic {
-  const _Topic({
-    required this.name,
-    required this.level,
-    required this.progress,
-    required this.solved,
-    required this.accent,
-  });
+/// بيانات خطوة واحدة في الخط الزمني: رقمها وعنوانها ووصفها.
+class _Step {
+  const _Step(this.number, this.title, this.description, this.lime);
 
-  final String name;
-  final String level;
-  final double progress;
-  final String solved;
-  final Color accent;
+  final String number;
+  final String title;
+  final String description;
+  final bool lime;
 }
 
-/// قسم الموضوعات والمستويات: بطاقات بشريط تقدّم لكل موضوع، في
-/// عمودين على الشاشات الواسعة وعمود واحد فيما دونها.
-class _TopicsAndLevels extends StatelessWidget {
-  const _TopicsAndLevels({
-    required this.isWide,
-    required this.contentWidth,
-  });
+/// بانل أسود مدوّر فيه أربع خطوات على خط زمني أفقي، ودائرة لافندر
+/// كبيرة تخرج من الركن العلوي الأيمن كما في الفريم. على الجوال
+/// تتحول الخطوات لقائمة عمودية.
+class _HowItWorks extends StatelessWidget {
+  const _HowItWorks({required this.isWide, required this.isMobile});
 
   final bool isWide;
-  final double contentWidth;
+  final bool isMobile;
 
-  static const List<_Topic> _topics = <_Topic>[
-    _Topic(
-      name: 'Dynamic Programming',
-      level: 'متوسط',
-      progress: 0.72,
-      solved: '36 / 50 مسألة',
-      accent: AppColors.lime,
+  static const List<_Step> _steps = <_Step>[
+    _Step(
+      '1',
+      'حدد مستواك',
+      'هاندلك وساعاتك المتاحة، وأول خطة تتولد على مقاسك.',
+      true,
     ),
-    _Topic(
-      name: 'Graphs',
-      level: 'متوسط',
-      progress: 0.58,
-      solved: '29 / 50 مسألة',
-      accent: AppColors.lavender,
+    _Step(
+      '2',
+      'افهم بصريًا',
+      'كل مسألة بشرح متحرك قبل ما تشوف أي كود.',
+      false,
     ),
-    _Topic(
-      name: 'Greedy',
-      level: 'مبتدئ',
-      progress: 0.84,
-      solved: '42 / 50 مسألة',
-      accent: AppColors.lime,
+    _Step(
+      '3',
+      'اكتب وجرّب',
+      'شغّل على الأمثلة، خد تلميحات بالتدريج، وسلّم.',
+      true,
     ),
-    _Topic(
-      name: 'Strings',
-      level: 'مبتدئ',
-      progress: 0.46,
-      solved: '23 / 50 مسألة',
-      accent: AppColors.lavender,
-    ),
-    _Topic(
-      name: 'Binary Search',
-      level: 'مبتدئ',
-      progress: 0.91,
-      solved: '45 / 50 مسألة',
-      accent: AppColors.lime,
-    ),
-    _Topic(
-      name: 'Segment Tree',
-      level: 'متقدم',
-      progress: 0.31,
-      solved: '15 / 50 مسألة',
-      accent: AppColors.lavender,
+    _Step(
+      '4',
+      'حلّل واتسابق',
+      'تقرير أداء وسباقات شبح ترفع مستواك كل أسبوع.',
+      true,
     ),
   ];
 
   @override
   Widget build(BuildContext context) {
-    final int columns = isWide ? 2 : 1;
-    final double cardWidth =
-        (contentWidth - (20 * (columns - 1))) / columns;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(40),
+      child: Container(
+        color: _ink,
+        child: Stack(
+          children: <Widget>[
+            // دائرة لافندر ديكورية تخرج من الركن العلوي الأيمن.
+            Positioned(
+              right: -120,
+              top: -150,
+              child: Container(
+                width: 240,
+                height: 240,
+                decoration: const BoxDecoration(
+                  color: _lavender,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.all(isMobile ? 26 : 48),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  _SectionHeader(
+                    eyebrow: 'HOW IT WORKS',
+                    title: 'إزاي Slovac بيشتغل؟',
+                    isMobile: isMobile,
+                    onDark: true,
+                  ),
+                  SizedBox(height: isMobile ? 32 : 52),
+                  if (isWide)
+                    // خط زمني أفقي: خط رفيع خلف الدوائر المرقّمة.
+                    Stack(
+                      children: <Widget>[
+                        Positioned(
+                          top: 25,
+                          left: 40,
+                          right: 40,
+                          child: Container(height: 2, color: _darkPill),
+                        ),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            for (final _Step step in _steps)
+                              Expanded(child: _StepColumn(step: step)),
+                          ],
+                        ),
+                      ],
+                    )
+                  else
+                    Column(
+                      children: <Widget>[
+                        for (final _Step step in _steps) ...<Widget>[
+                          _StepRow(step: step),
+                          const SizedBox(height: 24),
+                        ],
+                      ],
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// خطوة في الخط الزمني الأفقي: دائرة مرقّمة وعنوان ووصف تحتها.
+class _StepColumn extends StatelessWidget {
+  const _StepColumn({required this.step});
+
+  final _Step step;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          _NumberCircle(step.number, lime: step.lime, size: 52),
+          const SizedBox(height: 18),
+          Text(
+            step.title,
+            style: _heading(21, color: Colors.white),
+          ),
+          const SizedBox(height: 8),
+          Text(step.description, style: _body(14, color: _gray3)),
+        ],
+      ),
+    );
+  }
+}
+
+/// خطوة في القائمة العمودية على الجوال: دائرة بجانب النص.
+class _StepRow extends StatelessWidget {
+  const _StepRow({required this.step});
+
+  final _Step step;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        _NumberCircle(step.number, lime: step.lime, size: 48),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                step.title,
+                style: _heading(20, color: Colors.white),
+              ),
+              const SizedBox(height: 6),
+              Text(step.description, style: _body(14, color: _gray3)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// الشرح البصري: خطوات وكارت أعمدة وكارت كود
+// -----------------------------------------------------------------------------
+
+/// قسم الشرح البصري: عمود خطوات في كبسولات بيضاء يمينًا، وكارت
+/// رسم الأعمدة وتحته كارت كود أسود يسارًا كما في الفريم.
+class _VisualExplanation extends StatelessWidget {
+  const _VisualExplanation({required this.isWide, required this.isMobile});
+
+  final bool isWide;
+  final bool isMobile;
+
+  static const List<String> _steps = <String>[
+    'معنى النص: إيه المطلوب بالظبط؟',
+    'الموديل: تحويل المسألة لصورة أوضح',
+    'ليه الطريقة دي؟ مبرر كل اختيار',
+    'التنفيذ: كود مرجعي وأخطاء شائعة',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget stepsColumn = Column(
+      children: <Widget>[
+        for (int i = 0; i < _steps.length; i++) ...<Widget>[
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 24,
+              vertical: 20,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Row(
+              children: <Widget>[
+                Container(
+                  width: 11,
+                  height: 11,
+                  decoration: BoxDecoration(
+                    color: i.isEven ? _lime : _lavender,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    _steps[i],
+                    style: _body(
+                      16,
+                      color: _ink,
+                      weight: FontWeight.w600,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+        ],
+      ],
+    );
+
+    final Widget visualColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Container(
+          padding: const EdgeInsets.fromLTRB(26, 22, 26, 24),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(32),
+          ),
+          child: const Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              _VisualCardHeader(),
+              SizedBox(height: 10),
+              _BarsChart(),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        const _CodeCard(),
+      ],
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const _SectionHeader(
-          badge: 'الموضوعات والمستويات',
-          title: 'اعرف انت واقف فين بالظبط',
-          subtitle:
-              'كل موضوع له مستويات متدرجة وشريط تقدم بيتحرك مع كل '
-              'مسألة تحلها، عشان دايمًا تعرف الخطوة الجاية.',
-          badgeColor: AppColors.lavender,
+        _SectionHeader(
+          eyebrow: 'VISUAL EXPLANATION',
+          title: 'مش هتتخيل الحل. هتشوفه.',
+          description: 'كل خطوة في الشرح ليها رسم متحرك، وفي الآخر '
+              'الكود المرجعي والأخطاء اللي بيقع فيها معظم الناس.',
+          isMobile: isMobile,
         ),
-        Wrap(
-          spacing: 20,
-          runSpacing: 20,
-          children: <Widget>[
-            for (final _Topic topic in _topics)
-              SizedBox(
-                width: cardWidth,
-                child: _TopicCard(topic: topic),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-/// بطاقة موضوع واحد: الاسم وشارة المستوى وشريط التقدّم، وتحته عدد
-/// المسائل المحلولة والنسبة المئوية.
-class _TopicCard extends StatelessWidget {
-  const _TopicCard({required this.topic});
-
-  final _Topic topic;
-
-  @override
-  Widget build(BuildContext context) {
-    final int percent = (topic.progress * 100).round();
-
-    return BentoCard(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
+        SizedBox(height: isMobile ? 28 : 44),
+        if (isWide)
           Row(
-            children: <Widget>[
-              Expanded(
-                child: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Text(
-                    topic.name,
-                    textAlign: TextAlign.left,
-                    style: _heading(context, size: 21),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              PillBadge(label: topic.level, color: topic.accent),
-            ],
-          ),
-          const SizedBox(height: 18),
-          _ProgressBar(value: topic.progress, color: topic.accent, height: 14),
-          const SizedBox(height: 12),
-          Row(
-            children: <Widget>[
-              Text(
-                topic.solved,
-                style: _body(context, size: 14, weight: FontWeight.w600),
-              ),
-              const Spacer(),
-              Directionality(
-                textDirection: TextDirection.ltr,
-                child: Text(
-                  '$percent%',
-                  style: _heading(context, size: 20, height: 1),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// 8) شريط إحصائيات لايم
-// ---------------------------------------------------------------------------
-
-/// شريط إحصائيات ليموني بأربعة أرقام ضخمة؛ Wrap يعيد توزيعها على
-/// سطرين أو أكثر عند ضيق الشاشة بدل تصغيرها بشكل غير مقروء.
-class _StatsStrip extends StatelessWidget {
-  const _StatsStrip();
-
-  @override
-  Widget build(BuildContext context) {
-    final bool isMobile = MediaQuery.sizeOf(context).width < 640;
-
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: isMobile ? 24 : 40,
-        vertical: isMobile ? 30 : 40,
-      ),
-      decoration: BoxDecoration(
-        color: AppColors.lime,
-        borderRadius: BorderRadius.circular(28),
-      ),
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        spacing: 32,
-        runSpacing: 28,
-        children: const <Widget>[
-          _BigStat(value: '16', label: 'شاشة متكاملة في المنصة'),
-          _BigStat(value: '300+', label: 'مسألة بشرح بصري'),
-          _BigStat(value: '8', label: 'موضوعات أساسية للمسابقات'),
-          _BigStat(value: '4', label: 'لغات: C++ وPython وJava وJS'),
-        ],
-      ),
-    );
-  }
-}
-
-/// إحصائية واحدة: رقم ضخم جدًا وتحته وصف قصير بلون داكن على الليموني.
-class _BigStat extends StatelessWidget {
-  const _BigStat({required this.value, required this.label});
-
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool isMobile = MediaQuery.sizeOf(context).width < 640;
-    return SizedBox(
-      width: isMobile ? 128 : 200,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Text(
-              value,
-              style: _heading(
-                context,
-                size: isMobile ? 52 : 72,
-                color: AppColors.onLime,
-                height: 1,
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            label,
-            style: _body(
-              context,
-              size: 15,
-              weight: FontWeight.w700,
-              color: AppColors.onLime.withValues(alpha: 0.78),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// 9) للكوتش والفريق
-// ---------------------------------------------------------------------------
-
-/// بيانات عضو فريق في العرض التوضيحي: حرفه الأول واسمه وموضوع تركيزه
-/// ونسبة تقدّمه ولون شريطه.
-class _Member {
-  const _Member({
-    required this.initials,
-    required this.name,
-    required this.focus,
-    required this.progress,
-    required this.accent,
-  });
-
-  final String initials;
-  final String name;
-  final String focus;
-  final double progress;
-  final Color accent;
-}
-
-/// قسم المدرب والفريق: نص يشرح المتابعة وخصوصية الكود، وبطاقة
-/// تقدّم الأعضاء؛ جنبًا إلى جنب واسعًا ومكدّسين ضيّقًا.
-class _CoachAndTeam extends StatelessWidget {
-  const _CoachAndTeam({required this.isWide});
-
-  final bool isWide;
-
-  static const List<_Member> _members = <_Member>[
-    _Member(
-      initials: 'ص',
-      name: 'صهيب',
-      focus: 'بيركّز على Graphs',
-      progress: 0.82,
-      accent: AppColors.lime,
-    ),
-    _Member(
-      initials: 'ع',
-      name: 'عبد الباقي',
-      focus: 'بيركّز على DP',
-      progress: 0.67,
-      accent: AppColors.lavender,
-    ),
-    _Member(
-      initials: 'م',
-      name: 'ميرون',
-      focus: 'بيركّز على Strings',
-      progress: 0.74,
-      accent: AppColors.lime,
-    ),
-    _Member(
-      initials: 'ح',
-      name: 'حنين',
-      focus: 'بتركّز على Greedy',
-      progress: 0.59,
-      accent: AppColors.lavender,
-    ),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final Widget copy = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        const PillBadge(label: 'للكوتش والفريق'),
-        const SizedBox(height: 18),
-        Text(
-          'تابع فريقك من غير ما تعطّله',
-          style: _heading(
-            context,
-            size: MediaQuery.sizeOf(context).width < 640 ? 32 : 42,
-          ),
-        ),
-        const SizedBox(height: 14),
-        Text(
-          'الكوتش بيشوف تقدم كل عضو، الموضوعات اللي واقف عندها، '
-          'وآخر نشاط له، فيقدر يوجّه التدريب صح ويوزّع المهام '
-          'حسب قوة كل واحد في الفريق.',
-          style: _body(context, size: 17),
-        ),
-        const SizedBox(height: 24),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-          decoration: BoxDecoration(
-            color: AppColors.lavender.withValues(alpha: 0.35),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Icon(
-                Icons.lock_outline_rounded,
-                size: 22,
-                color: context.text,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'الكوتش مش بيشوف كودك قبل التسليم. الخصوصية محفوظة، '
-                  'والمتابعة على التقدم والنتيجة بس.',
-                  style: _body(
-                    context,
-                    size: 15,
-                    weight: FontWeight.w600,
-                    color: context.text,
-                  ),
-                ),
-              ),
+              // في RTL أول عمود يمينًا: كبسولات الخطوات.
+              Expanded(flex: 5, child: stepsColumn),
+              const SizedBox(width: 28),
+              Expanded(flex: 6, child: visualColumn),
+            ],
+          )
+        else
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              stepsColumn,
+              const SizedBox(height: 12),
+              visualColumn,
             ],
           ),
-        ),
       ],
     );
+  }
+}
 
-    final Widget membersCard = BentoCard(
-      padding: const EdgeInsets.all(26),
+/// كارت الكود الأسود: سطرا كود بخط أحادي المسافة وليبل لغة لافندر.
+class _CodeCard extends StatelessWidget {
+  const _CodeCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(26, 22, 26, 24),
+      decoration: BoxDecoration(
+        color: _ink,
+        borderRadius: BorderRadius.circular(32),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Text('تقدم الفريق', style: _heading(context, size: 22)),
-              const Spacer(),
-              const PillBadge(label: 'الأسبوع ده'),
-            ],
+          // الكود دائمًا LTR ومحاذى يسارًا كالمحررات.
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'for (int i = 1; i <= n; i++)',
+                  style: GoogleFonts.cairo(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    height: 1.7,
+                    color: Colors.white,
+                  ),
+                ),
+                Text(
+                  '  dp[i] = max(dp[i-1], dp[i-2] + a[i]);',
+                  style: GoogleFonts.cairo(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    height: 1.7,
+                    color: _lime,
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 22),
-          for (int i = 0; i < _members.length; i++) ...<Widget>[
-            _MemberRow(member: _members[i]),
-            if (i != _members.length - 1) const SizedBox(height: 20),
+          const SizedBox(height: 14),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text('C++17', style: _mono(12, color: _lavender)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// شريط الأرقام الليموني
+// -----------------------------------------------------------------------------
+
+/// بانل ليموني بعرض المحتوى فيه أربعة أرقام بفواصل رفيعة،
+/// ويتحول لشبكة 2×2 على الجوال.
+class _LimeStats extends StatelessWidget {
+  const _LimeStats({required this.isMobile});
+
+  final bool isMobile;
+
+  static const List<(String, String)> _stats = <(String, String)>[
+    ('128+', 'مسألة بشرح بصري'),
+    ('4', 'خطوات لكل شرح'),
+    ('4', 'لغات برمجة'),
+    ('24/7', 'سباق شبح متاح'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    Widget stat((String, String) item) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(item.$1, style: _heading(40, height: 1)),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            item.$2,
+            style: _body(14, color: _ink, weight: FontWeight.w600),
+          ),
+        ],
+      );
+    }
+
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 20 : 40,
+        vertical: isMobile ? 28 : 36,
+      ),
+      decoration: BoxDecoration(
+        color: _lime,
+        borderRadius: BorderRadius.circular(36),
+      ),
+      child: isMobile
+          ? Wrap(
+              alignment: WrapAlignment.spaceAround,
+              spacing: 24,
+              runSpacing: 24,
+              children: <Widget>[
+                for (final (String, String) item in _stats)
+                  SizedBox(width: 130, child: stat(item)),
+              ],
+            )
+          : Row(
+              children: <Widget>[
+                for (int i = 0; i < _stats.length; i++) ...<Widget>[
+                  Expanded(child: stat(_stats[i])),
+                  // فاصل رفيع بين الأرقام ما عدا بعد الأخير.
+                  if (i < _stats.length - 1)
+                    Container(
+                      width: 1,
+                      height: 56,
+                      color: _ink.withValues(alpha: 0.18),
+                    ),
+                ],
+              ],
+            ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// الكوتش والفريق
+// -----------------------------------------------------------------------------
+
+/// بيانات عضو فريق في كارت التقدم: اسمه ونسبته ولون شريط تقدمه.
+class _Member {
+  const _Member(this.name, this.percent, this.barColor, this.avatarColor);
+
+  final String name;
+  final int percent;
+  final Color barColor;
+  final Color avatarColor;
+}
+
+/// قسم الكوتش والفريق: كارت لافندر تسويقي يمينًا وكارت أبيض
+/// بتقدم أعضاء الفريق وأشرطة تقدمهم يسارًا كما في الفريم.
+class _CoachAndTeam extends StatelessWidget {
+  const _CoachAndTeam({required this.isWide, required this.isMobile});
+
+  final bool isWide;
+  final bool isMobile;
+
+  static const List<_Member> _members = <_Member>[
+    _Member('صهيب', 86, _ink, _lime),
+    _Member('ميرون', 74, _lavender, _lavender),
+    _Member('حنين', 92, _ink, _lime),
+    _Member('عبد الباقي', 68, _lavender, _lavender),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget lavenderCard = Container(
+      padding: EdgeInsets.all(isMobile ? 26 : 36),
+      decoration: BoxDecoration(
+        color: _lavender,
+        borderRadius: BorderRadius.circular(36),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            'شوف الصورة كاملة من غير ما تفتح كود حد.',
+            style: _heading(isMobile ? 26 : 32),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'لوحة للكوتش فيها تقدم الفريق، الموضوعات الضعيفة، ومين '
+            'محتاج دفعة — والتفاصيل بتظهر بعد التسليم بس.',
+            style: _body(16, color: _ink.withValues(alpha: 0.75)),
+          ),
+          const SizedBox(height: 26),
+          _PillButton(
+            label: 'اعمل فريقك',
+            background: _ink,
+            foreground: Colors.white,
+            onPressed: () => context.go(AppRoutes.team),
+          ),
+        ],
+      ),
+    );
+
+    final Widget progressCard = Container(
+      padding: EdgeInsets.all(isMobile ? 26 : 36),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(36),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text('تقدم الفريق هذا الأسبوع', style: _heading(22)),
+          const SizedBox(height: 24),
+          for (final _Member member in _members) ...<Widget>[
+            _MemberRow(member: member),
+            const SizedBox(height: 20),
           ],
         ],
       ),
     );
 
-    return _ResponsiveRow(
-      isWide: isWide,
-      gap: 36,
-      children: <Widget>[copy, membersCard],
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        _SectionHeader(
+          eyebrow: 'COACH & TEAM',
+          title: 'للكوتش والفريق كمان',
+          description: 'تابع تقدم كل طالب والموضوعات اللي متأخر فيها، '
+              'مع احترام خصوصية الكود قبل التسليم.',
+          isMobile: isMobile,
+        ),
+        SizedBox(height: isMobile ? 28 : 44),
+        if (isWide)
+          // IntrinsicHeight يجعل الكارتين بنفس الارتفاع داخل قائمة
+          // التمرير دون فرض ارتفاع لا نهائي على الصف.
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                // في RTL أول كارت يمينًا: الكارت اللافندر.
+                Expanded(child: lavenderCard),
+                const SizedBox(width: 24),
+                Expanded(child: progressCard),
+              ],
+            ),
+          )
+        else
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              lavenderCard,
+              const SizedBox(height: 20),
+              progressCard,
+            ],
+          ),
+      ],
     );
   }
 }
 
-/// صف عضو واحد: دائرة بالحرف الأول، والاسم وموضوع التركيز، وشريط
-/// تقدّم ونسبته المئوية.
+/// صف عضو فريق: أفاتار ملون واسم يمينًا ونسبة يسارًا وشريط تقدم.
 class _MemberRow extends StatelessWidget {
   const _MemberRow({required this.member});
 
@@ -1849,65 +1556,55 @@ class _MemberRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final int percent = (member.progress * 100).round();
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+    return Column(
       children: <Widget>[
-        Container(
-          width: 50,
-          height: 50,
-          decoration: BoxDecoration(
-            color: member.accent,
-            shape: BoxShape.circle,
-          ),
-          alignment: Alignment.center,
-          child: Text(
-            member.initials,
-            style: _heading(
-              context,
-              size: 21,
-              color: AppColors.onLime,
-              height: 1,
+        Row(
+          children: <Widget>[
+            Container(
+              width: 34,
+              height: 34,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: member.avatarColor,
+                shape: BoxShape.circle,
+              ),
+              child: Text(
+                member.name.characters.first,
+                style: _body(
+                  15,
+                  color: _ink,
+                  weight: FontWeight.w800,
+                  height: 1,
+                ),
+              ),
             ),
-          ),
+            const SizedBox(width: 12),
+            Text(
+              member.name,
+              style: _body(16, color: _ink, weight: FontWeight.w700),
+            ),
+            const Spacer(),
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text(
+                '${member.percent}%',
+                style: _body(15, color: _gray2, weight: FontWeight.w700),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: Text(
-                      member.name,
-                      style: _body(
-                        context,
-                        size: 16,
-                        weight: FontWeight.w700,
-                        color: context.text,
-                      ),
-                    ),
-                  ),
-                  Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Text(
-                      '$percent%',
-                      style: _heading(context, size: 18, height: 1),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 3),
-              Text(member.focus, style: _body(context, size: 13)),
-              const SizedBox(height: 9),
-              _ProgressBar(
-                value: member.progress,
-                color: member.accent,
-                height: 10,
-              ),
-            ],
+        const SizedBox(height: 10),
+        // شريط التقدم يمتلئ من اليمين (بداية RTL) بنسبة العضو.
+        ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: Container(
+            height: 10,
+            color: _bg,
+            child: FractionallySizedBox(
+              alignment: AlignmentDirectional.centerStart,
+              widthFactor: member.percent / 100,
+              child: Container(color: member.barColor),
+            ),
           ),
         ),
       ],
@@ -1915,58 +1612,39 @@ class _MemberRow extends StatelessWidget {
   }
 }
 
-// ---------------------------------------------------------------------------
-// 10) الأسئلة الشائعة
-// ---------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
+// الأسئلة الشائعة
+// -----------------------------------------------------------------------------
 
-/// سؤال شائع واحد وإجابته.
+/// بيانات سؤال شائع: السؤال وجوابه.
 class _FaqItem {
-  const _FaqItem({required this.question, required this.answer});
+  const _FaqItem(this.question, this.answer);
 
   final String question;
   final String answer;
 }
 
-/// قسم الأسئلة الشائعة: كل سؤال في ExpansionTile يُفتح ويُطوى
-/// بحركة جاهزة من Flutter عند اللمس، داخل بطاقة واحدة مقسّمة بخطوط.
+/// قسم الأسئلة الشائعة: ثلاث بطاقات بيضاء بدائرة «؟» متناوبة الألوان.
 class _Faq extends StatelessWidget {
-  const _Faq();
+  const _Faq({required this.isMobile});
+
+  final bool isMobile;
 
   static const List<_FaqItem> _items = <_FaqItem>[
     _FaqItem(
-      question: 'Slovac مناسب لمين؟',
-      answer:
-          'لأي حد بيستعد لمسابقات البرمجة زي ICPC، سواء لسه بيبدأ '
-          'من الصفر أو عنده خبرة وعايز يرفع سرعته ودقته. خطة التدريب '
-          'بتتظبط على مستواك الحالي تلقائيًا.',
+      'هل Slovac مناسب للمبتدئين؟',
+      'أيوه — أول خطوة بعد التسجيل تحديد مستواك وساعاتك، '
+          'والخطة بتتبني على كده.',
     ),
     _FaqItem(
-      question: 'إيه الفرق بين الشرح البصري والـ Editorial العادي؟',
-      answer:
-          'الـ Editorial بيشرح الحل بالنص، إنما هنا الخوارزمية بتتحرك '
-          'قدامك خطوة بخطوة على مثال حقيقي: تشوف العقد وهي بتتلوّن '
-          'والحالات وهي بتتبني، فالفكرة بتثبت أسرع بكتير.',
+      'إيه سباق الشبح؟',
+      'سباق ضد شبح ذكاء اصطناعي بيحاكي منافس حقيقي، وبعده '
+          'تقرير بأدائك وسرعتك.',
     ),
     _FaqItem(
-      question: 'أقدر أتدرّب مع فريقي والكوتش يتابعنا؟',
-      answer:
-          'أيوه، فيه شاشة فريق كاملة: الكوتش بيشوف تقدم كل عضو '
-          'والموضوعات اللي محتاجة شغل، ويقدر يوزّع تدريبات مخصصة. '
-          'وكودك يفضل خاص بيك لحد ما تسلّمه بنفسك.',
-    ),
-    _FaqItem(
-      question: 'إيه اللغات المدعومة في مساحة الكود؟',
-      answer:
-          'أربع لغات: C++ وPython وJava وJavaScript، مع تشغيل فوري '
-          'وحالات اختبار جاهزة لكل مسألة، وقياس لوقت التنفيذ والذاكرة '
-          'بعد كل تسليم.',
-    ),
-    _FaqItem(
-      question: 'المنصة مجانية؟',
-      answer:
-          'تقدر تعمل حساب وتبدأ مجانًا: الشرح البصري وخطة التدريب '
-          'الأساسية وسباق الشبح متاحين من أول يوم، من غير بطاقة '
-          'ائتمان ولا خطوات معقدة.',
+      'الكوتش يقدر يشوف الكود بتاعي؟',
+      'لا — الكوتش يشوف التقدم والموضوعات بس، والكود بيظهر '
+          'بعد التسليم.',
     ),
   ];
 
@@ -1975,249 +1653,304 @@ class _Faq extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        const _SectionHeader(
-          badge: 'الأسئلة الشائعة',
-          title: 'عندك سؤال؟ غالبًا جاوبنا عليه',
-          subtitle:
-              'لو لسه عندك استفسار تاني، اعمل حساب وجرّب بنفسك، '
-              'التجربة أسرع من أي شرح.',
-          badgeColor: AppColors.lavender,
+        _SectionHeader(
+          eyebrow: 'FAQ',
+          title: 'أسئلة بتتسأل كتير',
+          isMobile: isMobile,
         ),
-        BentoCard(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Column(
-            children: <Widget>[
-              for (int i = 0; i < _items.length; i++) ...<Widget>[
-                ExpansionTile(
-                  shape: const Border(),
-                  collapsedShape: const Border(),
-                  tilePadding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 6,
+        SizedBox(height: isMobile ? 28 : 44),
+        for (int i = 0; i < _items.length; i++) ...<Widget>[
+          Container(
+            padding: EdgeInsets.all(isMobile ? 22 : 28),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(32),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                _NumberCircle('؟', lime: i.isEven, size: 48),
+                const SizedBox(width: 18),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(_items[i].question, style: _heading(20)),
+                      const SizedBox(height: 8),
+                      Text(_items[i].answer, style: _body(15)),
+                    ],
                   ),
-                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                  iconColor: context.text,
-                  collapsedIconColor: context.subText,
-                  title: Text(
-                    _items[i].question,
-                    style: _body(
-                      context,
-                      size: 17,
-                      weight: FontWeight.w700,
-                      color: context.text,
-                    ),
-                  ),
-                  children: <Widget>[
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Text(
-                        _items[i].answer,
-                        style: _body(context, size: 15),
-                      ),
-                    ),
-                  ],
                 ),
-                if (i != _items.length - 1)
-                  Divider(
-                    height: 1,
-                    indent: 16,
-                    endIndent: 16,
-                    color: context.isDark
-                        ? Colors.white.withValues(alpha: 0.10)
-                        : Colors.black.withValues(alpha: 0.08),
-                  ),
               ],
-            ],
+            ),
           ),
-        ),
+          const SizedBox(height: 16),
+        ],
       ],
     );
   }
 }
 
-// ---------------------------------------------------------------------------
-// 11) بطاقة الدعوة الأخيرة
-// ---------------------------------------------------------------------------
+// -----------------------------------------------------------------------------
+// الدعوة الأخيرة والفوتر
+// -----------------------------------------------------------------------------
 
-/// بطاقة الدعوة الأخيرة السوداء: عنوان وزر إنشاء حساب وSlo فوق
-/// دائرة لافندر؛ نص ودائرة جنبًا إلى جنب واسعًا، ومكدّسان ومتمركزان
-/// على الشاشات الضيقة والجوال.
+/// بانل الدعوة الأخير الأسود: دائرة لافندر من الركن العلوي الأيمن
+/// فيها بادج الشعار، ونصف دائرة ليمونية من الأسفل يسارًا، وعنوان
+/// ووصف وزرّا بدء كما في الفريم.
 class _FinalCta extends StatelessWidget {
-  const _FinalCta({required this.isWide, required this.isMobile});
+  const _FinalCta({required this.isMobile});
+
+  final bool isMobile;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(40),
+      child: Container(
+        color: _ink,
+        child: Stack(
+          children: <Widget>[
+            // دائرة لافندر تخرج من الركن العلوي الأيمن وبها بادج S.
+            Positioned(
+              right: -150,
+              top: -160,
+              child: Container(
+                width: 240,
+                height: 240,
+                decoration: const BoxDecoration(
+                  color: _lavender,
+                  shape: BoxShape.circle,
+                ),
+                child: Align(
+                  alignment: const Alignment(-0.55, 0.55),
+                  child: Container(
+                    width: 54,
+                    height: 54,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: _lime,
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: const SlovacLogo(size: 34),
+                  ),
+                ),
+              ),
+            ),
+            // نصف دائرة ليمونية كبيرة تخرج من الأسفل يسارًا.
+            Positioned(
+              left: -110,
+              bottom: -150,
+              child: Container(
+                width: 280,
+                height: 280,
+                decoration: const BoxDecoration(
+                  color: _lime,
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.all(isMobile ? 28 : 52),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'جاهز تبدأ أول سباق شبح؟',
+                    style: _heading(
+                      isMobile ? 30 : 46,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'اعمل حسابك، حدد مستواك، وخد أول خطة تدريب في دقائق.',
+                    style: _body(isMobile ? 15 : 17, color: _gray3),
+                  ),
+                  const SizedBox(height: 30),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: <Widget>[
+                      _PillButton(
+                        label: 'ابدأ مجانًا',
+                        background: _lime,
+                        foreground: _ink,
+                        onPressed: () => context.go(AppRoutes.createAccount),
+                      ),
+                      _PillButton(
+                        label: 'شوف الشرح',
+                        background: _darkPill,
+                        foreground: Colors.white,
+                        onPressed: () => context.go(AppRoutes.problems),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// فوتر أسود بعرض الشاشة كاملًا: الشعار والوصف يمينًا، وثلاثة
+/// أعمدة روابط بعناوين ليمونية، وسطر حقوق صغير أسفل اليسار.
+class _Footer extends StatelessWidget {
+  const _Footer({required this.isWide, required this.isMobile});
 
   final bool isWide;
   final bool isMobile;
 
   @override
   Widget build(BuildContext context) {
-    final Widget copy = Column(
-      crossAxisAlignment:
-          isWide ? CrossAxisAlignment.start : CrossAxisAlignment.center,
-      mainAxisSize: MainAxisSize.min,
+    final Widget brand = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Text(
-          'جاهز تحل أسرع؟',
-          textAlign: isWide ? TextAlign.start : TextAlign.center,
-          style: _heading(
-            context,
-            size: isMobile ? 36 : 52,
-            color: Colors.white,
-          ),
-        ),
-        const SizedBox(height: 14),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: Text(
-            'اعمل حسابك في دقيقة، وابدأ أول شرح بصري النهارده. '
-            'Slo مستنيك عند أول مسألة.',
-            textAlign: isWide ? TextAlign.start : TextAlign.center,
-            style: _body(
-              context,
-              size: 17,
-              color: Colors.white.withValues(alpha: 0.78),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Container(
+              width: 38,
+              height: 38,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: _lime,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: const SlovacLogo(size: 24),
             ),
-          ),
+            const SizedBox(width: 10),
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text(
+                'Slovac',
+                style: GoogleFonts.cairo(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                  height: 1,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 26),
-        PrimaryButton(
-          label: 'اعمل حساب وابدأ مجانًا',
-          icon: Icons.arrow_back,
-          onPressed: () => context.go(AppRoutes.createAccount),
+        const SizedBox(height: 16),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 300),
+          child: Text(
+            'منصة تدريب ICPC بالشرح البصري وسباقات الشبح.',
+            style: _body(15, color: _gray3),
+          ),
         ),
       ],
     );
 
-    return BentoCard(
-      color: AppColors.ink,
-      padding: EdgeInsets.all(isMobile ? 28 : 44),
-      child: isWide
-          ? Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: <Widget>[
-                Expanded(child: copy),
-                const SizedBox(width: 36),
-                Stack(
-                  alignment: Alignment.center,
+    final List<Widget> columns = <Widget>[
+      const _FooterColumn(
+        title: 'المنصة',
+        links: <(String, String)>[
+          ('المسائل', AppRoutes.problems),
+          ('التدريب', AppRoutes.training),
+          ('سباق الشبح', AppRoutes.race),
+        ],
+      ),
+      const _FooterColumn(
+        title: 'الحساب',
+        links: <(String, String)>[
+          ('تسجيل الدخول', AppRoutes.signIn),
+          ('إنشاء حساب', AppRoutes.createAccount),
+          ('إعداد الحساب', AppRoutes.onboarding),
+        ],
+      ),
+      const _FooterColumn(
+        title: 'الفريق',
+        links: <(String, String)>[
+          ('الكوتش', AppRoutes.team),
+          ('التحليل', AppRoutes.analysis),
+          ('قواعد التصميم', AppRoutes.designRules),
+        ],
+      ),
+    ];
+
+    return Container(
+      color: _ink,
+      padding: EdgeInsets.symmetric(
+        horizontal: isMobile ? 20 : 56,
+        vertical: isMobile ? 36 : 52,
+      ),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1280),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              if (isWide)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Container(
-                      width: 220,
-                      height: 220,
-                      decoration: const BoxDecoration(
-                        color: AppColors.lavender,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SloMascot(size: 170),
+                    Expanded(flex: 2, child: brand),
+                    for (final Widget column in columns)
+                      Expanded(child: column),
                   ],
+                )
+              else ...<Widget>[
+                brand,
+                const SizedBox(height: 36),
+                Wrap(
+                  spacing: 48,
+                  runSpacing: 32,
+                  children: columns,
                 ),
               ],
-            )
-          : Column(
-              children: <Widget>[
-                Stack(
-                  alignment: Alignment.center,
-                  children: <Widget>[
-                    Container(
-                      width: 180,
-                      height: 180,
-                      decoration: const BoxDecoration(
-                        color: AppColors.lavender,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SloMascot(size: 140),
-                  ],
+              const SizedBox(height: 44),
+              // سطر الحقوق أسفل اليسار كما في الفريم.
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(
+                    '© 2026 Slovac — ICPC Training',
+                    style: _body(13, color: _gray3),
+                  ),
                 ),
-                const SizedBox(height: 26),
-                copy,
-              ],
-            ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
 
-// ---------------------------------------------------------------------------
-// 12) التذييل
-// ---------------------------------------------------------------------------
+/// عمود روابط في الفوتر: عنوان ليموني وروابط بيضاء تحته.
+class _FooterColumn extends StatelessWidget {
+  const _FooterColumn({required this.title, required this.links});
 
-/// التذييل: الشعار وجملة المنصة وروابط سريعة (قواعد التصميم والدخول
-/// وإنشاء الحساب) وسطر ختامي بنقطة ليمونية.
-class _Footer extends StatelessWidget {
-  const _Footer();
+  final String title;
+  final List<(String, String)> links;
 
   @override
   Widget build(BuildContext context) {
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Divider(
-          height: 1,
-          color: context.isDark
-              ? Colors.white.withValues(alpha: 0.12)
-              : Colors.black.withValues(alpha: 0.10),
-        ),
-        const SizedBox(height: 28),
-        Wrap(
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.start,
-          spacing: 32,
-          runSpacing: 24,
-          children: <Widget>[
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                const SlovacLogo(size: 40, withWordmark: true),
-                const SizedBox(height: 14),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 340),
-                  child: Text(
-                    'افهم المسألة بصريًا، وبعدين اكتب الحل بثقة.',
-                    style: _body(context, size: 15),
-                  ),
-                ),
-              ],
-            ),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: <Widget>[
-                _NavLink(
-                  label: 'قواعد التصميم',
-                  onTap: () => context.go(AppRoutes.designRules),
-                ),
-                _NavLink(
-                  label: 'دخول',
-                  onTap: () => context.go(AppRoutes.signIn),
-                ),
-                _NavLink(
-                  label: 'اعمل حساب',
-                  onTap: () => context.go(AppRoutes.createAccount),
-                ),
-              ],
-            ),
-          ],
-        ),
-        const SizedBox(height: 26),
-        Row(
-          children: <Widget>[
-            Container(
-              width: 9,
-              height: 9,
-              decoration: const BoxDecoration(
-                color: AppColors.lime,
-                shape: BoxShape.circle,
-              ),
-            ),
-            const SizedBox(width: 9),
-            Expanded(
+        Text(title, style: _heading(17, color: _lime)),
+        const SizedBox(height: 16),
+        for (final (String label, String route) in links) ...<Widget>[
+          InkWell(
+            onTap: () => context.go(route),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
               child: Text(
-                'Slovac — منصة تدريب ICPC بالعربي، من فريق بيحب المسابقات.',
-                style: _body(context, size: 13),
+                label,
+                style: _body(15, color: Colors.white, height: 1.3),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ],
     );
   }
