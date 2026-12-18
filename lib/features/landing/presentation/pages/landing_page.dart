@@ -538,11 +538,25 @@ class _HeroVisual extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool isMobile = MediaQuery.sizeOf(context).width < 640;
     final double height = isMobile ? 360 : 440;
+    // عرض التصميم الذي رُتّبت عليه العناصر بمواضع ثابتة؛ على عرض
+    // أضيق يُقاس التكوين كله بمعامل واحد حتى لا تُقصّ الدوائر أو
+    // تتغطى البطاقات.
+    final double designWidth = isMobile ? 380 : 540;
 
-    return SizedBox(
-      height: height,
-      child: Stack(
-        clipBehavior: Clip.none,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final double scale = (constraints.maxWidth / designWidth)
+            .clamp(0.5, 1.0)
+            .toDouble();
+        return SizedBox(
+          height: height * scale,
+          child: FittedBox(
+            fit: BoxFit.contain,
+            child: SizedBox(
+              width: designWidth,
+              height: height,
+              child: Stack(
+                clipBehavior: Clip.none,
         children: <Widget>[
           // دائرة لافندر كبيرة في الخلفية.
           PositionedDirectional(
@@ -716,8 +730,12 @@ class _HeroVisual extends StatelessWidget {
               ),
             ),
           ),
-        ],
-      ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
