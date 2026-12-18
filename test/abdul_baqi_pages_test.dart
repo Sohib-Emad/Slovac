@@ -35,6 +35,11 @@ Future<void> _pumpAt(WidgetTester tester, Widget page, Size size) async {
   await tester.pumpWidget(_app(page));
   // إتاحة فرصة لمستقبلات البيانات التجريبية حتى تكتمل وتُعرض.
   await tester.pump(const Duration(milliseconds: 100));
+  // انتظار اكتمال تحميل خطوط Google Fonts ثم رسم إطار أخير؛ بدون ذلك
+  // تصل رسالة تغيّر خطوط النظام بعد إغلاق الشاشة فيفشل الاختبار بخطأ
+  // «animation still running after dispose».
+  await tester.runAsync(() => GoogleFonts.pendingFonts());
+  await tester.pump();
 }
 
 void main() {
