@@ -7,6 +7,7 @@
 // عموديًا بنفس الترتيب.
 
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/router/app_routes.dart';
@@ -172,7 +173,7 @@ class _SimulationCard extends StatelessWidget {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(999),
               ),
-              textStyle: const TextStyle(
+              textStyle: GoogleFonts.ibmPlexSansArabic(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
               ),

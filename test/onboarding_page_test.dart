@@ -2,6 +2,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:slovac/core/theme/slovac_theme.dart';
 import 'package:slovac/features/onboarding/presentation/pages/onboarding_page.dart';
 
@@ -15,6 +16,11 @@ void main() {
       MaterialApp(theme: SlovacTheme.light, home: const OnboardingPage()),
     );
     await tester.pumpAndSettle();
+    // انتظار اكتمال تحميل خطوط Google Fonts ثم رسم إطار أخير؛ بدون ذلك
+    // تصل رسالة تغيّر خطوط النظام بعد إغلاق الشاشة فيفشل الاختبار بخطأ
+    // «animation still running after dispose».
+    await tester.runAsync(() => GoogleFonts.pendingFonts());
+    await tester.pump();
     expect(find.text('إعداد حسابك'), findsOneWidget);
     expect(find.text('١ مستواك'), findsOneWidget);
     expect(find.text('الهاندل على Codeforces'), findsOneWidget);
