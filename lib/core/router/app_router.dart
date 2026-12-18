@@ -7,6 +7,7 @@ import '../../features/auth/presentation/pages/create_account_page.dart';
 import '../../features/auth/presentation/pages/forgot_password_page.dart';
 import '../../features/auth/presentation/pages/reset_password_page.dart';
 import '../../features/auth/presentation/pages/sign_in_page.dart';
+import '../../features/analysis/presentation/pages/analysis_page.dart';
 import '../../features/design_rules/presentation/pages/design_rules_page.dart';
 import '../../features/team/presentation/pages/team_page.dart';
 import '../../features/landing/presentation/pages/landing_page.dart';
@@ -74,8 +75,7 @@ abstract final class AppRouter {
       ),
       GoRoute(
         path: AppRoutes.analysis,
-        builder: (context, state) =>
-            const PlaceholderPage(title: 'Analysis', owner: 'ميرون'),
+        builder: (context, state) => const AnalysisPage(),
       ),
       GoRoute(
         path: AppRoutes.race,
