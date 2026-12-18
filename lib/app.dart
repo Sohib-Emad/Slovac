@@ -18,11 +18,11 @@ class SlovacApp extends StatelessWidget {
     return MaterialApp.router(
       title: 'Slovac',
       debugShowCheckedModeBanner: false,
-      // الثيم الفاتح والداكن من SlovacTheme، وThemeMode.system تعني أن التطبيق
-      // يتبع إعداد الجهاز تلقائيًّا بدل فرض وضع معيّن على المستخدم.
+      // الثيم الفاتح والداكن من SlovacTheme، والوضع الافتراضي فاتح
+      // (ThemeMode.light) حتى تطابق الشاشات تصميم Figma عند الفتح.
       theme: SlovacTheme.light,
       darkTheme: SlovacTheme.dark,
-      themeMode: ThemeMode.system,
+      themeMode: ThemeMode.light,
       // العربية هي اللغة الافتراضية، وبالتالي اتجاه الواجهة RTL تلقائيًّا.
       // الإنجليزية مدعومة أيضًا كخيار إضافي عند الحاجة.
       locale: const Locale('ar'),
