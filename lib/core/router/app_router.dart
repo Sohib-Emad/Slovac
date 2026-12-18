@@ -16,6 +16,7 @@ import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/placeholders/presentation/pages/placeholder_page.dart';
 import '../../features/problem_statement/presentation/pages/problem_statement_page.dart';
 import '../../features/problems/presentation/pages/problems_page.dart';
+import '../../features/race/presentation/pages/race_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../features/training/presentation/pages/training_page.dart';
 import '../../features/workspace/presentation/pages/workspace_page.dart';
@@ -79,8 +80,7 @@ abstract final class AppRouter {
       ),
       GoRoute(
         path: AppRoutes.race,
-        builder: (context, state) =>
-            const PlaceholderPage(title: 'Race', owner: 'ميرون'),
+        builder: (context, state) => const RacePage(),
       ),
       GoRoute(
         path: AppRoutes.problems,
