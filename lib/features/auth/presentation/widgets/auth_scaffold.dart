@@ -147,8 +147,20 @@ class AuthScaffold extends StatelessWidget {
             // الشاشات الواسعة: الكارت الأسود شمالًا بكامل الارتفاع
             // تقريبًا، وكارت النموذج يمينًا متمركزًا رأسيًّا.
             if (constraints.maxWidth >= 900) {
+              // تجاوب الارتفاع: على النوافذ الأقصر من فريم Figma
+              // (1024) نقلّل الحشوة والفجوة ونصغّر محتوى الكارت
+              // الأسود بمعامل واحد حتى لا تُقصّ الأعمدة أسفله.
+              final pad = constraints.maxHeight >= 900 ? 28.0 : 20.0;
+              final gap = constraints.maxWidth >= 1200 ? 64.0 : 36.0;
+              final heroWidth =
+                  (constraints.maxWidth - pad * 2 - gap) * 42 / 100;
+              final heroScale = ((constraints.maxHeight - pad * 2) / 800)
+                  .clamp(0.55, 1.0)
+                  .toDouble();
+              final widthScale = (heroWidth / 560).clamp(0.55, 1.0).toDouble();
+              final scale = heroScale < widthScale ? heroScale : widthScale;
               return Padding(
-                padding: const EdgeInsets.all(28),
+                padding: EdgeInsets.all(pad),
                 child: Directionality(
                   // التخطيط نفسه من الشمال لليمين حتى يبقى الكارت
                   // الأسود شمالًا والنموذج يمينًا كما في Figma، بينما
@@ -164,10 +176,11 @@ class AuthScaffold extends StatelessWidget {
                           child: _HeroPanel(
                             title: heroTitle,
                             subtitle: heroSubtitle,
+                            scale: scale,
                           ),
                         ),
                       ),
-                      const SizedBox(width: 64),
+                      SizedBox(width: gap),
                       Expanded(
                         flex: 58,
                         child: Directionality(
@@ -182,6 +195,7 @@ class AuthScaffold extends StatelessWidget {
                                   title: title,
                                   subtitle: subtitle,
                                   headerBadge: headerBadge,
+                                  dense: constraints.maxHeight < 880,
                                   child: child,
                                 ),
                               ),
@@ -205,6 +219,7 @@ class AuthScaffold extends StatelessWidget {
                     title: heroTitle,
                     subtitle: heroSubtitle,
                     compact: true,
+                    scale: 0.62,
                   ),
                   const SizedBox(height: 16),
                   _FormCard(
@@ -233,23 +248,28 @@ class _HeroPanel extends StatelessWidget {
   final String subtitle;
   final bool compact;
 
+  /// معامل تصغير محتوى الكارت على الشاشات الأقصر/الأضيق من فريم
+  /// Figma، حتى يبقى التكوين كاملًا دون قصّ.
+  final double scale;
+
   const _HeroPanel({
     required this.title,
     required this.subtitle,
     this.compact = false,
+    this.scale = 1,
   });
 
   @override
   Widget build(BuildContext context) {
-    // معامل تصغير واحد لكل العناصر في نسخة الموبايل المضغوطة.
-    final s = compact ? 0.62 : 1.0;
+    // معامل تصغير واحد لكل العناصر؛ 1 على مقاس Figma الكامل.
+    final s = scale;
     return Container(
-      padding: EdgeInsets.all(compact ? 24 : 44),
+      padding: EdgeInsets.all(compact ? 24 : 44 * s),
       decoration: BoxDecoration(
         // أسود الهوية دائمًا في الوضعين؛ وفي الوضع الداكن نضيف إطارًا
         // خفيفًا حتى ينفصل الكارت عن الخلفية الداكنة.
         color: AppColors.ink,
-        borderRadius: BorderRadius.circular(compact ? 28 : 36),
+        borderRadius: BorderRadius.circular(compact ? 28 : 36 * s + 8),
         border: context.isDark
             ? Border.all(color: Colors.white.withValues(alpha: 0.14))
             : null,
@@ -262,8 +282,8 @@ class _HeroPanel extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 44 * s + 8,
-                height: 44 * s + 8,
+                width: 52 * s,
+                height: 52 * s,
                 decoration: BoxDecoration(
                   color: AppColors.lime,
                   borderRadius: BorderRadius.circular(14),
@@ -272,7 +292,7 @@ class _HeroPanel extends StatelessWidget {
                   child: Text(
                     'S',
                     style: GoogleFonts.cairo(
-                      fontSize: 26 * s + 4,
+                      fontSize: 30 * s,
                       fontWeight: FontWeight.w900,
                       height: 1,
                       color: AppColors.onLime,
@@ -286,7 +306,7 @@ class _HeroPanel extends StatelessWidget {
                 child: Text(
                   'Slovac',
                   style: GoogleFonts.cairo(
-                    fontSize: compact ? 20 : 24,
+                    fontSize: compact ? 20 : (24 * s).clamp(18, 24),
                     fontWeight: FontWeight.w800,
                     height: 1,
                     color: Colors.white,
@@ -295,22 +315,22 @@ class _HeroPanel extends StatelessWidget {
               ),
             ],
           ),
-          SizedBox(height: compact ? 20 : 44),
+          SizedBox(height: compact ? 20 : 44 * s),
           // العنوان الأبيض الضخم محاذيًا لليمين كما في Figma.
           Text(
             title,
             style: GoogleFonts.cairo(
-              fontSize: compact ? 28 : 43,
+              fontSize: compact ? 28 : (43 * s).clamp(27, 43),
               fontWeight: FontWeight.w800,
               height: 1.35,
               color: Colors.white,
             ),
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: 14 * s),
           Text(
             subtitle,
             style: TextStyle(
-              fontSize: compact ? 14 : 16.5,
+              fontSize: compact ? 14 : (16.5 * s).clamp(13, 16.5),
               height: 1.7,
               color: Colors.white.withValues(alpha: 0.62),
             ),
@@ -319,7 +339,7 @@ class _HeroPanel extends StatelessWidget {
           // الواسعة؛ على الموبايل مسافة ثابتة صغيرة.
           if (compact) const SizedBox(height: 8) else const Spacer(),
           _TopicCircles(scale: s),
-          SizedBox(height: compact ? 16 : 36),
+          SizedBox(height: compact ? 16 : 36 * s),
           _MiniBars(scale: s),
         ],
       ),
@@ -498,6 +518,10 @@ class _FormCard extends StatelessWidget {
   final String subtitle;
   final Widget? headerBadge;
   final bool compact;
+
+  /// حشوة وعنوان أصغر على النوافذ القصيرة حتى يظهر زر الإجراء
+  /// دون تمرير طويل.
+  final bool dense;
   final Widget child;
 
   const _FormCard({
@@ -505,6 +529,7 @@ class _FormCard extends StatelessWidget {
     required this.subtitle,
     this.headerBadge,
     this.compact = false,
+    this.dense = false,
     required this.child,
   });
 
@@ -512,8 +537,8 @@ class _FormCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.symmetric(
-        horizontal: compact ? 24 : 56,
-        vertical: compact ? 28 : 48,
+        horizontal: compact ? 24 : (dense ? 40 : 56),
+        vertical: compact ? 28 : (dense ? 30 : 48),
       ),
       decoration: BoxDecoration(
         // أبيض في الفاتح، وبطاقة داكنة في الليلي (context.card).
@@ -533,7 +558,7 @@ class _FormCard extends StatelessWidget {
           Text(
             title,
             style: GoogleFonts.cairo(
-              fontSize: compact ? 28 : 35,
+              fontSize: compact ? 28 : (dense ? 30 : 35),
               fontWeight: FontWeight.w800,
               height: 1.3,
               color: context.text,
@@ -548,7 +573,7 @@ class _FormCard extends StatelessWidget {
               color: context.subText,
             ),
           ),
-          const SizedBox(height: 30),
+          SizedBox(height: dense ? 20 : 30),
           child,
         ],
       ),
@@ -658,9 +683,8 @@ class _AuthTextFieldState extends State<AuthTextField> {
             // زر العين في حقول كلمة المرور فقط؛ الضغط يقلب _hidden.
             suffixIcon: widget.obscure
                 ? IconButton(
-                    tooltip: _hidden
-                        ? 'إظهار كلمة المرور'
-                        : 'إخفاء كلمة المرور',
+                    tooltip:
+                        _hidden ? 'إظهار كلمة المرور' : 'إخفاء كلمة المرور',
                     icon: Icon(
                       _hidden
                           ? Icons.visibility_outlined
@@ -848,8 +872,8 @@ class PasswordStrengthBar extends StatelessWidget {
         final fill = score >= 0.75
             ? AppColors.lime
             : score >= 0.5
-            ? AppColors.lavender
-            : AppColors.danger;
+                ? AppColors.lavender
+                : AppColors.danger;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -900,9 +924,8 @@ class PasswordRequirement extends StatelessWidget {
           width: 20,
           height: 20,
           decoration: BoxDecoration(
-            color: met
-                ? AppColors.lime
-                : context.subText.withValues(alpha: 0.18),
+            color:
+                met ? AppColors.lime : context.subText.withValues(alpha: 0.18),
             shape: BoxShape.circle,
           ),
           child: Icon(

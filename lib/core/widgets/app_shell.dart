@@ -160,10 +160,15 @@ class _Sidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // تجاوب الارتفاع: على النوافذ الأقصر من فريم Figma نقلّل
+    // المسافات وحجم كارت السباق حتى لا يفيض الشريط الجانبي.
+    final height = MediaQuery.sizeOf(context).height;
+    final compact = height < 900;
+    final tiny = height < 680;
     return SizedBox(
       width: 240,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 22, 16, 16),
+        padding: EdgeInsets.fromLTRB(16, compact ? 16 : 22, 16, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -206,18 +211,21 @@ class _Sidebar extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 44),
+            SizedBox(height: tiny ? 12 : (compact ? 20 : 44)),
             // عناصر التنقّل الثمانية بمسافة سخية بين كل عنصرين.
             for (var i = 0; i < _navItems.length; i++) ...[
               _SidebarItem(
                 item: _navItems[i],
                 active: _navItems[i].route == activeRoute,
+                compact: compact,
+                tiny: tiny,
               ),
-              if (i != _navItems.length - 1) const SizedBox(height: 26),
+              if (i != _navItems.length - 1)
+                SizedBox(height: tiny ? 7 : (compact ? 12 : 26)),
             ],
             // فراغ مرن يدفع كارت السباق إلى أسفل الشريط دائمًا.
             const Spacer(),
-            const _PromoCard(),
+            _PromoCard(compact: compact, tiny: tiny),
           ],
         ),
       ),
@@ -229,13 +237,22 @@ class _Sidebar extends StatelessWidget {
 /// النشط كبسولة بيضاء بنص أسود عريض ونقطة ليمونية أكبر، وغير النشط
 /// نص أبيض ونقطة رمادية صغيرة، كما في Figma تمامًا.
 class _SidebarItem extends StatelessWidget {
-  const _SidebarItem({required this.item, required this.active});
+  const _SidebarItem({
+    required this.item,
+    required this.active,
+    this.compact = false,
+    this.tiny = false,
+  });
 
   /// بيانات العنصر: التسمية والمسار.
   final _NavItem item;
 
   /// هل هذا العنصر هو الشاشة الحالية فيُميَّز بالكبسولة البيضاء؟
   final bool active;
+
+  /// حشوة رأسية أصغر على النوافذ القصيرة.
+  final bool compact;
+  final bool tiny;
 
   @override
   Widget build(BuildContext context) {
@@ -249,7 +266,9 @@ class _SidebarItem extends StatelessWidget {
         child: Padding(
           padding: EdgeInsets.symmetric(
             horizontal: 18,
-            vertical: active ? 13 : 4,
+            vertical: active
+                ? (tiny ? 8 : (compact ? 10 : 13))
+                : (tiny ? 2 : (compact ? 3 : 4)),
           ),
           child: Row(
             children: [
@@ -292,12 +311,16 @@ class _SidebarItem extends StatelessWidget {
 /// كارت «سباق شبح جديد» الليموني أسفل الشريط الجانبي كما في Figma:
 /// عنوان عريض، ونص وصفي، وزر أسود كبسولة بعرض الكارت يفتح السباق.
 class _PromoCard extends StatelessWidget {
-  const _PromoCard();
+  const _PromoCard({this.compact = false, this.tiny = false});
+
+  /// نسخة مضغوطة على النوافذ القصيرة؛ [tiny] تخفي الوصف أيضًا.
+  final bool compact;
+  final bool tiny;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(22),
+      padding: EdgeInsets.all(tiny ? 14 : (compact ? 16 : 22)),
       decoration: BoxDecoration(
         color: AppColors.lime,
         borderRadius: BorderRadius.circular(28),
@@ -309,23 +332,25 @@ class _PromoCard extends StatelessWidget {
             'سباق شبح جديد',
             style: GoogleFonts.cairo(
               color: AppColors.onLime,
-              fontSize: 21,
+              fontSize: tiny ? 18 : (compact ? 19 : 21),
               fontWeight: FontWeight.w800,
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'اتسابق مع شبح ذكاء اصطناعي وشوف تقريرك بعد السباق.',
-            style: GoogleFonts.ibmPlexSansArabic(
-              color: AppColors.onLime,
-              fontSize: 14,
-              height: 1.6,
+          if (!tiny) ...[
+            SizedBox(height: compact ? 6 : 8),
+            Text(
+              'اتسابق مع شبح ذكاء اصطناعي وشوف تقريرك بعد السباق.',
+              style: GoogleFonts.ibmPlexSansArabic(
+                color: AppColors.onLime,
+                fontSize: 14,
+                height: 1.6,
+              ),
             ),
-          ),
-          const SizedBox(height: 18),
+          ],
+          SizedBox(height: tiny ? 10 : (compact ? 12 : 18)),
           // زر أسود كبسولة بعرض الكارت، يفتح شاشة سباق الشبح.
           SizedBox(
-            height: 48,
+            height: tiny ? 40 : (compact ? 44 : 48),
             child: FilledButton(
               onPressed: () => context.go(AppRoutes.race),
               style: FilledButton.styleFrom(
