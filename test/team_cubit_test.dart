@@ -1,33 +1,33 @@
+// اختبارات Cubit الفريق: تحميل الأعضاء ورسائل الدعوة والجدولة.
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:slovac/features/team/data/repositories/mock_team_repository.dart';
 import 'package:slovac/features/team/presentation/cubit/team_cubit.dart';
 
 void main() {
   group('TeamCubit', () {
-    test('loads students and filters to those behind', () async {
+    test('loads the five members from the Figma frame', () async {
       final cubit = TeamCubit();
       await cubit.load();
-      expect(cubit.state.students, hasLength(6));
-      cubit.showLateOnly(true);
-      expect(cubit.state.visibleStudents, hasLength(2));
-      expect(cubit.state.visibleStudents.every((student) => student.late), isTrue);
+      expect(cubit.state.loading, isFalse);
+      expect(cubit.state.students, hasLength(5));
+      expect(cubit.state.students.first.name, 'عبد الباقي');
+      expect(cubit.state.lateCount, 4);
+      expect(cubit.inviteLink, 'slovac.app/t/icpc-26');
       await cubit.close();
     });
 
-    test('ignores empty create and invite submissions', () async {
+    test('copy and schedule actions confirm with a message', () async {
       final cubit = TeamCubit();
-      await cubit.createTeam('  ');
-      await cubit.inviteStudent(' ');
-      expect(cubit.state.message, isNull);
-      await cubit.createTeam('فريق الجامعة');
-      expect(cubit.state.message, contains('فريق الجامعة'));
-      await cubit.inviteStudent('student_1');
-      expect(cubit.state.message, contains('student_1'));
+      cubit.inviteLinkCopied();
+      expect(cubit.state.message, contains('نسخ'));
+      cubit.scheduleReviewSession();
+      expect(cubit.state.message, contains('الأربعاء'));
       await cubit.close();
     });
 
-    test('mock roster has the documented team size', () async {
-      expect(await const MockTeamRepository().loadStudents(), hasLength(6));
+    test('mock roster matches the documented team size', () async {
+      expect(await const MockTeamRepository().loadStudents(), hasLength(5));
     });
   });
 }

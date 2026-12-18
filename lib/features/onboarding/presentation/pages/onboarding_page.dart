@@ -1,4 +1,9 @@
-// شاشة إعداد الحساب والخطة الأولى، متوافقة مع الهوية العربية RTL في Slovac.
+// شاشة إعداد الحساب، منفَّذة على فريم Figma «07 Onboarding — Haneen».
+//
+// التخطيط كما في الفريم: هيكل التطبيق المشترك وعنصر «التدريب» نشط
+// في السايدبار، ثم مؤشر خطوات أربع، وصف فيه كارت الهاندل والساعات
+// يمينًا وكارت المستوى الأوسع يسارًا، وأسفلًا كارت أسود عريض بأول
+// خطة وزر «ابدأ الخطة». على الشاشات الضيقة تترتب الكروت عموديًا.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -6,25 +11,24 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/app_shell.dart';
 import '../../../../core/widgets/bento_card.dart';
-import '../../../../core/widgets/buttons.dart';
-import '../../../../core/widgets/pill_badge.dart';
 import '../../data/repositories/mock_onboarding_repository.dart';
 import '../cubit/onboarding_cubit.dart';
 
-/// تنشئ الـ Cubit مع تنفيذ المستودع التجريبي بنفس نمط شاشات المصادقة.
+/// نقطة دخول شاشة الإعداد: تنشئ الـ Cubit مع المستودع التجريبي.
 class OnboardingPage extends StatelessWidget {
   const OnboardingPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => OnboardingCubit(const MockOnboardingRepository()),
-      child: const _OnboardingView(),
-    );
-  }
+  Widget build(BuildContext context) => BlocProvider(
+        create: (_) => OnboardingCubit(const MockOnboardingRepository()),
+        child: const _OnboardingView(),
+      );
 }
 
+/// جسم الشاشة: عند نجاح إنشاء الخطة ينتقل للوحة التحكم،
+/// ويعيد بناء الكروت مع كل تغيير في الاختيارات.
 class _OnboardingView extends StatefulWidget {
   const _OnboardingView();
 
@@ -33,7 +37,8 @@ class _OnboardingView extends StatefulWidget {
 }
 
 class _OnboardingViewState extends State<_OnboardingView> {
-  final _handleController = TextEditingController();
+  /// متحكم حقل الهاندل، يبدأ بالقيمة الظاهرة في الفريم.
+  final _handleController = TextEditingController(text: 'sohib_cf');
 
   @override
   void dispose() {
@@ -43,344 +48,300 @@ class _OnboardingViewState extends State<_OnboardingView> {
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    final isWide = width >= 900;
-    final horizontalPadding = width < 640 ? 16.0 : 28.0;
-
     return BlocConsumer<OnboardingCubit, OnboardingState>(
+      // الانتقال يحدث مرة واحدة لحظة نجاح إنشاء الخطة.
       listenWhen: (previous, current) =>
           previous.status != current.status &&
           current.status == OnboardingStatus.success,
       listener: (context, state) => context.go(AppRoutes.dashboard),
       builder: (context, state) {
-        final cubit = context.read<OnboardingCubit>();
-        return Scaffold(
-          backgroundColor: context.bg,
-          body: SafeArea(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1180),
-                child: ListView(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: horizontalPadding,
-                    vertical: width < 640 ? 20 : 32,
-                  ),
-                  children: [
-                    _OnboardingHeader(step: state.step),
-                    const SizedBox(height: 28),
-                    if (isWide)
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            flex: 6,
-                            child: _stepContent(context, state, cubit),
-                          ),
-                          const SizedBox(width: 24),
-                          Expanded(
-                            flex: 5,
-                            child: _PlanPreview(state: state),
-                          ),
-                        ],
-                      )
-                    else ...[
-                      _stepContent(context, state, cubit),
-                      const SizedBox(height: 18),
-                      _PlanPreview(state: state),
-                    ],
-                    if (state.message != null) ...[
-                      const SizedBox(height: 16),
-                      _InlineMessage(message: state.message!),
-                    ],
-                    const SizedBox(height: 24),
-                    _StepActions(state: state, cubit: cubit),
-                    const SizedBox(height: 12),
-                    Center(
-                      child: Text(
-                        'تقدر ترجع وتعدّل اختياراتك في أي وقت',
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: context.subText,
-                            ),
+        return AppShell(
+          // الفريم يميّز عنصر «التدريب» في السايدبار أثناء الإعداد.
+          activeRoute: AppRoutes.training,
+          title: 'إعداد حسابك',
+          subtitle: 'ثلاث خطوات صغيرة، وبعدها أول خطة تدريب على مقاسك.',
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final wide = constraints.maxWidth > 900;
+              final handleCard = _HandleAndHoursCard(
+                state: state,
+                controller: _handleController,
+              );
+              final levelCard = _LevelCard(state: state);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const _StepsIndicator(),
+                  const SizedBox(height: 24),
+                  if (wide)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(flex: 4, child: handleCard),
+                        const SizedBox(width: 24),
+                        Expanded(flex: 7, child: levelCard),
+                      ],
+                    )
+                  else ...[
+                    handleCard,
+                    const SizedBox(height: 20),
+                    levelCard,
+                  ],
+                  const SizedBox(height: 24),
+                  const _FirstPlanCard(),
+                  if (state.message != null) ...[
+                    const SizedBox(height: 16),
+                    Text(
+                      state.message!,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
-                ),
-              ),
-            ),
+                ],
+              );
+            },
           ),
         );
       },
     );
   }
-
-  // محتوى كل خطوة؛ تبقى خيارات المستخدم محفوظة في Cubit عند الرجوع.
-  Widget _stepContent(
-    BuildContext context,
-    OnboardingState state,
-    OnboardingCubit cubit,
-  ) {
-    switch (state.step) {
-      case 0:
-        return _LevelAndHandleStep(
-          state: state,
-          controller: _handleController,
-          onLevelChanged: cubit.setLevel,
-          onHandleChanged: cubit.setHandle,
-        );
-      case 1:
-        return _TopicsAndHoursStep(state: state, cubit: cubit);
-      default:
-        return _ReviewStep(state: state);
-    }
-  }
 }
 
-// رأس الشاشة يعرض الهوية والعنوان ورقم الخطوة وشريط التقدم.
-class _OnboardingHeader extends StatelessWidget {
-  const _OnboardingHeader({required this.step});
+/// مؤشر الخطوات الأربع أعلى الشاشة: الأولى نشطة بالليموني
+/// والباقي كبسولات رمادية، من اليمين لليسار كما في الفريم.
+class _StepsIndicator extends StatelessWidget {
+  const _StepsIndicator();
 
-  final int step;
-
-  static const _stepNames = ['مستواك', 'خطة التدريب', 'مراجعة'];
+  static const _steps = ['١ مستواك', '٢ الهاندل', '٣ ساعاتك', '٤ أول خطة'];
 
   @override
   Widget build(BuildContext context) {
-    final width = MediaQuery.sizeOf(context).width;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
       children: [
-        Row(
-          children: [
-            const Icon(Icons.track_changes_rounded, size: 28),
-            const SizedBox(width: 10),
-            Text(
-              'Slovac',
-              textDirection: TextDirection.ltr,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w900,
-                  ),
+        for (var i = 0; i < _steps.length; i++)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+            decoration: BoxDecoration(
+              color: i == 0 ? AppColors.lime : context.card,
+              borderRadius: BorderRadius.circular(999),
             ),
-            const Spacer(),
-            PillBadge(label: 'الخطوة ${step + 1} من 3'),
-          ],
-        ),
-        const SizedBox(height: 28),
-        Text(
-          'جهّز حسابك',
-          textAlign: TextAlign.start,
-          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                fontSize: width < 640 ? 30 : 38,
-                fontWeight: FontWeight.w900,
-                color: context.text,
+            child: Text(
+              _steps[i],
+              style: TextStyle(
+                color: i == 0 ? AppColors.onLime : context.subText,
+                fontWeight: FontWeight.w800,
               ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'خطوة بسيطة وبعدها نرتّب لك أول خطة تدريب على مقاسك.',
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: context.subText,
-              ),
-        ),
-        const SizedBox(height: 18),
-        Row(
-          children: [
-            for (var index = 0; index < 3; index++) ...[
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(99),
-                  child: LinearProgressIndicator(
-                    value: index <= step ? 1 : 0,
-                    minHeight: 7,
-                    backgroundColor:
-                        context.isDark ? AppColors.codeBgDark : AppColors.panel,
-                  ),
-                ),
-              ),
-              if (index != 2) const SizedBox(width: 8),
-            ],
-          ],
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            for (var index = 0; index < 3; index++)
-              Expanded(
-                child: Text(
-                  '0${index + 1}  ${_stepNames[index]}',
-                  textAlign: TextAlign.start,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: index == step ? context.text : context.subText,
-                        fontWeight:
-                            index == step ? FontWeight.w800 : FontWeight.w500,
-                      ),
-                ),
-              ),
-          ],
-        ),
+            ),
+          ),
       ],
     );
   }
 }
 
-// الخطوة الأولى: مستوى المتدرّب واسم المستخدم.
-class _LevelAndHandleStep extends StatelessWidget {
-  const _LevelAndHandleStep({
-    required this.state,
-    required this.controller,
-    required this.onLevelChanged,
-    required this.onHandleChanged,
-  });
+/// كارت الهاندل وساعات التدريب: حقل اسم المستخدم على Codeforces
+/// وسلايدر بنفسجي للساعات الأسبوعية بين 2 و20.
+class _HandleAndHoursCard extends StatelessWidget {
+  const _HandleAndHoursCard({required this.state, required this.controller});
 
   final OnboardingState state;
   final TextEditingController controller;
-  final ValueChanged<String> onLevelChanged;
-  final ValueChanged<String> onHandleChanged;
 
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<OnboardingCubit>();
+    return BentoCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'الهاندل على Codeforces',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 14),
+          // الهاندل نص إنجليزي دائمًا، فيُكتب ويُعرض باتجاه LTR.
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: TextField(
+              controller: controller,
+              onChanged: cubit.setHandle,
+              decoration: InputDecoration(
+                hintText: 'sohib_cf',
+                filled: true,
+                fillColor: context.bg,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(999),
+                  borderSide: BorderSide.none,
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 16,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 28),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'ساعات التدريب أسبوعيًا',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                ),
+              ),
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Text(
+                  '${state.weeklyHours}h',
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              activeTrackColor: AppColors.lavenderDeep,
+              thumbColor: AppColors.lavenderDeep,
+              inactiveTrackColor: context.borderColor,
+            ),
+            child: Slider(
+              value: state.weeklyHours.toDouble(),
+              min: 2,
+              max: 20,
+              divisions: 18,
+              onChanged: (value) => cubit.setWeeklyHours(value.round()),
+            ),
+          ),
+          // طرفا السلايدر كما في الفريم: 2h يمينًا و20h يسارًا.
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('2h', style: TextStyle(color: context.subText)),
+              Text('20h', style: TextStyle(color: context.subText)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// كارت اختيار المستوى: ثلاثة خيارات، والمختار مميَّز بالليموني.
+class _LevelCard extends StatelessWidget {
+  const _LevelCard({required this.state});
+
+  final OnboardingState state;
+
+  /// خيارات المستوى ووصف كل منها كما في الفريم حرفيًا.
   static const _levels = [
-    ('مبتدئ', 'لسه ببدأ', Icons.rocket_launch_outlined),
-    ('متوسط', 'بحل مسائل بانتظام', Icons.bolt_rounded),
-    ('متقدم', 'جاهز لتحديات أصعب', Icons.trending_up_rounded),
-    ('جاهز للمسابقات', 'بتدرّب للمنافسة', Icons.emoji_events_outlined),
+    ('مبتدئ', 'لسه بتعلم الأساسيات'),
+    ('متوسط', 'بحل مسائل 1200-1600'),
+    ('متقدم', 'بنافس في ICPC فعليًا'),
   ];
 
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 420;
+    final cubit = context.read<OnboardingCubit>();
     return BentoCard(
-      padding: EdgeInsets.all(compact ? 18 : 26),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _SectionTitle(
-            eyebrow: '١ — البداية',
-            title: 'مستواك دلوقتي إيه؟',
-            subtitle: 'اختار المستوى الأقرب ليك، ونظبط التحدي على أساسه.',
+          const Text(
+            'مستواك الحالي؟',
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 18),
           LayoutBuilder(
             builder: (context, constraints) {
-              final gap = 10.0;
-              final cardWidth = (constraints.maxWidth - gap) / 2;
-              return Wrap(
-                spacing: gap,
-                runSpacing: gap,
+              final options = [
+                for (final (level, description) in _levels)
+                  _LevelOption(
+                    level: level,
+                    description: description,
+                    selected: state.level == level,
+                    onTap: () => cubit.setLevel(level),
+                  ),
+              ];
+              if (constraints.maxWidth <= 560) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var i = 0; i < options.length; i++) ...[
+                      if (i > 0) const SizedBox(height: 12),
+                      options[i],
+                    ],
+                  ],
+                );
+              }
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  for (final level in _levels)
-                    SizedBox(
-                      width: cardWidth,
-                      child: _LevelCard(
-                        label: level.$1,
-                        description: level.$2,
-                        icon: level.$3,
-                        selected: state.level == level.$1,
-                        compact: compact,
-                        onTap: () => onLevelChanged(level.$1),
-                      ),
-                    ),
+                  for (var i = 0; i < options.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 14),
+                    Expanded(child: options[i]),
+                  ],
                 ],
               );
             },
           ),
-          const SizedBox(height: 24),
-          Text(
-            'اسم المستخدم على Codeforces',
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
-          ),
-          const SizedBox(height: 8),
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: TextFormField(
-              controller: controller,
-              onChanged: onHandleChanged,
-              textAlign: TextAlign.left,
-              keyboardType: TextInputType.text,
-              textInputAction: TextInputAction.done,
-              decoration: const InputDecoration(
-                hintText: 'your_handle',
-                prefixText: '@ ',
-              ),
-            ),
-          ),
-          const SizedBox(height: 7),
-          Text(
-            'اكتب الاسم من غير @ — هنستخدمه عشان نضبط مستوى المسائل.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: context.subText,
-                ),
-          ),
         ],
       ),
     );
   }
 }
 
-// بطاقة اختيار مستوى؛ لون التحديد مأخوذ من رموز الثيم.
-class _LevelCard extends StatelessWidget {
-  const _LevelCard({
-    required this.label,
+/// خيار مستوى واحد قابل للضغط: الاسم ووصفه، والليموني عند الاختيار.
+class _LevelOption extends StatelessWidget {
+  const _LevelOption({
+    required this.level,
     required this.description,
-    required this.icon,
     required this.selected,
-    required this.compact,
     required this.onTap,
   });
 
-  final String label;
+  final String level;
   final String description;
-  final IconData icon;
   final bool selected;
-  final bool compact;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final selectedColor = context.isDark ? AppColors.limeDark : AppColors.lime;
     return Material(
-      color: selected
-          ? selectedColor.withValues(alpha: context.isDark ? 0.18 : 0.27)
-          : context.bg,
-      borderRadius: BorderRadius.circular(20),
+      color: selected ? AppColors.lime : context.bg,
+      borderRadius: BorderRadius.circular(22),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 105),
-          padding: EdgeInsets.all(compact ? 11 : 14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: selected ? selectedColor : Colors.transparent,
-              width: 1.5,
-            ),
-          ),
+        borderRadius: BorderRadius.circular(22),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Icon(
-                icon,
-                size: 20,
-                color: selected ? context.text : context.subText,
-              ),
-              const SizedBox(height: 7),
               Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
+                level,
+                style: TextStyle(
+                  color: selected ? AppColors.onLime : context.text,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w900,
+                ),
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: 6),
               Text(
                 description,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: context.subText,
-                    ),
+                style: TextStyle(
+                  color: selected
+                      ? AppColors.onLime.withValues(alpha: 0.75)
+                      : context.subText,
+                  fontSize: 13,
+                  height: 1.4,
+                ),
               ),
             ],
           ),
@@ -390,431 +351,78 @@ class _LevelCard extends StatelessWidget {
   }
 }
 
-// الخطوة الثانية: عدد ساعات التدريب واختيار الموضوعات.
-class _TopicsAndHoursStep extends StatelessWidget {
-  const _TopicsAndHoursStep({required this.state, required this.cubit});
+/// الكارت الأسود العريض بأول خطة: ثلاثة أسابيع وزر «ابدأ الخطة»
+/// الليموني في الطرف المقابل كما في الفريم.
+class _FirstPlanCard extends StatelessWidget {
+  const _FirstPlanCard();
 
-  final OnboardingState state;
-  final OnboardingCubit cubit;
-
-  static const _topics = [
-    'DP',
-    'Graphs',
-    'Greedy',
-    'Math',
-    'Strings',
-    'Data Structures',
-    'Binary Search',
-    'Number Theory',
+  /// أسطر أسابيع الخطة كما تظهر في الفريم حرفيًا.
+  static const _weeks = [
+    'أسبوع 1: أساسيات DP بالشرح البصري — 6 مسائل',
+    'أسبوع 2: Graphs و BFS — 5 مسائل + سباق شبح',
+    'أسبوع 3: محاكاة مسابقة كاملة وتقرير أداء',
   ];
 
   @override
   Widget build(BuildContext context) {
-    return BentoCard(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const _SectionTitle(
-            eyebrow: '٢ — وقتك واهتماماتك',
-            title: 'خطة تناسب أسبوعك',
-            subtitle: 'حدد وقتك والموضوعات اللي حابب تتمرن عليها.',
+    final cubit = context.read<OnboardingCubit>();
+    final isLoading = context.select(
+      (OnboardingCubit c) => c.state.isLoading,
+    );
+    final text = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'أول خطة لك',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 22,
+            fontWeight: FontWeight.w900,
           ),
-          const SizedBox(height: 22),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'ساعات التدريب في الأسبوع',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                ),
-              ),
-              PillBadge(label: '${state.weeklyHours} ساعات'),
-            ],
-          ),
-          Slider(
-            value: state.weeklyHours.toDouble(),
-            min: 2,
-            max: 20,
-            divisions: 18,
-            label: '${state.weeklyHours} ساعات',
-            onChanged: (value) => cubit.setWeeklyHours(value.round()),
-          ),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            children: [
-              Text('ساعتين', style: Theme.of(context).textTheme.bodySmall),
-              Text('٢٠ ساعة', style: Theme.of(context).textTheme.bodySmall),
-            ],
-          ),
-          const SizedBox(height: 24),
+        ),
+        const SizedBox(height: 14),
+        for (final week in _weeks) ...[
           Text(
-            'اختار الموضوعات',
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w800,
-                ),
+            week,
+            style: const TextStyle(color: Colors.white70, height: 1.5),
           ),
           const SizedBox(height: 6),
-          Text(
-            'ممكن تختار أكتر من موضوع.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: context.subText,
-                ),
-          ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final topic in _topics)
-                _TopicChip(
-                  label: topic,
-                  selected: state.topics.contains(topic),
-                  onTap: () => cubit.toggleTopic(topic),
-                ),
-            ],
-          ),
         ],
-      ),
-    );
-  }
-}
-
-// شريحة الموضوع تُبقي أسماء الخوارزميات واضحة باتجاه LTR.
-class _TopicChip extends StatelessWidget {
-  const _TopicChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return FilterChip(
-      label: Text(label, textDirection: TextDirection.ltr),
-      selected: selected,
-      onSelected: (_) => onTap(),
-      checkmarkColor: AppColors.onLime,
-      selectedColor: context.isDark ? AppColors.limeDark : AppColors.lime,
-      backgroundColor: context.bg,
-      side: BorderSide(
-        color: selected
-            ? Colors.transparent
-            : context.subText.withValues(alpha: 0.2),
-      ),
-      labelStyle: TextStyle(
-        color: selected ? AppColors.onLime : context.text,
-        fontWeight: FontWeight.w700,
-      ),
-      shape: const StadiumBorder(),
-    );
-  }
-}
-
-// الخطوة الثالثة: مراجعة بيانات الحساب والخطة قبل إنشائها.
-class _ReviewStep extends StatelessWidget {
-  const _ReviewStep({required this.state});
-
-  final OnboardingState state;
-
-  @override
-  Widget build(BuildContext context) {
-    return BentoCard(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const _SectionTitle(
-            eyebrow: '٣ — جاهزين؟',
-            title: 'دي خطتك الأولى',
-            subtitle: 'راجع اختياراتك، وبعدها نبدأ أول أسبوع تدريب.',
-          ),
-          const SizedBox(height: 20),
-          _ReviewLine(label: 'المستوى', value: state.level),
-          _ReviewLine(
-            label: 'الحساب',
-            value: '@${state.handle.trim().replaceFirst(RegExp(r'^@'), '')}',
-            ltr: true,
-          ),
-          _ReviewLine(
-            label: 'الوقت الأسبوعي',
-            value: '${state.weeklyHours} ساعات',
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'الموضوعات',
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: context.subText,
-                  fontWeight: FontWeight.w700,
-                ),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final topic in state.topics)
-                PillBadge(label: topic, color: AppColors.lavender),
-            ],
-          ),
-          const SizedBox(height: 18),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color:
-                  AppColors.lime.withValues(alpha: context.isDark ? 0.12 : 0.2),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: const Text(
-              'هنوز تقدر تعدّل أي اختيار من زر السابق.',
-              textAlign: TextAlign.start,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// معاينة أولية للجدول الأسبوعي وتتحدث مباشرة مع اختيارات المستخدم.
-class _PlanPreview extends StatelessWidget {
-  const _PlanPreview({required this.state});
-
-  final OnboardingState state;
-
-  @override
-  Widget build(BuildContext context) {
-    final topics = state.topics.isEmpty
-        ? ['DP', 'Graphs', 'Greedy', 'Math']
-        : state.topics;
-    const days = ['السبت', 'الأحد', 'الاثنين', 'الثلاثاء'];
-    return BentoCard(
-      padding: const EdgeInsets.all(22),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'أول خطة ليك',
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w900,
-                      ),
-                ),
-              ),
-              const Icon(Icons.auto_awesome_rounded, color: AppColors.lavender),
-            ],
-          ),
-          const SizedBox(height: 5),
-          Text(
-            '${state.weeklyHours} ساعات أسبوعيًا • ${state.level}',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: context.subText,
-                ),
-          ),
-          const SizedBox(height: 16),
-          for (var index = 0; index < days.length; index++) ...[
-            if (index > 0)
-              Divider(
-                height: 1,
-                color: context.subText.withValues(alpha: 0.16),
-              ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 78,
-                    child: Text(
-                      days[index],
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                            color: context.subText,
-                          ),
-                    ),
-                  ),
-                  Expanded(
-                    child: Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Text(
-                        topics[index % topics.length],
-                        textAlign: TextAlign.start,
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                      ),
-                    ),
-                  ),
-                  Text('${(state.weeklyHours / 4).ceil()} س'),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 8),
-          Text(
-            'جلسات قصيرة ومسائل متدرجة حسب مستواك.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: context.subText,
-                ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// أزرار التنقل السابقة والتالية، والبدء الذي ينشئ الخطة عبر المستودع.
-class _StepActions extends StatelessWidget {
-  const _StepActions({required this.state, required this.cubit});
-
-  final OnboardingState state;
-  final OnboardingCubit cubit;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        if (state.step > 0) ...[
-          SecondaryButton(
-            label: 'السابق',
-            icon: Icons.arrow_forward_rounded,
-            onPressed: state.isLoading ? null : cubit.previousStep,
-          ),
-          const SizedBox(width: 12),
-        ],
-        Expanded(
-          child: state.step < 2
-              ? PrimaryButton(
-                  label: 'التالي',
-                  icon: Icons.arrow_back_rounded,
-                  expanded: true,
-                  onPressed: cubit.nextStep,
-                )
-              : PrimaryButton(
-                  label: 'ابدأ التدريب',
-                  icon: Icons.rocket_launch_rounded,
-                  expanded: true,
-                  loading: state.isLoading,
-                  onPressed: cubit.createPlan,
-                ),
-        ),
       ],
     );
-  }
-}
-
-// عنوان فرعي يستخدمه محتوى الخطوات الثلاث.
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({
-    required this.eyebrow,
-    required this.title,
-    required this.subtitle,
-  });
-
-  final String eyebrow;
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          eyebrow,
-          style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                color: context.subText,
-                fontWeight: FontWeight.w700,
-              ),
+    final button = FilledButton(
+      // أثناء إنشاء الخطة يُعطَّل الزر حتى لا يُرسَل الطلب مرتين.
+      onPressed: isLoading ? null : cubit.createPlan,
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.lime,
+        foregroundColor: AppColors.onLime,
+        padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 18),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(999),
         ),
-        const SizedBox(height: 5),
-        Text(
-          title,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w900,
-              ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          subtitle,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: context.subText,
-              ),
-        ),
-      ],
-    );
-  }
-}
-
-// سطر تفاصيل واحد في ملخص المراجعة.
-class _ReviewLine extends StatelessWidget {
-  const _ReviewLine({
-    required this.label,
-    required this.value,
-    this.ltr = false,
-  });
-
-  final String label;
-  final String value;
-  final bool ltr;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: context.subText,
-                  ),
-            ),
-          ),
-          if (ltr)
-            Directionality(
-              textDirection: TextDirection.ltr,
-              child: Text(
-                value,
-                style: const TextStyle(fontWeight: FontWeight.w800),
-              ),
-            )
-          else
-            Text(value, style: const TextStyle(fontWeight: FontWeight.w800)),
-        ],
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
       ),
+      child: Text(isLoading ? 'جارٍ إنشاء الخطة...' : 'ابدأ الخطة'),
     );
-  }
-}
-
-// رسالة تحقق أو خطأ من المستودع بلون متوافق مع الوضعين.
-class _InlineMessage extends StatelessWidget {
-  const _InlineMessage({required this.message});
-
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.error;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.info_outline_rounded, color: color),
-          const SizedBox(width: 10),
-          Expanded(child: Text(message, style: TextStyle(color: color))),
-        ],
+    return BentoCard(
+      color: AppColors.ink,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth <= 640) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [text, const SizedBox(height: 18), button],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Expanded(child: text),
+              const SizedBox(width: 24),
+              button,
+            ],
+          );
+        },
       ),
     );
   }

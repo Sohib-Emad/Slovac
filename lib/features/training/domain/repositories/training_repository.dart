@@ -1,6 +1,10 @@
+// عقد بيانات خطة التدريب؛ تعتمد عليه طبقة العرض بدل ربطها بالتخزين
+// أو بالخادم، فيمكن استبدال التنفيذ التجريبي بخدمة حقيقية لاحقًا.
+
 import '../entities/training_data.dart';
 
+/// مصدر بيانات خطة التدريب: يجلب خطة الأسبوع وإحصاءاتها دفعة واحدة.
 abstract interface class TrainingRepository {
-  Future<List<TrainingSession>> loadSessions();
-  Future<List<TrainingProblem>> loadProblems();
+  /// يجلب بيانات خطة التدريب الحالية للمتدرب.
+  Future<TrainingPlanData> loadPlan();
 }

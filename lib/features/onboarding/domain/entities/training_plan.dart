@@ -1,29 +1,43 @@
-// كيان الخطة الناتجة عن إعداد المتدرّب، مستقل عن شكل عرضها في الواجهة.
+// كيان الخطة الأولى الناتجة عن إعداد المتدرب، مستقل عن شكل عرضها.
+// الخطة ثلاثة أسابيع كما في الكارت الأسود بفريم Figma «07 Onboarding».
 
-/// جلسة واحدة في خطة التدريب الأسبوعية.
-class TrainingSession {
-  const TrainingSession({
-    required this.day,
-    required this.topic,
-    required this.durationHours,
-  });
+import 'package:equatable/equatable.dart';
 
-  final String day;
-  final String topic;
-  final int durationHours;
+/// أسبوع واحد في الخطة الأولى: عنوانه ووصف مهامه.
+class PlanWeek extends Equatable {
+  const PlanWeek({required this.title, required this.detail});
+
+  /// عنوان الأسبوع، مثل «أسبوع 1».
+  final String title;
+
+  /// وصف مهام الأسبوع، مثل «أساسيات DP بالشرح البصري — 6 مسائل».
+  final String detail;
+
+  @override
+  List<Object?> get props => [title, detail];
 }
 
-/// ملخص قابل للعرض للخطة الأولى التي أنشأها المستودع.
-class TrainingPlan {
+/// ملخص الخطة الأولى التي أنشأها المستودع من اختيارات المتدرب.
+class TrainingPlan extends Equatable {
   const TrainingPlan({
+    required this.handle,
     required this.level,
     required this.weeklyHours,
-    required this.topics,
-    required this.sessions,
+    required this.weeks,
   });
 
+  /// اسم مستخدم المتدرب على Codeforces بعد تنظيفه من علامة @.
+  final String handle;
+
+  /// المستوى المختار: مبتدئ أو متوسط أو متقدم.
   final String level;
+
+  /// ساعات التدريب الأسبوعية المختارة.
   final int weeklyHours;
-  final List<String> topics;
-  final List<TrainingSession> sessions;
+
+  /// أسابيع الخطة الأولى مرتبة من الأول للثالث.
+  final List<PlanWeek> weeks;
+
+  @override
+  List<Object?> get props => [handle, level, weeklyHours, weeks];
 }

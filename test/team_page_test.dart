@@ -1,18 +1,29 @@
+// اختبار واجهة شاشة الفريق: الجدول وكارت الدعوة وتنبيه الكوتش كما في Figma.
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:slovac/core/theme/slovac_theme.dart';
 import 'package:slovac/features/team/presentation/pages/team_page.dart';
 
 void main() {
-  testWidgets('shows team roster, privacy note, and team actions', (tester) async {
-    await tester.pumpWidget(MaterialApp(theme: SlovacTheme.light, home: const TeamPage()));
+  testWidgets('shows roster, invite card and coach alert from the Figma frame',
+      (tester) async {
+    tester.view.physicalSize = const Size(1440, 1024);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(theme: SlovacTheme.light, home: const TeamPage()),
+    );
     await tester.pumpAndSettle();
-    expect(find.text('الفريق'), findsOneWidget);
-    expect(find.text('الطلاب'), findsOneWidget);
-    expect(find.text('أحمد سامي'), findsOneWidget);
-    expect(find.text('يوسف علي'), findsOneWidget);
-    expect(find.text('قاعدة الخصوصية: يرى المدرب التقدم والموضوعات المتأخرة فقط. يبقى الكود مقفولًا حتى يسلّم الطالب، وبعد التسليم يصبح متاحًا للمراجعة.'), findsOneWidget);
-    expect(find.text('فريق جديد'), findsOneWidget);
-    expect(find.text('دعوة طالب'), findsOneWidget);
+    expect(find.text('الفريق والكوتش'), findsOneWidget);
+    expect(find.text('ادعُ طلابك'), findsOneWidget);
+    expect(find.text('slovac.app/t/icpc-26'), findsOneWidget);
+    expect(find.text('انسخ الرابط'), findsOneWidget);
+    expect(find.text('عبد الباقي'), findsOneWidget);
+    expect(find.text('حنين'), findsOneWidget);
+    expect(find.text('سارة'), findsOneWidget);
+    expect(find.text('92%'), findsOneWidget);
+    expect(find.text('تنبيه للكوتش'), findsOneWidget);
+    expect(find.text('جدول الجلسة'), findsOneWidget);
   });
 }
