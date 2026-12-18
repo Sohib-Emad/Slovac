@@ -7,6 +7,7 @@ import '../../features/auth/presentation/pages/create_account_page.dart';
 import '../../features/auth/presentation/pages/forgot_password_page.dart';
 import '../../features/auth/presentation/pages/reset_password_page.dart';
 import '../../features/auth/presentation/pages/sign_in_page.dart';
+import '../../features/analysis/presentation/pages/analysis_page.dart';
 import '../../features/design_rules/presentation/pages/design_rules_page.dart';
 import '../../features/team/presentation/pages/team_page.dart';
 import '../../features/landing/presentation/pages/landing_page.dart';
@@ -15,6 +16,7 @@ import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/placeholders/presentation/pages/placeholder_page.dart';
 import '../../features/problem_statement/presentation/pages/problem_statement_page.dart';
 import '../../features/problems/presentation/pages/problems_page.dart';
+import '../../features/race/presentation/pages/race_page.dart';
 import '../../features/splash/presentation/pages/splash_page.dart';
 import '../../features/training/presentation/pages/training_page.dart';
 import '../../features/workspace/presentation/pages/workspace_page.dart';
@@ -74,13 +76,11 @@ abstract final class AppRouter {
       ),
       GoRoute(
         path: AppRoutes.analysis,
-        builder: (context, state) =>
-            const PlaceholderPage(title: 'Analysis', owner: 'ميرون'),
+        builder: (context, state) => const AnalysisPage(),
       ),
       GoRoute(
         path: AppRoutes.race,
-        builder: (context, state) =>
-            const PlaceholderPage(title: 'Race', owner: 'ميرون'),
+        builder: (context, state) => const RacePage(),
       ),
       GoRoute(
         path: AppRoutes.problems,
