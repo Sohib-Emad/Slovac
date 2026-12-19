@@ -1,62 +1,90 @@
+// مستودع بيانات تجريبي لسباق الشبح: محاكاة محلية كاملة للسباق.
+//
+// المسائل الخمس بأكواد فريم Figma «06 Race — Miron Amgad» وموضوعاتها
+// نفسها، وسرعة الشبح تختلف بحسب مستوى الصعوبة، وتقرير النهاية يُبنى
+// من عدد المسائل المحلولة فعليًّا عند لحظة انتهاء السباق.
+
 import '../../domain/entities/race.dart';
 import '../../domain/repositories/race_repository.dart';
 
-/// بيانات تجريبية للسباق مع إيقاع شبح مختلف لكل مستوى.
+/// تنفيذ تجريبي لعقد [RaceRepository] بمحاكاة محلية للشبح.
 class MockRaceRepository implements RaceRepository {
   const MockRaceRepository();
+
+  /// مسائل السباق الخمس بأكواد الفريم وموضوعاتها، وبنقاط متدرجة
+  /// مع صعوبة كل مسألة.
   @override
   List<RaceProblem> get problems => const [
         RaceProblem(
-          code: 'A',
-          title: 'مجموع بسيط',
-          topic: 'Implementation',
+          code: '1730C',
+          title: 'ترتيب المصفوفة',
+          topic: 'DP',
           points: 500,
         ),
         RaceProblem(
-          code: 'B',
-          title: 'أقل وقت للوصول',
-          topic: 'Dijkstra',
+          code: '1846E',
+          title: 'أقل عدد خطوات',
+          topic: 'Greedy',
           points: 1000,
         ),
         RaceProblem(
-          code: 'C',
-          title: 'تقسيم المصفوفة',
-          topic: 'Prefix Sum',
+          code: '1791F',
+          title: 'مسارات الشبكة',
+          topic: 'Graphs',
           points: 1000,
         ),
         RaceProblem(
-          code: 'D',
+          code: '1705E',
+          title: 'أقصر طريقين',
+          topic: 'Graphs',
+          points: 1500,
+        ),
+        RaceProblem(
+          code: '1741B',
           title: 'لعبة الأرقام',
-          topic: 'DP',
+          topic: 'Math',
           points: 1500,
         ),
       ];
+
+  /// سرعة تقدّم الشبح في الثانية كنسبة من طول المسار: الأسرع مستوى
+  /// ينهي المسار في نحو 37 ثانية محاكاة، والأبطأ في نحو 63 ثانية.
   @override
   double ghostSpeed(RaceDifficulty difficulty) => switch (difficulty) {
-        RaceDifficulty.easy => .018,
-        RaceDifficulty.medium => .025,
-        RaceDifficulty.fast => .034,
+        RaceDifficulty.easy => .016,
+        RaceDifficulty.medium => .021,
+        RaceDifficulty.fast => .027,
       };
+
   @override
   RaceReport buildReport({
     required int playerSeconds,
     required int ghostSeconds,
     required RaceDifficulty difficulty,
+    required int playerSolved,
+    required int ghostSolved,
   }) {
-    final solved = (playerSeconds / 13).floor().clamp(0, problems.length);
-    final ghostSolved = (ghostSeconds / 12).floor().clamp(0, problems.length);
+    // تقييد العددين بحدود قائمة المسائل احتياطًا لأي قيم شاذة.
+    final solved = playerSolved.clamp(0, problems.length);
+    final ghost = ghostSolved.clamp(0, problems.length);
+
+    // أزمنة حل واقعية بالدقائق لكل مسألة، تزيد مع الصعوبة المختارة،
+    // ومتوسط أول حل منها يقارب 18 دقيقة كما في تقرير الفريم.
+    const solveMinutes = [14, 18, 22, 26, 30];
+
     return RaceReport(
       playerSeconds: playerSeconds,
       ghostSeconds: ghostSeconds,
+      // النقاط مجموع نقاط المسائل المحلولة لكل طرف.
       playerPoints:
           problems.take(solved).fold(0, (sum, item) => sum + item.points),
       ghostPoints:
-          problems.take(ghostSolved).fold(0, (sum, item) => sum + item.points),
+          problems.take(ghost).fold(0, (sum, item) => sum + item.points),
       results: [
         for (var i = 0; i < problems.length; i++)
           RaceProblemResult(
             problem: problems[i],
-            seconds: 8 + i * 5 + (difficulty.index * 2),
+            seconds: (solveMinutes[i] + difficulty.index * 2) * 60,
             solved: i < solved,
           ),
       ],
