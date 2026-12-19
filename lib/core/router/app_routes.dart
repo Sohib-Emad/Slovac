@@ -15,9 +15,8 @@ abstract final class AppRoutes {
   static const resetPassword = '/reset-password';
   static const designRules = '/design-rules';
 
-  // شاشات باقي الفريق: المسارات معرّفة من الآن حتى لو الشاشات نفسها لم تجهز
-  // بعد، فيستطيع الجميع التنقّل إليها أثناء التطوير دون تغيير أي مسار لاحقًا.
-  // Teammates' screens (placeholders until their branches land).
+  // شاشات باقي الفريق: كلها مبنية ومساراتها تفتح صفحاتها الحقيقية،
+  // وأي مسار غير معروف يعرض صفحة «غير موجود» (404) في الراوتر.
   static const dashboard = '/dashboard';
   static const problems = '/problems';
   static const problemStatement = '/problem-statement';
