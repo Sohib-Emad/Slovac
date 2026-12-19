@@ -323,10 +323,10 @@ class _PromoCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(tiny ? 14 : (compact ? 16 : 22)),
+      padding: EdgeInsets.all(tiny ? 12 : (compact ? 14 : 18)),
       decoration: BoxDecoration(
         color: AppColors.lime,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -335,7 +335,7 @@ class _PromoCard extends StatelessWidget {
             context.t('سباق شبح جديد', 'New Ghost Race'),
             style: GoogleFonts.cairo(
               color: AppColors.onLime,
-              fontSize: tiny ? 18 : (compact ? 19 : 21),
+              fontSize: tiny ? 16 : (compact ? 17 : 19),
               fontWeight: FontWeight.w800,
             ),
           ),
