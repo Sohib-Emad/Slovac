@@ -1,0 +1,35 @@
+{
+    "name": "Slovac — منصة تدريب ICPC",
+    "short_name": "Slovac",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#151515",
+    "theme_color": "#151515",
+    "description": "منصة تدريب ICPC بالشرح البصري المتحرك، تحليل الأداء، سباقات الشبح، وخطة تدريب على مقاسك.",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}

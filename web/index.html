@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <!--
+    المسار الأساسي اللي بيتبدل بقيمة --base-href وقت بناء Flutter.
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <!-- وصف الموقع لمحركات البحث ومعاينة مشاركة الرابط -->
+  <meta name="description" content="Slovac — منصة تدريب ICPC: شرح بصري للمسائل، تحليل أداء، وسباقات شبح.">
+  <meta name="theme-color" content="#151515">
+  <meta property="og:title" content="Slovac — منصة تدريب ICPC">
+  <meta property="og:description" content="منصة تدريب ICPC بالشرح البصري المتحرك، تحليل الأداء، سباقات الشبح، وخطة تدريب على مقاسك.">
+  <meta property="og:type" content="website">
+  <!-- صورة معاينة المشاركة بهوية Slovac بدل شعار Flutter الافتراضي -->
+  <meta property="og:image" content="og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Slovac — منصة تدريب ICPC">
+  <meta name="twitter:description" content="منصة تدريب ICPC بالشرح البصري المتحرك، تحليل الأداء، سباقات الشبح، وخطة تدريب على مقاسك.">
+  <meta name="twitter:image" content="og-image.png">
+
+  <!-- وسوم iOS وأيقونة Slovac -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Slovac">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- أيقونة المتصفح: حرف S اللايم على أسود -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Slovac — منصة تدريب ICPC</title>
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+  <!-- شاشة تحميل بهوية Slovac لحد ما أول إطار من Flutter يظهر -->
+  <div id="slovac-loading" style="position:fixed;inset:0;background:#f4f4f5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-family:sans-serif;z-index:9999">
+    <div style="width:64px;height:64px;background:#d9f24f;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:800;color:#151515">S</div>
+    <div style="font-size:20px;font-weight:700;color:#151515">Slovac</div>
+    <div style="width:180px;height:6px;background:#e2e2e6;border-radius:99px;overflow:hidden"><div id="slovac-bar" style="height:100%;width:40%;background:#151515;border-radius:99px;transition:width .6s"></div></div>
+    <div dir="rtl" style="font-size:14px;color:#666">جاري التحميل…</div>
+  </div>
+  <script>
+    // تحريك شريط التقدم وإخفاء شاشة التحميل عند جاهزية التطبيق
+    var w = 40;
+    var t = setInterval(function(){ w = Math.min(w + 8, 92); document.getElementById('slovac-bar').style.width = w + '%'; }, 700);
+    function hideLoading(){
+      clearInterval(t); clearInterval(check);
+      var el = document.getElementById('slovac-loading');
+      if (el) el.remove();
+    }
+    window.addEventListener('flutter-first-frame', hideLoading);
+    var check = setInterval(function(){
+      if (document.querySelector('flutter-view, flt-glass-pane')) hideLoading();
+    }, 500);
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
