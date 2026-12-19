@@ -7,4 +7,10 @@ import '../entities/training_data.dart';
 abstract interface class TrainingRepository {
   /// يجلب بيانات خطة التدريب الحالية للمتدرب.
   Future<TrainingPlanData> loadPlan();
+
+  /// يعلّم جلسة [day] ذات المهمة [task] كمُنجزة ويحفظ ذلك.
+  Future<void> completeSession({
+    required String day,
+    required String task,
+  });
 }

@@ -14,7 +14,7 @@ import 'dart:math' as math;
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../data/repositories/mock_race_repository.dart';
+import '../../data/repositories/supabase_race_repository.dart';
 import '../../domain/entities/race.dart';
 import '../../domain/repositories/race_repository.dart';
 
@@ -145,7 +145,7 @@ class RaceState extends Equatable {
 
 /// يدير مراحل السباق ومؤقّته وتقدّم اللاعب والشبح وتقرير النهاية.
 class RaceCubit extends Cubit<RaceState> {
-  RaceCubit({RaceRepository repository = const MockRaceRepository()})
+  RaceCubit({RaceRepository repository = const SupabaseRaceRepository()})
       : _repository = repository,
         super(const RaceState());
 
@@ -170,6 +170,8 @@ class RaceCubit extends Cubit<RaceState> {
   /// التقدّم والنقاط، ويبدأ العد التنازلي قبل الانطلاق.
   void start() {
     _timer?.cancel();
+    // تسجيل بدء السباق في قاعدة البيانات بالتوازي مع العد التنازلي.
+    _repository.recordStart(state.difficulty);
     emit(
       state.copyWith(
         phase: RacePhase.countdown,
@@ -284,6 +286,8 @@ class RaceCubit extends Cubit<RaceState> {
       ghostSolved: state.ghostSolved,
     );
     emit(state.copyWith(phase: RacePhase.finished, report: report));
+    // حفظ نتيجة السباق وتقريره في قاعدة البيانات.
+    _repository.recordFinish(report, state.difficulty);
   }
 
   @override

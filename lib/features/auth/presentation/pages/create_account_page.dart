@@ -15,21 +15,21 @@ import 'package:go_router/go_router.dart';
 
 import 'package:slovac/core/router/app_routes.dart';
 
-import '../../data/repositories/mock_auth_repository.dart';
+import '../../data/repositories/supabase_auth_repository.dart';
 import '../cubit/auth_cubit.dart';
 import '../widgets/auth_scaffold.dart';
 
 /// شاشة إنشاء حساب جديد.
 ///
 /// تنشئ [AuthCubit] خاصًا بها مع المستودع التجريبي؛ ولربط الخادم
-/// الحقيقي لاحقًا استبدل MockAuthRepository هنا بالتنفيذ الحقيقي فقط.
+/// المصادقة حقيقية عبر SupabaseAuthRepository.
 class CreateAccountPage extends StatelessWidget {
   const CreateAccountPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => AuthCubit(const MockAuthRepository()),
+      create: (_) => AuthCubit(const SupabaseAuthRepository()),
       child: const _CreateAccountView(),
     );
   }
@@ -64,7 +64,7 @@ class _CreateAccountViewState extends State<_CreateAccountView> {
   // البريد صحيحة، والهاندل بصيغة Codeforces، وكلمة المرور 8 أحرف
   // فأكثر وفيها رقم وحرف كبير)؛ فإن فشل أي تحقق ظهرت الرسالة تحت
   // الحقل ولم يُرسل شيء. عندها نمسح الخطأ السابق ونطلب إنشاء
-  // الحساب من الـ Cubit (الهاندل لا يُمرَّر بعد كما في رأس الملف).
+  // الحساب من الـ Cubit (الهاندل يُمرَّر ليُحفظ في البروفايل).
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _errorMessage = null);
@@ -72,6 +72,7 @@ class _CreateAccountViewState extends State<_CreateAccountView> {
       name: _nameController.text.trim(),
       email: _emailController.text.trim(),
       password: _passwordController.text,
+      codeforcesHandle: _handleController.text.trim(),
     );
   }
 

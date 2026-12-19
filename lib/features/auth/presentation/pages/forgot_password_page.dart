@@ -16,21 +16,21 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:slovac/core/router/app_routes.dart';
 import 'package:slovac/core/theme/app_colors.dart';
 
-import '../../data/repositories/mock_auth_repository.dart';
+import '../../data/repositories/supabase_auth_repository.dart';
 import '../cubit/auth_cubit.dart';
 import '../widgets/auth_scaffold.dart';
 
 /// شاشة نسيت كلمة المرور (طلب رمز إعادة التعيين).
 ///
 /// تنشئ [AuthCubit] خاصًا بها مع المستودع التجريبي؛ ولربط الخادم
-/// الحقيقي لاحقًا استبدل MockAuthRepository هنا بالتنفيذ الحقيقي فقط.
+/// المصادقة حقيقية عبر SupabaseAuthRepository.
 class ForgotPasswordPage extends StatelessWidget {
   const ForgotPasswordPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => AuthCubit(const MockAuthRepository()),
+      create: (_) => AuthCubit(const SupabaseAuthRepository()),
       child: const _ForgotPasswordView(),
     );
   }

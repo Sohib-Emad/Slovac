@@ -14,7 +14,7 @@ import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_shell.dart';
 import '../../../../core/widgets/bento_card.dart';
-import '../../data/repositories/mock_training_repository.dart';
+import '../../data/repositories/supabase_training_repository.dart';
 import '../../domain/entities/training_data.dart';
 import '../cubit/training_cubit.dart';
 
@@ -26,7 +26,7 @@ class TrainingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BlocProvider(
         create: (_) =>
-            TrainingCubit(repository: const MockTrainingRepository())..load(),
+            TrainingCubit(repository: const SupabaseTrainingRepository())..load(),
         child: const _TrainingView(),
       );
 }
@@ -275,7 +275,11 @@ class _SessionRow extends StatelessWidget {
         ),
       TrainingSessionStatus.upcoming => ('التالي', context.bg, context.subText),
     };
-    return Container(
+    return InkWell(
+      // الضغط على الجلسة يعلّمها كمُنجزة ويحفظها في قاعدة البيانات.
+      onTap: () => context.read<TrainingCubit>().completeSession(session),
+      borderRadius: BorderRadius.circular(18),
+      child: Container(
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
@@ -309,6 +313,7 @@ class _SessionRow extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

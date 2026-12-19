@@ -14,21 +14,21 @@ import 'package:go_router/go_router.dart';
 
 import 'package:slovac/core/router/app_routes.dart';
 
-import '../../data/repositories/mock_auth_repository.dart';
+import '../../data/repositories/supabase_auth_repository.dart';
 import '../cubit/auth_cubit.dart';
 import '../widgets/auth_scaffold.dart';
 
 /// شاشة تعيين كلمة مرور جديدة بالرمز المرسل إلى البريد.
 ///
 /// تنشئ [AuthCubit] خاصًا بها مع المستودع التجريبي؛ ولربط الخادم
-/// الحقيقي لاحقًا استبدل MockAuthRepository هنا بالتنفيذ الحقيقي فقط.
+/// المصادقة حقيقية عبر SupabaseAuthRepository.
 class ResetPasswordPage extends StatelessWidget {
   const ResetPasswordPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => AuthCubit(const MockAuthRepository()),
+      create: (_) => AuthCubit(const SupabaseAuthRepository()),
       child: const _ResetPasswordView(),
     );
   }

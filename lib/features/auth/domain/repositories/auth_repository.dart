@@ -29,6 +29,7 @@ abstract class AuthRepository {
     required String name,
     required String email,
     required String password,
+    String? codeforcesHandle,
   });
 
   /// Sends a password-reset code/link to [email].
@@ -41,6 +42,12 @@ abstract class AuthRepository {
     required String code,
     required String newPassword,
   });
+
+  /// بالعربية: تسجيل الخروج وإنهاء الجلسة الحالية.
+  Future<void> signOut();
+
+  /// بالعربية: هل توجد جلسة دخول فعّالة الآن؟ يستخدمها حارس الراوتر.
+  bool get isSignedIn;
 }
 
 /// User-facing authentication failure.

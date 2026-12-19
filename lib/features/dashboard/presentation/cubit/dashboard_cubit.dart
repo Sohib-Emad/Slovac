@@ -7,7 +7,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../data/repositories/mock_dashboard_repository.dart';
+import '../../data/repositories/supabase_dashboard_repository.dart';
 import '../../domain/entities/dashboard_snapshot.dart';
 import '../../domain/repositories/dashboard_repository.dart';
 
@@ -37,7 +37,7 @@ class DashboardState extends Equatable {
 /// وزر «إعادة المحاولة» عند الخطأ يستدعي [load] من جديد.
 class DashboardCubit extends Cubit<DashboardState> {
   DashboardCubit({
-    DashboardRepository repository = const MockDashboardRepository(),
+    DashboardRepository repository = const SupabaseDashboardRepository(),
   })  : _repository = repository,
         super(const DashboardState(loading: true)) {
     // بدء الجلب مباشرة حتى لا تنتظر الشاشة أي إجراء من المستخدم.

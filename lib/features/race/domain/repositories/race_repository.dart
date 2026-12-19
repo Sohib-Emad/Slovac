@@ -23,4 +23,10 @@ abstract class RaceRepository {
     required int playerSolved,
     required int ghostSolved,
   });
+
+  /// يسجّل بدء سباق جديد في قاعدة البيانات عند توفر جلسة.
+  Future<void> recordStart(RaceDifficulty difficulty);
+
+  /// يسجّل إنهاء السباق ونتيجته وتقريره في قاعدة البيانات.
+  Future<void> recordFinish(RaceReport report, RaceDifficulty difficulty);
 }

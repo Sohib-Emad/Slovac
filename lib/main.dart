@@ -5,12 +5,15 @@
 import 'package:flutter/material.dart';
 
 import 'app.dart';
+import 'core/supabase/supabase_config.dart';
 
 /// الدالة التي يبدأ منها تنفيذ التطبيق.
-void main() {
-  // التأكد من تهيئة محرّك فلاتر قبل تشغيل التطبيق، تحسّبًا لأي تهيئة مبكّرة
-  // قد نحتاجها لاحقًا (مثل قراءة إعدادات محفوظة قبل أول شاشة).
+Future<void> main() async {
+  // التأكد من تهيئة محرّك فلاتر قبل أي تهيئة مبكّرة.
   WidgetsFlutterBinding.ensureInitialized();
+  // تهيئة باكاند Supabase (مصادقة وبيانات) قبل أول شاشة؛
+  // فشلها لا يوقف التطبيق، إذ تقع الشاشات على البيانات التجريبية.
+  await SupabaseConfig.init();
   // تشغيل الودجت الجذر الذي يحتوي التطبيق كله.
   runApp(const SlovacApp());
 }

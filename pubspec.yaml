@@ -18,6 +18,7 @@ dependencies:
   go_router: ^14.6.2
   google_fonts: ^6.2.1
   flutter_svg: ^2.0.16
+  supabase_flutter: ^2.18.5
 
 dev_dependencies:
   flutter_test:

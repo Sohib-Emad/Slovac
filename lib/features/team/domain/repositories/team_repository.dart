@@ -10,4 +10,13 @@ abstract interface class TeamRepository {
 
   /// رابط دعوة الفريق الذي ينسخه الكوتش ويشاركه مع الطلاب.
   String get inviteLink;
+
+  /// ينشئ فريقًا جديدًا والمستخدم الحالي كوتشه، ويرجع كود الدعوة.
+  Future<String> createTeam(String name);
+
+  /// ينضم المستخدم الحالي لفريق بكود دعوته.
+  Future<void> joinTeamByCode(String code);
+
+  /// الكوتش يضيف عضوًا بهاندل Codeforces الخاص به.
+  Future<void> addMemberByHandle(String handle);
 }

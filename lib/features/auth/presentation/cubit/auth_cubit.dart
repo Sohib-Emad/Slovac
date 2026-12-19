@@ -45,6 +45,7 @@ class AuthCubit extends Cubit<AuthState> {
     required String name,
     required String email,
     required String password,
+    String? codeforcesHandle,
   }) {
     return _run(
       AuthAction.createAccount,
@@ -52,6 +53,7 @@ class AuthCubit extends Cubit<AuthState> {
         name: name,
         email: email,
         password: password,
+        codeforcesHandle: codeforcesHandle,
       ),
     );
   }

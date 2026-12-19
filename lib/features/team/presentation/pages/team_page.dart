@@ -14,7 +14,7 @@ import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_shell.dart';
 import '../../../../core/widgets/bento_card.dart';
-import '../../data/repositories/mock_team_repository.dart';
+import '../../data/repositories/supabase_team_repository.dart';
 import '../../domain/entities/team_student.dart';
 import '../cubit/team_cubit.dart';
 
@@ -26,7 +26,7 @@ class TeamPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => BlocProvider(
         create: (_) =>
-            TeamCubit(repository: const MockTeamRepository())..load(),
+            TeamCubit(repository: const SupabaseTeamRepository())..load(),
         child: const _TeamView(),
       );
 }

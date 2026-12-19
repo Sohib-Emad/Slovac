@@ -9,7 +9,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../data/repositories/mock_workspace_repository.dart';
+import '../../data/repositories/supabase_workspace_repository.dart';
 import '../../domain/entities/workspace_result.dart';
 import '../../domain/repositories/workspace_repository.dart';
 
@@ -143,7 +143,7 @@ class WorkspaceCubit extends Cubit<WorkspaceState> {
   /// المستودع قابل للحقن للاختبارات أو ربط محكّم حقيقي،
   /// وافتراضيًّا هو المحاكاة المحلية.
   WorkspaceCubit([
-    WorkspaceRepository repository = const MockWorkspaceRepository(),
+    WorkspaceRepository repository = const SupabaseWorkspaceRepository(),
   ])  : _repository = repository,
         super(const WorkspaceState());
 

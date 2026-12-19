@@ -4,7 +4,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../data/repositories/mock_team_repository.dart';
+import '../../data/repositories/supabase_team_repository.dart';
 import '../../domain/entities/team_student.dart';
 import '../../domain/repositories/team_repository.dart';
 
@@ -54,7 +54,7 @@ class TeamState extends Equatable {
 
 /// يدير تحميل أعضاء الفريق وإجراءات الدعوة وجدولة جلسة المراجعة.
 class TeamCubit extends Cubit<TeamState> {
-  TeamCubit({TeamRepository repository = const MockTeamRepository()})
+  TeamCubit({TeamRepository repository = const SupabaseTeamRepository()})
       : _repository = repository,
         super(const TeamState());
 

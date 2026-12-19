@@ -14,7 +14,7 @@ import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_shell.dart';
 import '../../../../core/widgets/bento_card.dart';
-import '../../data/repositories/mock_onboarding_repository.dart';
+import '../../data/repositories/supabase_onboarding_repository.dart';
 import '../cubit/onboarding_cubit.dart';
 
 /// نقطة دخول شاشة الإعداد: تنشئ الـ Cubit مع المستودع التجريبي.
@@ -23,7 +23,7 @@ class OnboardingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-        create: (_) => OnboardingCubit(const MockOnboardingRepository()),
+        create: (_) => OnboardingCubit(const SupabaseOnboardingRepository()),
         child: const _OnboardingView(),
       );
 }

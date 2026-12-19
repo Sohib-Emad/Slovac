@@ -8,7 +8,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../data/repositories/mock_training_repository.dart';
+import '../../data/repositories/supabase_training_repository.dart';
 import '../../domain/entities/training_data.dart';
 import '../../domain/repositories/training_repository.dart';
 
@@ -78,7 +78,7 @@ class TrainingState extends Equatable {
 /// يدير تحميل خطة التدريب وتشغيل عدّاد محاكاة المسابقة وإيقافه.
 class TrainingCubit extends Cubit<TrainingState> {
   TrainingCubit({
-    TrainingRepository repository = const MockTrainingRepository(),
+    TrainingRepository repository = const SupabaseTrainingRepository(),
   })  : _repository = repository,
         super(const TrainingState());
 
@@ -101,6 +101,41 @@ class TrainingCubit extends Cubit<TrainingState> {
         ),
       );
     }
+  }
+
+  /// يعلّم جلسة كمُنجزة في الواجهة ويحفظها في قاعدة البيانات.
+  Future<void> completeSession(TrainingSession session) async {
+    final plan = state.plan;
+    if (plan == null || session.status == TrainingSessionStatus.done) return;
+    final sessions = [
+      for (final item in plan.sessions)
+        if (item.day == session.day && item.task == session.task)
+          TrainingSession(
+            day: item.day,
+            task: item.task,
+            status: TrainingSessionStatus.done,
+          )
+        else
+          item,
+    ];
+    final doneCount =
+        sessions.where((s) => s.status == TrainingSessionStatus.done).length;
+    emit(
+      state.copyWith(
+        plan: TrainingPlanData(
+          weekLabel: plan.weekLabel,
+          sessions: sessions,
+          commitmentPercent:
+              sessions.isEmpty ? 0 : (doneCount * 100 / sessions.length).round(),
+          commitmentDeltaPercent: plan.commitmentDeltaPercent,
+          hoursDone: doneCount * 1.5,
+          hoursGoal: plan.hoursGoal,
+          focusTopic: plan.focusTopic,
+          focusProgress: sessions.isEmpty ? 0 : doneCount / sessions.length,
+        ),
+      ),
+    );
+    await _repository.completeSession(day: session.day, task: session.task);
   }
 
   /// يبدّل حالة عدّاد المحاكاة: تشغيل، أو إيقاف مؤقت، أو استكمال.

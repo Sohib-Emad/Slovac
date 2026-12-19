@@ -59,4 +59,14 @@ class MockTeamRepository implements TeamRepository {
 
   @override
   Future<List<TeamStudent>> loadStudents() async => students;
+
+  /// التنفيذ التجريبي لا ينشئ فرقًا حقيقية.
+  @override
+  Future<String> createTeam(String name) async => 'icpc-26';
+
+  @override
+  Future<void> joinTeamByCode(String code) async {}
+
+  @override
+  Future<void> addMemberByHandle(String handle) async {}
 }

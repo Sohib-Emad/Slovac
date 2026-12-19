@@ -59,6 +59,7 @@ class MockAuthRepository implements AuthRepository {
     required String name,
     required String email,
     required String password,
+    String? codeforcesHandle,
   }) async {
     await Future<void>.delayed(_latency);
     // قاعدة تجريبية: أي بريد يحتوي كلمة «taken» يفشل وكأنه مسجّل من قبل،
@@ -90,4 +91,13 @@ class MockAuthRepository implements AuthRepository {
       );
     }
   }
+
+  // التنفيذ التجريبي لا يحتفظ بجلسة حقيقية؛ الخروج نجاح فوري،
+  // وحالة الدخول دائمًا «غير مسجّل» حتى لا يحجب حارس الراوتر
+  // الشاشات في التيستات والعروض التجريبية.
+  @override
+  Future<void> signOut() async {}
+
+  @override
+  bool get isSignedIn => false;
 }

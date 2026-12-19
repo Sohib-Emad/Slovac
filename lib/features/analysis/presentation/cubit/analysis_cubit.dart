@@ -8,7 +8,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../data/repositories/mock_analysis_repository.dart';
+import '../../data/repositories/supabase_analysis_repository.dart';
 import '../../domain/entities/analysis_report.dart';
 import '../../domain/repositories/analysis_repository.dart';
 
@@ -42,7 +42,7 @@ class AnalysisState extends Equatable {
 /// ينسّق تحميل تقرير التحليل وتغيير الفترة من خلال عقد المستودع.
 class AnalysisCubit extends Cubit<AnalysisState> {
   AnalysisCubit({
-    AnalysisRepository repository = const MockAnalysisRepository(),
+    AnalysisRepository repository = const SupabaseAnalysisRepository(),
   })  : _repository = repository,
         super(const AnalysisState(loading: true)) {
     // بدء تحميل تقرير الفترة الافتراضية (شهر) فور فتح الشاشة.

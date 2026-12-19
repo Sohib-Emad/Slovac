@@ -90,4 +90,14 @@ class MockRaceRepository implements RaceRepository {
       ],
     );
   }
+
+  /// المحاكاة التجريبية لا تسجّل شيئًا في أي قاعدة بيانات.
+  @override
+  Future<void> recordStart(RaceDifficulty difficulty) async {}
+
+  @override
+  Future<void> recordFinish(
+    RaceReport report,
+    RaceDifficulty difficulty,
+  ) async {}
 }

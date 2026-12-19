@@ -45,4 +45,11 @@ class MockTrainingRepository implements TrainingRepository {
         focusTopic: 'Graphs',
         focusProgress: 0.5,
       );
+
+  /// التنفيذ التجريبي لا يحفظ شيئًا؛ الإكمال يظهر في الواجهة فقط.
+  @override
+  Future<void> completeSession({
+    required String day,
+    required String task,
+  }) async {}
 }

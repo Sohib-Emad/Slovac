@@ -10,7 +10,7 @@ import 'dart:async';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../data/repositories/mock_problem_statement_repository.dart';
+import '../../data/repositories/supabase_problem_statement_repository.dart';
 import '../../domain/entities/problem_statement.dart';
 import '../../domain/repositories/problem_statement_repository.dart';
 
@@ -91,7 +91,7 @@ class ProblemStatementCubit extends Cubit<ProblemStatementState> {
   /// المستودع قابل للحقن للاختبارات أو ربط API، وافتراضيًّا تجريبي.
   ProblemStatementCubit([
     ProblemStatementRepository repository =
-        const MockProblemStatementRepository(),
+        const SupabaseProblemStatementRepository(),
   ])  : _repository = repository,
         super(const ProblemStatementState()) {
     load();
