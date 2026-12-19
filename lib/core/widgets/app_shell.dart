@@ -15,6 +15,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../router/app_routes.dart';
 import '../theme/app_colors.dart';
+import 'slovac_logo.dart';
 
 /// هيكل صفحة لوحة تحكم: شريط جانبي وشريط علوي وعنوان، والمحتوى بالداخل.
 ///
@@ -149,9 +150,10 @@ const _navItems = <_NavItem>[
   _NavItem('الفريق', AppRoutes.team),
 ];
 
-/// الشريط الجانبي الأسود كما في فريم Figma الحقيقي: اسم Slovac وعلامة
-/// دائرية ليمونية في الأعلى، وثمانية عناصر تنقّل عربية بمساحات فاضية
-/// سخية بينها، وكارت «سباق شبح جديد» الليموني في الأسفل.
+/// الشريط الجانبي الأسود كما في فريم Figma الحقيقي: شعار Slovac
+/// (علامة S في مربع ليموني مدوّر الحواف وبجانبها الاسم) في الأعلى،
+/// وثمانية عناصر تنقّل عربية بمساحات فاضية سخية بينها، وكارت
+/// «سباق شبح جديد» الليموني في الأسفل.
 class _Sidebar extends StatelessWidget {
   const _Sidebar({required this.activeRoute});
 
@@ -172,39 +174,33 @@ class _Sidebar extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // الترويسة: علامة دائرية ليمونية فيها معيّن أسود على
-            // اليمين، واسم Slovac أبيض على الشمال كما في Figma.
-            // في RTL أول عنصر في الصف هو الأيمن.
+            // الترويسة: شعار Slovac بنفس أسلوب هيدر الـ Landing —
+            // علامة S السوداء داخل مربع ليموني مدوّر الحواف، وبجانبها
+            // مباشرة اسم Slovac الأبيض بمحاذاة وحجم متناسقين معها.
+            // في RTL أول عنصر في الصف هو الأيمن، فتتجمع العلامة
+            // والاسم في الطرف الأيمن محاذيين لعناصر التنقّل أسفلهما.
             Row(
               children: [
                 Container(
                   width: 40,
                   height: 40,
-                  decoration: const BoxDecoration(
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
                     color: AppColors.lime,
-                    shape: BoxShape.circle,
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Center(
-                    // معيّن أسود: مربع صغير مدوّر 45 درجة.
-                    child: Transform.rotate(
-                      angle: 0.7853981633974483,
-                      child: Container(
-                        width: 14,
-                        height: 14,
-                        color: AppColors.onLime,
-                      ),
-                    ),
-                  ),
+                  // علامة S نفسها المستخدمة في هيدر الـ Landing.
+                  child: const SlovacLogo(size: 25),
                 ),
-                const Spacer(),
+                const SizedBox(width: 10),
                 Directionality(
                   textDirection: TextDirection.ltr,
                   child: Text(
                     'Slovac',
                     style: GoogleFonts.cairo(
                       color: Colors.white,
-                      fontSize: 26,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w900,
                       height: 1,
                     ),
                   ),
