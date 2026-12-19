@@ -80,10 +80,10 @@ class _RaceView extends StatelessWidget {
 
         return AppShell(
           activeRoute: AppRoutes.race,
-          title: context.t('سباق الشبح', 'Ghost Race'),
+          title: context.t('أنت هنا: سباق الشبح', 'You are here: Ghost Race'),
           subtitle: context.t(
-            'الشبح بيكتب لايف على مسألة تانية بسرعة مستواك — اكتب وسلّم قبله',
-            'The ghost types live on another problem at your level speed — beat it',
+            'ليه السباق؟ ضغط وقت آمن ضد شبح بمستواك، من غير خصم حقيقي — اختر السرعة وابدأ',
+            'Why race? Safe time pressure against a ghost at your level',
           ),
           meta: wide ? controls : null,
           child: Column(
@@ -101,6 +101,30 @@ class _RaceView extends StatelessWidget {
                 ),
                 const SizedBox(height: 18),
               ],
+              // شرح بجملة قبل البدء: إيه اللي هيحصل وليه.
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                decoration: BoxDecoration(
+                  color: AppColors.lavender.withValues(alpha: 0.4),
+                  borderRadius: BorderRadius.circular(22),
+                ),
+                child: Text(
+                  context.t(
+                    'إزاي بيشتغل؟ أنت على مسألة والشبح على مسألة تانية '
+                        'بيكتب لايف قدامك بسرعة مستواك. اكتب وسلّم قبله، '
+                        'وفي الآخر تقرير يقولك وقعت فين بالظبط.',
+                    'You solve one problem while the ghost types live on '
+                        'another at your speed. Finish first; get a report.',
+                  ),
+                  style: GoogleFonts.ibmPlexSansArabic(
+                    color: context.text,
+                    fontSize: 14.5,
+                    height: 1.65,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
               // الكارت الأسود الضخم بالعداد وشريطي السباق.
               _RaceBoard(state: state),
               const SizedBox(height: 20),

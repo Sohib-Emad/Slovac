@@ -106,12 +106,18 @@ void main() {
   });
 
   testWidgets('مساحة الكود تعرض الأعمدة الثلاثة على الديسكتوب', (tester) async {
-    await _pumpAt(tester, const WorkspacePage(), desktop);
+    await _pumpAt(
+      tester,
+      const WorkspacePage(
+        statementRepository: MockProblemStatementRepository(),
+      ),
+      desktop,
+    );
     expect(find.text('التلميحات'), findsOneWidget);
     expect(find.text('حالة الحكم (محاكاة محلية)'), findsOneWidget);
     expect(find.text('Ready'), findsOneWidget);
     expect(find.text('0 من 4'), findsOneWidget);
-    expect(find.text('الأمثلة'), findsOneWidget);
+    expect(find.text('مثال'), findsOneWidget);
     expect(find.text('Submit'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

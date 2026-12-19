@@ -59,14 +59,16 @@ class _ProblemsView extends StatelessWidget {
       builder: (context, state) {
         return AppShell(
           activeRoute: AppRoutes.problems,
-          title: 'المسائل',
+          title: 'أنت هنا: اختر مسألتك التالية',
           subtitle:
-              'اختار مسألة حسب الموضوع والمستوى، وابدأ بالشرح البصري قبل الكود.',
+              'مسألة اليوم المقترحة في الأعلى بسببها، وكل مسألة تقولك هتتعلم إيه ووقتها المتوقع وحالتك معها.',
           // بحث الشريط العلوي يفلتر الجدول لحظيًّا بالاسم أو الكود.
           onSearch: context.read<ProblemsCubit>().search,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              _TodaySuggestion(state: state),
+              const SizedBox(height: 22),
               _TopicFilters(
                 topics: _topics,
                 selected: state.topic,
@@ -87,8 +89,6 @@ class _ProblemsView extends StatelessWidget {
                 _EmptyCard(onClear: context.read<ProblemsCubit>().clearFilters)
               else
                 _ProblemsTable(problems: state.visible),
-              const SizedBox(height: 22),
-              _TodaySuggestion(state: state),
             ],
           ),
         );
@@ -222,13 +222,27 @@ class _ProblemRow extends StatelessWidget {
           children: [
             Expanded(
               flex: 34,
-              child: Text(
-                problem.title,
-                style: GoogleFonts.ibmPlexSansArabic(
-                  color: context.text,
-                  fontSize: 16.5,
-                  fontWeight: FontWeight.w700,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    problem.title,
+                    style: GoogleFonts.ibmPlexSansArabic(
+                      color: context.text,
+                      fontSize: 16.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    _learnLine(problem),
+                    style: GoogleFonts.ibmPlexSansArabic(
+                      color: context.subText,
+                      fontSize: 12.5,
+                      height: 1.45,
+                    ),
+                  ),
+                ],
               ),
             ),
             Expanded(
@@ -290,6 +304,28 @@ class _ProblemRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// سطر «هتتعلم إيه» لكل مسألة: المهارة من موضوعها والوقت المتوقع
+/// من مستواها، حتى يختار الطالب وهو عارف هيكسب إيه وهياخد وقت قد إيه.
+String _learnLine(Problem problem) {
+  final skill = switch (problem.topic) {
+    'DP' => 'هتتعلم قرار آخد/أسيب وبناء جدول dp',
+    'Graphs' => 'هتتعلم البحث في الرسم وانتشار الزيارة',
+    'Greedy' => 'هتتعلم الاختيار الجشع الآمن وترتيبه الصحيح',
+    'Math' => 'هتتعلم المجاميع التراكمية وشرط الإمكان',
+    'Strings' => 'هتتعلم دالة البادئة pi من KMP',
+    'Trees' => 'هتتعلم بحثين على الشجرة وقياس القطر',
+    'Binary Search' => 'هتتعلم البحث الثنائي على الإجابة',
+    'Data Structures' => 'هتتعلم الكومتين وموازنة الوسيط',
+    _ => 'هتتعلم فكرة ${problem.topic} بمشهد بصري',
+  };
+  final minutes = switch (problem.level) {
+    'سهل' => 20,
+    'صعب' => 50,
+    _ => 35,
+  };
+  return '$skill · وقت متوقع $minutes دقيقة';
 }
 
 /// شارة حالة المسألة الملوّنة كما في Figma: ليموني للمقبولة، ولافندر

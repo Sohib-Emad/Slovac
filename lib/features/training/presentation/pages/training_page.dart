@@ -9,6 +9,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
@@ -45,8 +46,9 @@ class _TrainingView extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppShell(
       activeRoute: AppRoutes.training,
-      title: 'خطة التدريب',
-      subtitle: 'خطة على حسب مستواك وساعاتك، بضغط قريب من المسابقة الحقيقية.',
+      title: 'أنت هنا: خطة تدريبك',
+      subtitle:
+          'جلستك التالية من خطتك في الأسفل، والمحاكاة تضغطك زي المسابقة الحقيقية.',
       child: BlocBuilder<TrainingCubit, TrainingState>(
         builder: (context, state) {
           final plan = state.plan;
@@ -59,8 +61,20 @@ class _TrainingView extends StatelessWidget {
           if (plan == null) {
             return Padding(
               padding: const EdgeInsets.all(48),
-              child: Center(
-                child: Text(state.error ?? 'تعذر تحميل خطة التدريب.'),
+              child: Column(
+                children: [
+                  Text(
+                    state.error ??
+                        'لسه مفيش خطة — أكمل إعداد مستواك وساعاتك وهنبني '
+                            'لك خطة أسبوعية على مقاسك.',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 16),
+                  FilledButton(
+                    onPressed: () => context.go(AppRoutes.onboarding),
+                    child: const Text('ابدأ إعداد خطتك'),
+                  ),
+                ],
               ),
             );
           }
@@ -79,6 +93,8 @@ class _TrainingView extends StatelessWidget {
                     week,
                     const SizedBox(height: 20),
                     stats,
+                    const SizedBox(height: 20),
+                    _NextActionBanner(plan: plan),
                   ],
                 );
               }
@@ -97,6 +113,8 @@ class _TrainingView extends StatelessWidget {
                   ),
                   const SizedBox(height: 24),
                   stats,
+                  const SizedBox(height: 24),
+                  _NextActionBanner(plan: plan),
                 ],
               );
             },
@@ -486,4 +504,79 @@ class _StatCard extends StatelessWidget {
           ],
         ),
       );
+}
+
+/// بانر الفعل التالي أسفل خطة التدريب: أول جلسة لم تُنجز بعد من
+/// بيانات الخطة نفسها، أو دعوة لسباق شبح عند إتمام الأسبوع كله.
+class _NextActionBanner extends StatelessWidget {
+  const _NextActionBanner({required this.plan});
+
+  final TrainingPlanData plan;
+
+  @override
+  Widget build(BuildContext context) {
+    TrainingSession? next;
+    for (final session in plan.sessions) {
+      if (session.status != TrainingSessionStatus.done) {
+        next = session;
+        break;
+      }
+    }
+    final done = next == null;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 22),
+      decoration: BoxDecoration(
+        color: AppColors.ink,
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Wrap(
+        spacing: 20,
+        runSpacing: 14,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                done ? 'أسبوعك خلص — اختبر نفسك' : 'خطوتك التالية من الخطة',
+                style: GoogleFonts.cairo(
+                  color: Colors.white,
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                done
+                    ? 'كل جلسات الأسبوع منجزة. ادخل سباق شبح وقارن سرعتك.'
+                    : '${next.day}: ${next.task} — موضوع تركيزك '
+                        '${plan.focusTopic}، ودي الجلسة اللي هتحركه.',
+                style: GoogleFonts.ibmPlexSansArabic(
+                  color: Colors.white70,
+                  fontSize: 15,
+                  height: 1.6,
+                ),
+              ),
+            ],
+          ),
+          FilledButton(
+            onPressed: () =>
+                context.go(done ? AppRoutes.race : AppRoutes.problems),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.lime,
+              foregroundColor: AppColors.onLime,
+              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+              shape: const StadiumBorder(),
+              textStyle: GoogleFonts.ibmPlexSansArabic(
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            child: Text(done ? 'ادخل سباق الشبح' : 'ابدأ جلسة اليوم'),
+          ),
+        ],
+      ),
+    );
+  }
 }

@@ -25,7 +25,7 @@ void main() {
     // «animation still running after dispose».
     await tester.runAsync(() => GoogleFonts.pendingFonts());
     await tester.pump();
-    expect(find.text('الفريق والكوتش'), findsOneWidget);
+    expect(find.text('أنت هنا: فريقك والكوتش'), findsOneWidget);
     expect(find.text('ادعُ طلابك'), findsOneWidget);
     expect(find.text('slovac.app/t/icpc-26'), findsOneWidget);
     expect(find.text('انسخ الرابط'), findsOneWidget);
@@ -33,7 +33,7 @@ void main() {
     expect(find.text('حنين'), findsOneWidget);
     expect(find.text('سارة'), findsOneWidget);
     expect(find.text('92%'), findsOneWidget);
-    expect(find.text('تنبيه للكوتش'), findsOneWidget);
+    expect(find.text('خطوة الكوتش التالية'), findsOneWidget);
     expect(find.text('جدول الجلسة'), findsOneWidget);
   });
 }

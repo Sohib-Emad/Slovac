@@ -129,6 +129,16 @@ class ProblemStatement extends Equatable {
     required this.referenceCode,
     required this.mistakes,
     required this.quickRule,
+    this.outputSpec = '',
+    this.sampleInput = '',
+    this.sampleOutput = '',
+    this.sampleExplanation = '',
+    this.constraints = '',
+    this.hints = const [],
+    this.starterCpp = '',
+    this.starterPython = '',
+    this.solutionCpp = '',
+    this.solutionPython = '',
   });
 
   /// اسم المسألة، وهو عنوان الشاشة الكبير.
@@ -152,7 +162,7 @@ class ProblemStatement extends Equatable {
   /// وسوم الموضوعات بالإنجليزية، مثل Graphs وDijkstra.
   final List<String> tags;
 
-  /// وصف صيغة المدخلات والمطلوب طباعته، يظهر بجانب الوسوم.
+  /// صيغة مدخلات المسألة كما تأتي في الإدخال فعلًا.
   final String inputSpec;
 
   /// خطوات الشرح البصري الأربع بترتيب عرضها.
@@ -166,6 +176,36 @@ class ProblemStatement extends Equatable {
 
   /// قاعدة سريعة ختامية تربط نوع الأوزان بالخوارزمية المناسبة.
   final String quickRule;
+
+  /// صيغة المخرجات المطلوبة طباعتها، من بيانات المسألة نفسها.
+  final String outputSpec;
+
+  /// مدخلات المثال العددي كما تُكتب في الإدخال فعلًا.
+  final String sampleInput;
+
+  /// ناتج المثال المتوقع كما يُطبع فعلًا.
+  final String sampleOutput;
+
+  /// شرح عربي لماذا ناتج المثال هو هذا الناتج بالذات.
+  final String sampleExplanation;
+
+  /// قيود المسألة على حجم المدخلات وقيمها.
+  final String constraints;
+
+  /// أربعة تلميحات متدرجة خاصة بهذه المسألة، رابعها ملخص الحل.
+  final List<String> hints;
+
+  /// قالب بداية C++ الخاص بالمسألة: يقرأ مدخلاتها ويهيئ هيكلها.
+  final String starterCpp;
+
+  /// قالب بداية Python الخاص بالمسألة بنفس الفكرة.
+  final String starterPython;
+
+  /// حل C++ الكامل، ينزّل في المحرر عند كشف التلميح الرابع.
+  final String solutionCpp;
+
+  /// حل Python الكامل لنفس الغرض.
+  final String solutionPython;
 
   /// الحقول التي تُبنى عليها مساواة محتوَيين.
   @override
@@ -182,5 +222,15 @@ class ProblemStatement extends Equatable {
         referenceCode,
         mistakes,
         quickRule,
+        outputSpec,
+        sampleInput,
+        sampleOutput,
+        sampleExplanation,
+        constraints,
+        hints,
+        starterCpp,
+        starterPython,
+        solutionCpp,
+        solutionPython,
       ];
 }

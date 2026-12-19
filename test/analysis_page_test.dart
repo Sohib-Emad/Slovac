@@ -35,10 +35,10 @@ void main() {
       await tester.pump();
 
       // عنوان الفريم ووصفه بعدد محاولات فترة «شهر».
-      expect(find.text('تحليل الأداء'), findsOneWidget);
+      expect(find.text('أنت هنا: تحليل أدائك'), findsOneWidget);
       expect(
         find.text(
-          'تقرير مبني على آخر 42 محاولة — قوي في إيه وضعيف في إيه',
+          'من آخر 42 محاولة: قوي في إيه، ضعيف في إيه، وخطوتك التالية في الأسفل',
         ),
         findsOneWidget,
       );
@@ -55,8 +55,8 @@ void main() {
       expect(find.text('سلسلة 12 يوم'), findsOneWidget);
       expect(find.text('قوتك حسب الموضوع'), findsOneWidget);
       expect(find.text('86%'), findsWidgets);
-      expect(find.text('الخلاصة'), findsOneWidget);
-      expect(find.text('شوف الخطة'), findsOneWidget);
+      expect(find.text('خطوتك التالية من التحليل'), findsOneWidget);
+      expect(find.text('افتح خطة تدريبك'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
       // تبديل الفترة إلى «أسبوع» يعيد تحميل التقرير بأرقام مختلفة.
@@ -65,7 +65,7 @@ void main() {
       await tester.pump();
       expect(
         find.text(
-          'تقرير مبني على آخر 14 محاولة — قوي في إيه وضعيف في إيه',
+          'من آخر 14 محاولة: قوي في إيه، ضعيف في إيه، وخطوتك التالية في الأسفل',
         ),
         findsOneWidget,
       );

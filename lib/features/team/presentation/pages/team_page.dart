@@ -53,9 +53,9 @@ class _TeamView extends StatelessWidget {
       ),
       child: AppShell(
         activeRoute: AppRoutes.team,
-        title: 'الفريق والكوتش',
+        title: 'أنت هنا: فريقك والكوتش',
         subtitle:
-            'الكوتش بيشوف مين متأخر في إيه — من غير ما يشوف الكود قبل التسليم.',
+            'الكوتش بيشوف مين متأخر في إيه وخطوته التالية في الأسفل — من غير ما يشوف الكود قبل التسليم.',
         child: BlocBuilder<TeamCubit, TeamState>(
           builder: (context, state) {
             if (state.loading && state.students.isEmpty) {
@@ -394,7 +394,7 @@ class _CoachAlert extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'تنبيه للكوتش',
+                'خطوة الكوتش التالية',
                 style: TextStyle(
                   color: AppColors.ink,
                   fontSize: 18,
@@ -404,7 +404,7 @@ class _CoachAlert extends StatelessWidget {
               SizedBox(height: 4),
               Text(
                 lateCount == 0
-                    ? 'مفيش أعضاء متأخرين في موضوع معين لحد دلوقتي — كمّلوا بنفس الإيقاع.'
+                    ? 'مفيش أعضاء متأخرين لحد دلوقتي — الخطوة الجاية: ادعُ عضوًا جديدًا برابط الدعوة أو ارفع مستوى السباقات.'
                     : '$lateCount من أعضاء الفريق متأخرين في موضوعات محتاجة مراجعة — جلسة مراجعة جماعية مقترحة.',
                 style: const TextStyle(color: AppColors.ink, height: 1.5),
               ),

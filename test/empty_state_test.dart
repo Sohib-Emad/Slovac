@@ -121,7 +121,7 @@ void main() {
     expect(find.text('64'), findsNothing);
     expect(find.text('78%'), findsNothing);
     expect(find.text('0.42s'), findsNothing);
-    expect(find.text('ابدأ أول جلسة تدريب'), findsOneWidget);
+    expect(find.textContaining('لسه ما حللتش أول مسألة'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

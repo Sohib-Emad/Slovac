@@ -17,15 +17,102 @@ class MockProblemStatementRepository implements ProblemStatementRepository {
   /// محتوى المسألة الكامل كما يظهر في الشاشة، بلا أي تغيير بين النداءات.
   static const _statement = ProblemStatement(
     title: 'أكبر مجموع من غير تجاور',
-    description: 'عندك مصفوفة من n عنصر. في كل خطوة تقدر تاخد العنصر '
-        'الحالي أو تتخطاه، وممنوع تاخد عنصرين متجاورين. هات أكبر '
-        'مجموع ممكن.',
+    description:
+        'عندك مصفوفة a فيها n عنصر. عاوز تختار مجموعة عناصر منها بحيث لا يكون أي عنصرين مختارين متجاورين في المصفوفة، ويكون مجموع العناصر المختارة أكبر ما يمكن. تقدر تسيب أي عنصر، ومش لازم تختار أي عنصر أصلًا لو كل القيم سالبة، وساعتها الإجابة صفر.',
     codeLabel: '1730C',
     rating: 1730,
     timeLimit: '2s',
     memoryLimit: '256MB',
     tags: ['DP'],
-    inputSpec: 'المدخلات: n وبعدها n عدد. اطبع أكبر مجموع من غير تجاور.',
+    inputSpec:
+        'السطر الأول فيه العدد n (عدد العناصر). السطر الثاني فيه n عدد صحيح a[1..n]، وهي قيم العناصر بالترتيب.',
+    outputSpec: 'اطبع عددًا واحدًا: أكبر مجموع ممكن لعناصر غير متجاورة.',
+    sampleInput: '5\n2 7 9 3 1',
+    sampleOutput: '12',
+    sampleExplanation:
+        'أفضل اختيار هو 2 + 9 + 1 = 12، ولا يوجد عنصران مختاران متجاوران. أي اختيار آخر مجموعه أقل، مثل 7 + 3 = 10.',
+    constraints:
+        '1 ≤ n ≤ 2·10^5 ، وقيم العناصر بين ‎-10^9‎ و10^9، فالمجموع قد يتجاوز int واستخدم long long.',
+    hints: [
+      'عند كل عنصر عندك قراران بس: تاخده أو تسيبه. فكّر في أفضل نتيجة بعد ما تعدّي أول i عناصر.',
+      'عرّف dp[i] كأكبر مجموع من أول i عناصر، وdp[0] = 0 قبل أي عنصر.',
+      'dp[i] = max(dp[i-1] , dp[i-2] + a[i]) لأن أخذ العنصر يمنع أخذ جاره السابق.',
+      'الحل الكامل: املأ dp من الشمال لليمين بمعادلة القرارين واطبع dp[n]، واستخدم long long.'
+    ],
+    starterCpp: r'''#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    int n;
+    if (!(cin >> n)) return 0;
+    vector<long long> a(n + 1);
+    for (int i = 1; i <= n; i++) cin >> a[i];
+
+    // dp[i]: أكبر مجموع من أول i عناصر من غير تجاور
+    vector<long long> dp(n + 1, 0);
+    for (int i = 1; i <= n; i++) {
+        // اكتب هنا قرار العنصر a[i]: تسيبه فتفضل dp[i-1]،
+        // أو تاخده مع dp[i-2]، وخد الأكبر في dp[i]
+    }
+    cout << dp[n] << "\n";
+    return 0;
+}''',
+    starterPython: r'''import sys
+
+def main():
+    data = list(map(int, sys.stdin.read().split()))
+    if not data:
+        return
+    n, a = data[0], data[1:1 + data[0]]
+    # dp[i]: أكبر مجموع من أول i عناصر من غير تجاور
+    dp = [0] * (n + 1)
+    for i in range(1, n + 1):
+        pass  # اكتب هنا قرار العنصر a[i-1]: تسيبه أو تاخده مع dp[i-2]
+    print(dp[n])
+
+if __name__ == "__main__":
+    main()''',
+    solutionCpp: r'''#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    int n;
+    if (!(cin >> n)) return 0;
+    vector<long long> a(n + 1);
+    for (int i = 1; i <= n; i++) cin >> a[i];
+
+    // dp[i]: أكبر مجموع من أول i عناصر من غير تجاور
+    vector<long long> dp(n + 1, 0);
+    for (int i = 1; i <= n; i++) {
+        long long skip = dp[i - 1];              // نسيب a[i]
+        long long take = a[i] + (i >= 2 ? dp[i - 2] : 0);  // ناخده
+        dp[i] = max(skip, take);
+    }
+    cout << dp[n] << "\n";
+    return 0;
+}''',
+    solutionPython: r'''import sys
+
+def main():
+    data = list(map(int, sys.stdin.read().split()))
+    if not data:
+        return
+    n, a = data[0], data[1:1 + data[0]]
+    # dp[i]: أكبر مجموع من أول i عناصر من غير تجاور
+    dp = [0] * (n + 1)
+    for i in range(1, n + 1):
+        take = a[i - 1] + (dp[i - 2] if i >= 2 else 0)
+        dp[i] = max(dp[i - 1], take)
+    print(dp[n])
+
+if __name__ == "__main__":
+    main()''',
     steps: [
       // الخطوة الأولى: فهم نص المسألة قبل أي خوارزمية.
       ExplanationStep(
@@ -108,11 +195,28 @@ class MockProblemStatementRepository implements ProblemStatementRepository {
         ],
       ),
     ],
-    referenceCode: 'long long dp[n+1] = {0};\n'
-        'for (int i = 1; i <= n; i++)\n'
-        '  dp[i] = max(dp[i-1],\n'
-        '              dp[i-2] + a[i-1]);\n'
-        'cout << dp[n];',
+    referenceCode: r'''#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    int n;
+    if (!(cin >> n)) return 0;
+    vector<long long> a(n + 1);
+    for (int i = 1; i <= n; i++) cin >> a[i];
+
+    // dp[i]: أكبر مجموع من أول i عناصر من غير تجاور
+    vector<long long> dp(n + 1, 0);
+    for (int i = 1; i <= n; i++) {
+        // اكتب هنا قرار العنصر a[i]: تسيبه فتفضل dp[i-1]،
+        // أو تاخده مع dp[i-2]، وخد الأكبر في dp[i]
+    }
+    cout << dp[n] << "
+";
+    return 0;
+}''',
     mistakes: [
       CommonMistake(text: 'نسيان حالة n = 1', result: 'WA'),
       CommonMistake(text: 'استخدام int بدل long long', result: 'WA'),

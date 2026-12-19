@@ -147,6 +147,7 @@ class _NavItem {
 
 /// عناصر التنقّل الثمانية كما في فريم Figma، بالترتيب نفسه من الأعلى.
 const _navItems = <_NavItem>[
+  _NavItem('مسار التعلم', 'Learning Path', AppRoutes.learning),
   _NavItem('لوحة التحكم', 'Dashboard', AppRoutes.dashboard),
   _NavItem('المسائل', 'Problems', AppRoutes.problems),
   _NavItem('الشرح البصري', 'Visual Explanation', AppRoutes.problemStatement),

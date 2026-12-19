@@ -17,6 +17,7 @@
 // المحتوى نفسه لا يتغيّر؛ تتغيّر فقط طريقة ترتيبه وعدد الأعمدة.
 // =============================================================================
 
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -24,6 +25,8 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:slovac/core/router/app_routes.dart';
 import 'package:slovac/core/widgets/slovac_logo.dart';
+import 'package:slovac/features/problem_statement/domain/entities/problem_statement.dart';
+import 'package:slovac/features/problem_statement/presentation/widgets/visual_scene_view.dart';
 
 // ألوان فريم Figma حرفيًا، معرّفة محليًا لهذه الصفحة فقط.
 const Color _bg = Color(0xFFE9E9E7); // خلفية الصفحة رمادية فاتحة.
@@ -430,7 +433,7 @@ class _Hero extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Text(
-          'افهم المسألة بصريًا.\nوبعدين اكتب الحل بثقة.',
+          'من الصفر إلى ICPC.\nبمشاهد حية تفهمها.',
           style: _heading(titleSize, height: 1.25),
         ),
         const SizedBox(height: 14),
@@ -451,8 +454,10 @@ class _Hero extends StatelessWidget {
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
           child: Text(
-            'منصة تدريب ICPC بالشرح البصري المتحرك، تحليل الأداء، '
-            'سباقات الشبح، وخطة تدريب على مقاسك.',
+            'الطالب بيضيع بين أساسيات متفرقة ومسائل ICPC مخيفة. Slovac '
+            'مسار بصري متدرج: أساسيات البرمجة، ثم هياكل البيانات، ثم '
+            'الخوارزميات، ثم مسائل ICPC — كل درس مشهد متحرك تفهمه '
+            'وتختار تبدأ منين. السباق والتحليل والفريق بيسندوك في الطريق.',
             style: _body(isMobile ? 16 : 19, color: _gray2),
           ),
         ),
@@ -462,17 +467,61 @@ class _Hero extends StatelessWidget {
           runSpacing: 12,
           children: <Widget>[
             _PillButton(
-              label: 'ابدأ التدريب',
+              label: 'ابدأ مسارك من الأساسيات',
               background: _ink,
               foreground: Colors.white,
               onPressed: () => context.go(AppRoutes.createAccount),
             ),
-            _PillButton(
-              label: 'شوف الشرح',
-              background: Colors.white,
-              foreground: _ink,
-              onPressed: () => context.go(AppRoutes.problems),
+            TextButton(
+              onPressed: () => context.go(AppRoutes.signIn),
+              child: Text(
+                'عندي حساب — سجّل دخول',
+                style: _body(15, color: _gray2, weight: FontWeight.w700),
+              ),
             ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        // رحلة Slovac في سطر واحد مرقم: من النص المخيف لخطوتك الجاية.
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: <Widget>[
+            for (final (int number, String label) in <(int, String)>[
+              (1, 'أساسيات البرمجة'),
+              (2, 'هياكل البيانات'),
+              (3, 'الخوارزميات'),
+              (4, 'مسائل ICPC بمشهدها'),
+            ])
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Container(
+                      width: 24,
+                      height: 24,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(
+                        color: _lime,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        '$number',
+                        style: _heading(13, height: 1),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(label,
+                        style: _body(14, color: _ink, weight: FontWeight.w700)),
+                  ],
+                ),
+              ),
           ],
         ),
       ],
@@ -481,17 +530,129 @@ class _Hero extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// كارت الشرح البصري: دوائر متداخلة وأعمدة
+// كارت الشرح البصري: مشهد حي متحرك من مسألة حقيقية
 // -----------------------------------------------------------------------------
 
-/// كارت الشرح البصري الأبيض الكبير أسفل الهيرو: ترويسة فيها عنوان
-/// الشرح وكبسولة النتيجة، وثلاث دوائر متداخلة يمينًا وسبعة أعمدة
-/// يسارًا، وسطر خطوات الشرح تحت الأعمدة كما في الفريم.
-class _VisualCard extends StatelessWidget {
+/// كارت الشرح البصري الأبيض الكبير أسفل الهيرو: مشهد حي متحرك من
+/// مسألة اختيار الأنشطة نفسها، يتنقل بين إطاراته تلقائيًا فيرى
+/// الزائر الفكرة تتحرك أمامه لا وصفًا لها.
+class _VisualCard extends StatefulWidget {
   const _VisualCard();
 
   @override
+  State<_VisualCard> createState() => _VisualCardState();
+}
+
+class _VisualCardState extends State<_VisualCard> {
+  /// إطارات مشهد الأنشطة: اختيار ورفض على خط الزمن خطوة خطوة.
+  static const _frames = <(Map<String, dynamic>, String)>[
+    (
+      {
+        'kind': 'intervals',
+        'intervals': [
+          {'name': 'A', 'start': 1, 'end': 3},
+          {'name': 'B', 'start': 2, 'end': 5},
+          {'name': 'C', 'start': 4, 'end': 6},
+          {'name': 'D', 'start': 5, 'end': 7},
+          {'name': 'E', 'start': 7, 'end': 9},
+        ],
+        'status': <String, String>{},
+        'current': -1,
+        'last_end': 0,
+        'max_time': 10,
+        'note': 'كل نشاط شريط على خط الزمن — عاوزين أكبر عدد بلا تداخل',
+      },
+      'المسألة نفسها مرسومة: أنشطة على خط زمن، والمطلوب أكبر عدد لا يتداخل.',
+    ),
+    (
+      {
+        'kind': 'intervals',
+        'intervals': [
+          {'name': 'A', 'start': 1, 'end': 3},
+          {'name': 'B', 'start': 2, 'end': 5},
+          {'name': 'C', 'start': 4, 'end': 6},
+          {'name': 'D', 'start': 5, 'end': 7},
+          {'name': 'E', 'start': 7, 'end': 9},
+        ],
+        'status': {'0': 'chosen', '1': 'rejected'},
+        'current': 1,
+        'last_end': 3,
+        'max_time': 10,
+        'note': 'اخترنا A لأنه يخلص بدري، وB مرفوض لأنه يتداخل معاه',
+      },
+      'نرتب بالنهاية: اللي يخلص بدري يسيب مساحة أكبر لباقي الأنشطة.',
+    ),
+    (
+      {
+        'kind': 'intervals',
+        'intervals': [
+          {'name': 'A', 'start': 1, 'end': 3},
+          {'name': 'B', 'start': 2, 'end': 5},
+          {'name': 'C', 'start': 4, 'end': 6},
+          {'name': 'D', 'start': 5, 'end': 7},
+          {'name': 'E', 'start': 7, 'end': 9},
+        ],
+        'status': {
+          '0': 'chosen',
+          '1': 'rejected',
+          '2': 'chosen',
+          '3': 'rejected'
+        },
+        'current': 3,
+        'last_end': 6,
+        'max_time': 10,
+        'note': 'C ينفع بعد A، وD مرفوض لأنه يتداخل مع C',
+      },
+      'كل قرار يظهر على المشهد نفسه: مختار ليموني ومرفوض مشطوب.',
+    ),
+    (
+      {
+        'kind': 'intervals',
+        'intervals': [
+          {'name': 'A', 'start': 1, 'end': 3},
+          {'name': 'B', 'start': 2, 'end': 5},
+          {'name': 'C', 'start': 4, 'end': 6},
+          {'name': 'D', 'start': 5, 'end': 7},
+          {'name': 'E', 'start': 7, 'end': 9},
+        ],
+        'status': {
+          '0': 'chosen',
+          '1': 'rejected',
+          '2': 'chosen',
+          '3': 'rejected',
+          '4': 'chosen',
+        },
+        'current': -1,
+        'last_end': 9,
+        'max_time': 10,
+        'note': 'الإجابة = 3 أنشطة: A وC وE',
+      },
+      'فهمت الفكرة من المشهد؟ دلوقتي اكتب الحل بنفسك في مساحة الكود.',
+    ),
+  ];
+
+  int _index = 0;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    // المشهد يتحرك وحده كل ثانيتين حتى يرى الزائر الفكرة حية.
+    _timer = Timer.periodic(const Duration(seconds: 2), (_) {
+      if (!mounted) return;
+      setState(() => _index = (_index + 1) % _frames.length);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final (sceneData, caption) = _frames[_index];
     return Container(
       padding: const EdgeInsets.fromLTRB(28, 24, 28, 28),
       decoration: BoxDecoration(
@@ -502,30 +663,35 @@ class _VisualCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           const _VisualCardHeader(),
-          const SizedBox(height: 12),
-          // على العروض الضيقة تتكدّس الدوائر فوق الأعمدة بدل
-          // جنبًا إلى جنب حتى لا تُقصّ أي عناصر.
-          LayoutBuilder(
-            builder: (BuildContext context, BoxConstraints constraints) {
-              if (constraints.maxWidth < 640) {
-                return const Column(
-                  children: <Widget>[
-                    _TopicCircles(),
-                    SizedBox(height: 8),
-                    _BarsChart(),
-                  ],
-                );
-              }
-              return const Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: <Widget>[
-                  // في RTL أول عنصر يمينًا: الدوائر المتداخلة.
-                  _TopicCircles(),
-                  SizedBox(width: 24),
-                  Expanded(child: _BarsChart()),
-                ],
-              );
-            },
+          const SizedBox(height: 16),
+          VisualSceneView(
+            scene: VisualScene(kind: 'intervals', data: sceneData),
+          ),
+          const SizedBox(height: 16),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 400),
+            child: Text(
+              caption,
+              key: ValueKey(_index),
+              textAlign: TextAlign.center,
+              style: _body(16, color: _ink, weight: FontWeight.w700),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              for (var i = 0; i < _frames.length; i++)
+                Container(
+                  width: i == _index ? 26 : 10,
+                  height: 10,
+                  margin: const EdgeInsets.symmetric(horizontal: 4),
+                  decoration: BoxDecoration(
+                    color: i == _index ? _lime : _gray3,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+            ],
           ),
         ],
       ),
@@ -543,7 +709,7 @@ class _VisualCardHeader extends StatelessWidget {
       children: <Widget>[
         Expanded(
           child: Text(
-            'الشرح البصري — 1730C',
+            'مشهد حي من مسألة حقيقية — اختيار الأنشطة 1846E',
             overflow: TextOverflow.ellipsis,
             style: _body(16, color: _ink, weight: FontWeight.w700),
           ),
@@ -558,177 +724,10 @@ class _VisualCardHeader extends StatelessWidget {
           child: Directionality(
             textDirection: TextDirection.ltr,
             child: Text(
-              'AC · 0.42s',
+              'LIVE SCENE',
               style: _mono(13, color: _ink),
             ),
           ),
-        ),
-      ],
-    );
-  }
-}
-
-/// الدوائر الثلاث المتداخلة: لافندر كبيرة وسوداء وليمونية أصغر،
-/// كل واحدة بعدد مسائل موضوعها كما في الفريم.
-class _TopicCircles extends StatelessWidget {
-  const _TopicCircles();
-
-  @override
-  Widget build(BuildContext context) {
-    // المواضع فيزيائية (right) حتى يطابق التداخل لقطة الفريم تمامًا
-    // بغض النظر عن اتجاه الواجهة.
-    return const SizedBox(
-      width: 330,
-      height: 300,
-      child: Stack(
-        children: <Widget>[
-          Positioned(
-            right: 0,
-            top: 0,
-            child: _TopicCircle(
-              number: '64',
-              label: 'DP',
-              color: _lavender,
-              size: 196,
-              foreground: _ink,
-            ),
-          ),
-          Positioned(
-            right: 148,
-            top: 74,
-            child: _TopicCircle(
-              number: '41',
-              label: 'Graphs',
-              color: _ink,
-              size: 158,
-              foreground: Colors.white,
-            ),
-          ),
-          Positioned(
-            right: 96,
-            bottom: 0,
-            child: _TopicCircle(
-              number: '23',
-              label: 'Greedy',
-              color: _lime,
-              size: 118,
-              foreground: _ink,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// دائرة موضوع واحدة: عدد ضخم واسم الموضوع تحته في المنتصف.
-class _TopicCircle extends StatelessWidget {
-  const _TopicCircle({
-    required this.number,
-    required this.label,
-    required this.color,
-    required this.size,
-    required this.foreground,
-  });
-
-  final String number;
-  final String label;
-  final Color color;
-  final double size;
-  final Color foreground;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Text(
-              number,
-              style: GoogleFonts.cairo(
-                fontSize: size * 0.27,
-                fontWeight: FontWeight.w900,
-                height: 1,
-                color: foreground,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: GoogleFonts.cairo(
-                fontSize: size * 0.095,
-                fontWeight: FontWeight.w700,
-                height: 1,
-                color: foreground,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// رسم الأعمدة السبعة وسطر خطوات الشرح تحته، كما في كارت الفريم.
-class _BarsChart extends StatelessWidget {
-  const _BarsChart();
-
-  // ارتفاعات الأعمدة وألوانها بالترتيب من اليمين لليسار في الفريم:
-  // أغلبها رمادي غامق، وواحد ليموني وواحد لافندر.
-  static const List<(double, Color)> _bars = <(double, Color)>[
-    (74, Color(0xFF3A3A3A)),
-    (118, Color(0xFF3A3A3A)),
-    (172, Color(0xFF3A3A3A)),
-    (102, _lime),
-    (140, _lavender),
-    (90, Color(0xFF3A3A3A)),
-    (126, Color(0xFF3A3A3A)),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: <Widget>[
-        // FittedBox يقيس الأعمدة كلها بمعامل واحد على العروض
-        // الضيقة حتى لا تفيض خارج الكارت على الجوال.
-        SizedBox(
-          height: 190,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.bottomCenter,
-            child: Directionality(
-              textDirection: TextDirection.ltr,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: <Widget>[
-                  for (final (double height, Color color) in _bars) ...<Widget>[
-                    Container(
-                      width: 46,
-                      height: height,
-                      decoration: BoxDecoration(
-                        color: color,
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          'النص ← الموديل ← ليه الطريقة دي؟ ← التنفيذ',
-          textAlign: TextAlign.center,
-          style: _body(14, color: _gray2, weight: FontWeight.w600),
         ),
       ],
     );
@@ -1182,8 +1181,7 @@ class _StepRow extends StatelessWidget {
 // الشرح البصري: خطوات وكارت أعمدة وكارت كود
 // -----------------------------------------------------------------------------
 
-/// قسم الشرح البصري: عمود خطوات في كبسولات بيضاء يمينًا، وكارت
-/// رسم الأعمدة وتحته كارت كود أسود يسارًا كما في الفريم.
+/// قسم الشرح البصري: عمود خطوات يمينًا، والمشهد الحي وتحته كارت كود يسارًا.
 class _VisualExplanation extends StatelessWidget {
   const _VisualExplanation({required this.isWide, required this.isMobile});
 
@@ -1244,21 +1242,8 @@ class _VisualExplanation extends StatelessWidget {
     final Widget visualColumn = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Container(
-          padding: const EdgeInsets.fromLTRB(26, 22, 26, 24),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(32),
-          ),
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              _VisualCardHeader(),
-              SizedBox(height: 10),
-              _BarsChart(),
-            ],
-          ),
-        ),
+        // نفس المشهد الحي المتحرك، لا أعمدة زخرفية.
+        const _VisualCard(),
         const SizedBox(height: 16),
         const _CodeCard(),
       ],

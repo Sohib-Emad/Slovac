@@ -18,10 +18,13 @@ import '../../domain/entities/problem_statement.dart';
 /// يعرض مشهد إطار الشرح الحالي حسب نوعه، مع شريط ملخص أسفله.
 class VisualSceneView extends StatelessWidget {
   /// ينشئ عارض مشهد واحد من بيانات الإطار الحالي.
-  const VisualSceneView({super.key, required this.scene});
+  const VisualSceneView({super.key, required this.scene, this.compact = false});
 
   /// المشهد المطلوب رسمه بحالته الحالية.
   final VisualScene scene;
+
+  /// وضع مصغر لعمود مساحة الكود: حشوة وملخص أصغر، والمشهد نفسه كامل.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +40,12 @@ class VisualSceneView extends StatelessWidget {
       'binary_search' => _BinarySearch(data: data),
       'knapsack' => _Knapsack(data: data),
       'cover' => _Cover(data: data),
+      // مشاهد دروس مسار التعلم: خلايا بمؤشر، صناديق متغيرات،
+      // كومة وطابور، بنفس محرك المشاهد وحركاته.
+      'array_cells' => _ArrayCells(data: data),
+      'variables' => _Variables(data: data),
+      'stack' => _StackScene(data: data),
+      'queue' => _QueueScene(data: data),
       _ => const SizedBox(height: 120),
     };
     final note = (data['note'] ?? data['formula'] ?? '') as String;
@@ -45,7 +54,10 @@ class VisualSceneView extends StatelessWidget {
       children: [
         // المشهد نفسه داخل سطح فاتح حتى تبرز عناصره الملونة.
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 10 : 18,
+            vertical: compact ? 10 : 16,
+          ),
           decoration: BoxDecoration(
             color: context.surfaceAlt,
             borderRadius: BorderRadius.circular(22),
@@ -55,19 +67,37 @@ class VisualSceneView extends StatelessWidget {
         if (note.isNotEmpty) ...[
           const SizedBox(height: 12),
           // ملخص اللحظة الحالية: المعادلة أو النتيجة الجزئية.
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-            decoration: BoxDecoration(
-              color: AppColors.ink,
-              borderRadius: BorderRadius.circular(999),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 450),
+            transitionBuilder: (child, animation) => SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.35),
+                end: Offset.zero,
+              ).animate(CurvedAnimation(
+                parent: animation,
+                curve: Curves.easeOutCubic,
+              )),
+              child: FadeTransition(opacity: animation, child: child),
             ),
-            child: Text(
-              note,
-              textAlign: TextAlign.center,
-              style: GoogleFonts.ibmPlexSansArabic(
-                color: Colors.white,
-                fontSize: 15,
-                fontWeight: FontWeight.w700,
+            child: Container(
+              key: ValueKey(note),
+              width: double.infinity,
+              padding: EdgeInsets.symmetric(
+                horizontal: compact ? 12 : 18,
+                vertical: compact ? 8 : 10,
+              ),
+              decoration: BoxDecoration(
+                color: AppColors.ink,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                note,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.ibmPlexSansArabic(
+                  color: Colors.white,
+                  fontSize: compact ? 13.5 : 15,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),
@@ -109,27 +139,43 @@ class _Cell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
+    return AnimatedScale(
+      // الخلية المميزة بحد سميك (الحالية أو المصدر) تكبر قليلًا،
+      // فيتحرك تركيز العين مع المؤشر من إطار للتالي.
+      scale: borderColor == null ? 1 : 1.14,
       duration: const Duration(milliseconds: 550),
       curve: Curves.easeOutCubic,
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: fill ?? context.card,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: borderColor ?? context.borderColor,
-          width: borderColor == null ? 1.2 : 3,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 550),
+        curve: Curves.easeOutCubic,
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: fill ?? context.card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: borderColor ?? context.borderColor,
+            width: borderColor == null ? 1.2 : 3,
+          ),
         ),
-      ),
-      child: Text(
-        label,
-        style: GoogleFonts.cairo(
-          color: dimmed ? context.subText : (textColor ?? context.text),
-          fontSize: size * 0.34,
-          fontWeight: FontWeight.w800,
-          decoration: dimmed ? TextDecoration.lineThrough : null,
+        child: AnimatedSwitcher(
+          // القيمة الجديدة تظهر بتكبير وتلاشٍ داخل خليتها.
+          duration: const Duration(milliseconds: 450),
+          transitionBuilder: (child, animation) => ScaleTransition(
+            scale: animation,
+            child: FadeTransition(opacity: animation, child: child),
+          ),
+          child: Text(
+            label,
+            key: ValueKey(label),
+            style: GoogleFonts.cairo(
+              color: dimmed ? context.subText : (textColor ?? context.text),
+              fontSize: size * 0.34,
+              fontWeight: FontWeight.w800,
+              decoration: dimmed ? TextDecoration.lineThrough : null,
+            ),
+          ),
         ),
       ),
     );
@@ -305,36 +351,42 @@ class _GraphScene extends StatelessWidget {
                       top: pos(n).dy - 27,
                       child: Column(
                         children: [
-                          AnimatedContainer(
+                          AnimatedScale(
+                            scale:
+                                (n['id'] as num).toInt() == current ? 1.22 : 1,
                             duration: const Duration(milliseconds: 550),
                             curve: Curves.easeOutCubic,
-                            width: 54,
-                            height: 54,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: component.containsKey('${n['id']}')
-                                  ? palette[
-                                      (component['${n['id']}'] as num).toInt() %
-                                          palette.length]
-                                  : context.card,
-                              border: Border.all(
-                                color: (n['id'] as num).toInt() == current
-                                    ? AppColors.danger
-                                    : context.borderColor,
-                                width: (n['id'] as num).toInt() == current
-                                    ? 4
-                                    : 1.5,
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 550),
+                              curve: Curves.easeOutCubic,
+                              width: 54,
+                              height: 54,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: component.containsKey('${n['id']}')
+                                    ? palette[(component['${n['id']}'] as num)
+                                            .toInt() %
+                                        palette.length]
+                                    : context.card,
+                                border: Border.all(
+                                  color: (n['id'] as num).toInt() == current
+                                      ? AppColors.danger
+                                      : context.borderColor,
+                                  width: (n['id'] as num).toInt() == current
+                                      ? 4
+                                      : 1.5,
+                                ),
                               ),
-                            ),
-                            child: Text(
-                              '${n['id']}',
-                              style: GoogleFonts.cairo(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800,
-                                color: component['${n['id']}'] == 2
-                                    ? Colors.white
-                                    : context.text,
+                              child: Text(
+                                '${n['id']}',
+                                style: GoogleFonts.cairo(
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  color: component['${n['id']}'] == 2
+                                      ? Colors.white
+                                      : context.text,
+                                ),
                               ),
                             ),
                           ),
@@ -432,7 +484,9 @@ class _Intervals extends StatelessWidget {
           children: [
             // خط نهاية آخر نشاط مختار.
             if (lastEnd > 0)
-              Align(
+              AnimatedAlign(
+                duration: const Duration(milliseconds: 650),
+                curve: Curves.easeOutCubic,
                 alignment: Alignment(-1 + 2 * frac(lastEnd), -1),
                 child: Container(
                   width: 3,
@@ -1126,6 +1180,249 @@ class _Cover extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+/// مشهد خلايا بمؤشر لأساسيات البرمجة والفرز: قيم في صف، والمؤشر
+/// يقف على العنصر الحالي، والمميز بالليموني والمُستبعد مشطوب.
+class _ArrayCells extends StatelessWidget {
+  const _ArrayCells({required this.data});
+  final Map<String, dynamic> data;
+
+  @override
+  Widget build(BuildContext context) {
+    final values = _ints(data, 'values');
+    final cursor = _int(data, 'cursor');
+    final highlight = _ints(data, 'highlight').toSet();
+    final dimmed = _ints(data, 'dimmed').toSet();
+    final labels = [for (final v in _list(data, 'labels')) '$v'];
+    return Directionality(
+      // الصف يُقرأ من اليسار كترتيب المصفوفة في الكود.
+      textDirection: TextDirection.ltr,
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          for (var i = 0; i < values.length; i++)
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // سهم المؤشر ينزلق فوق العنصر الحالي.
+                AnimatedOpacity(
+                  opacity: i == cursor ? 1 : 0,
+                  duration: const Duration(milliseconds: 450),
+                  child: const Icon(Icons.arrow_downward_rounded,
+                      color: AppColors.lavenderDeep, size: 22),
+                ),
+                _Cell(
+                  label: '${values[i]}',
+                  size: 62,
+                  fill: highlight.contains(i)
+                      ? AppColors.lime
+                      : (i == cursor ? AppColors.lavender : null),
+                  borderColor: i == cursor ? AppColors.ink : null,
+                  dimmed: dimmed.contains(i),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  i < labels.length ? labels[i] : '$i',
+                  style: GoogleFonts.cairo(
+                    color: context.subText,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// مشهد صناديق المتغيرات والخرائط: اسم الصندوق فوق وقيمته كبيرة
+/// داخله، والقيمة تتبدل بحركة عند كل سطر تنفيذ.
+class _Variables extends StatelessWidget {
+  const _Variables({required this.data});
+  final Map<String, dynamic> data;
+
+  @override
+  Widget build(BuildContext context) {
+    final boxes = [
+      for (final b in _list(data, 'boxes')) _map({'b': b}, 'b'),
+    ];
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 14,
+      runSpacing: 12,
+      children: [
+        for (final box in boxes)
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '${box['name']}',
+                style: GoogleFonts.cairo(
+                  color: context.subText,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 4),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 550),
+                curve: Curves.easeOutCubic,
+                width: 92,
+                height: 72,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.lavender,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppColors.ink, width: 2.5),
+                ),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 450),
+                  transitionBuilder: (child, animation) => ScaleTransition(
+                    scale: animation,
+                    child: FadeTransition(opacity: animation, child: child),
+                  ),
+                  child: Text(
+                    '${box['value']}',
+                    key: ValueKey('${box['value']}'),
+                    style: GoogleFonts.cairo(
+                      color: AppColors.ink,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+/// مشهد الكومة: عناصر متراكبة والأعلى مميز بالليموني، فتُرى
+/// قاعدة «آخر داخل أول خارج» بعينك.
+class _StackScene extends StatelessWidget {
+  const _StackScene({required this.data});
+  final Map<String, dynamic> data;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = [for (final v in _list(data, 'items')) '$v'];
+    if (items.isEmpty) {
+      return const SizedBox(
+        height: 110,
+        child: Center(child: _RowLabel('الكومة فارغة — ادفع أول عنصر')),
+      );
+    }
+    return Column(
+      children: [
+        // الأعلى أولًا في الرسم، وكل عنصر تحته أقدم منه.
+        for (var i = items.length - 1; i >= 0; i--)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 550),
+                  curve: Curves.easeOutCubic,
+                  width: 170,
+                  height: 46,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: i == items.length - 1
+                        ? AppColors.lime
+                        : context.card,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: i == items.length - 1
+                          ? AppColors.ink
+                          : context.borderColor,
+                      width: i == items.length - 1 ? 2.5 : 1.2,
+                    ),
+                  ),
+                  child: Text(
+                    items[i],
+                    style: GoogleFonts.cairo(
+                      color: context.text,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                SizedBox(
+                  width: 64,
+                  child: Text(
+                    i == items.length - 1 ? '← الأعلى' : '',
+                    style: GoogleFonts.ibmPlexSansArabic(
+                      color: context.subText,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// مشهد الطابور: صف أفقي الأمام فيه مميز، والجديد يقف في الخلف،
+/// فتُرى قاعدة «أول داخل أول خارج».
+class _QueueScene extends StatelessWidget {
+  const _QueueScene({required this.data});
+  final Map<String, dynamic> data;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = [for (final v in _list(data, 'items')) '$v'];
+    if (items.isEmpty) {
+      return const SizedBox(
+        height: 110,
+        child: Center(child: _RowLabel('الطابور فارغ — أول داخل سيقف في الأمام')),
+      );
+    }
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          for (var i = 0; i < items.length; i++)
+            Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _Cell(
+                  label: items[i],
+                  size: 62,
+                  fill: i == 0 ? AppColors.lime : AppColors.lavender,
+                  borderColor: i == 0 ? AppColors.ink : null,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  i == 0 ? 'الأمام' : (i == items.length - 1 ? 'الخلف' : ''),
+                  style: GoogleFonts.ibmPlexSansArabic(
+                    color: context.subText,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+        ],
       ),
     );
   }

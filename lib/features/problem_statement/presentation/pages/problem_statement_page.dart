@@ -18,6 +18,7 @@ import 'package:slovac/core/l10n/app_locale.dart';
 import 'package:slovac/core/router/app_routes.dart';
 import 'package:slovac/core/theme/app_colors.dart';
 import 'package:slovac/core/widgets/app_shell.dart';
+import 'package:slovac/core/widgets/journey_strip.dart';
 
 import '../../domain/entities/problem_statement.dart';
 import '../cubit/problem_statement_cubit.dart';
@@ -70,8 +71,8 @@ class _StatementView extends StatelessWidget {
           activeRoute: AppRoutes.problemStatement,
           title: context.t('شرح المسألة', 'Problem Explanation'),
           subtitle: context.t(
-            'اتفرج على الشرح البصري خطوة خطوة الأول، وبعدين روح اكتب الحل — $problemCode',
-            'Watch the visual explanation first, then write your solution — $problemCode',
+            'أنت في الخطوة ١: افهم المشهد وجرّب المثال، وبعدها اكتب الحل — $problemCode',
+            'Step 1: understand the scene and try the example, then code — $problemCode',
           ),
           child: state.loading || statement == null
               ? Padding(
@@ -91,6 +92,8 @@ class _StatementView extends StatelessWidget {
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    const JourneyStrip(activeStep: 0),
+                    const SizedBox(height: 20),
                     LayoutBuilder(
                       builder: (context, constraints) {
                         // على الشاشات الواسعة صفّان كما في Figma، وعلى
@@ -224,7 +227,8 @@ class _CardTitle extends StatelessWidget {
   }
 }
 
-/// كارت «نص المسألة»: النص، وشارتا القيود (لافندر ورمادية)، ومثال.
+/// كارت «نص المسألة» الكامل: المطلوب وصيغتا الإدخال والإخراج
+/// والمثال بناتجه وشرح سبب الناتج والقيود، كلها من بيانات المسألة.
 class _ProblemTextCard extends StatelessWidget {
   const _ProblemTextCard({required this.statement});
 
@@ -236,63 +240,187 @@ class _ProblemTextCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _CardTitle(context.t('نص المسألة', 'Problem Statement')),
-          const SizedBox(height: 18),
-          Text(
-            statement.description,
-            style: GoogleFonts.ibmPlexSansArabic(
-              color: context.text,
-              fontSize: 16.5,
-              height: 1.75,
+          _CardTitle(
+            context.t(
+              'نص المسألة ${statement.codeLabel} — ${statement.title}',
+              'Problem ${statement.codeLabel} — ${statement.title}',
             ),
           ),
-          const SizedBox(height: 24),
-          // شارات بيانات المسألة نفسها: موضوعها وتقييمها وحدودها،
-          // لا قيود ثابتة لا تخص كل المسائل.
+          const SizedBox(height: 14),
+          // شارات بيانات المسألة نفسها: موضوعها وتقييمها وحدودها.
           Wrap(
-            spacing: 12,
-            runSpacing: 10,
+            spacing: 10,
+            runSpacing: 8,
             children: [
               for (final tag in statement.tags)
                 _ConstraintChip(label: tag, color: AppColors.lavender),
-              _ConstraintChip(
-                label: '${statement.rating}',
-                color: context.bg,
-              ),
+              _ConstraintChip(label: '${statement.rating}', color: context.bg),
               _ConstraintChip(
                 label: '${statement.timeLimit} · ${statement.memoryLimit}',
                 color: context.bg,
               ),
             ],
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 20),
+          _Section(
+            title: context.t('المطلوب', 'Task'),
+            body: statement.description,
+          ),
+          if (statement.inputSpec.isNotEmpty)
+            _Section(
+              title: context.t('صيغة الإدخال', 'Input format'),
+              body: statement.inputSpec,
+            ),
+          if (statement.outputSpec.isNotEmpty)
+            _Section(
+              title: context.t('صيغة الإخراج', 'Output format'),
+              body: statement.outputSpec,
+            ),
+          if (statement.sampleInput.isNotEmpty) ...[
+            Text(
+              context.t('مثال', 'Example'),
+              style: GoogleFonts.cairo(
+                color: context.text,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _SampleBox(
+                    label: 'Input',
+                    content: statement.sampleInput,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _SampleBox(
+                    label: 'Output',
+                    content: statement.sampleOutput,
+                    highlight: true,
+                  ),
+                ),
+              ],
+            ),
+            if (statement.sampleExplanation.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.lime.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Text(
+                  '${context.t('ليه الناتج كده؟', 'Why this output?')} '
+                  '${statement.sampleExplanation}',
+                  style: GoogleFonts.ibmPlexSansArabic(
+                    color: context.text,
+                    fontSize: 14.5,
+                    height: 1.7,
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 20),
+          ],
+          if (statement.constraints.isNotEmpty)
+            _Section(
+              title: context.t('القيود', 'Constraints'),
+              body: statement.constraints,
+              last: true,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// قسم واحد في نص المسألة: عنوان عريض ونصه أسفله.
+class _Section extends StatelessWidget {
+  const _Section({required this.title, required this.body, this.last = false});
+
+  final String title;
+  final String body;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: last ? 0 : 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
           Text(
-            'المدخلات والمخرجات',
-            style: GoogleFonts.ibmPlexSansArabic(
+            title,
+            style: GoogleFonts.cairo(
               color: context.text,
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
             ),
           ),
-          const SizedBox(height: 12),
-          // وصف مدخلات هذه المسألة ومخرجاتها من بياناتها، في صندوق
-          // رمادي فاتح. المثال العددي نفسه داخل مشهد الشرح البصري.
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: context.bg,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              statement.inputSpec,
-              style: GoogleFonts.ibmPlexSansArabic(
-                color: context.text,
-                fontSize: 15,
-                height: 1.7,
-              ),
+          const SizedBox(height: 6),
+          Text(
+            body,
+            style: GoogleFonts.ibmPlexSansArabic(
+              color: context.text,
+              fontSize: 15.5,
+              height: 1.75,
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// صندوق مثال (مدخلات أو ناتج) بخط ثابت العرض واتجاه لاتيني.
+class _SampleBox extends StatelessWidget {
+  const _SampleBox({
+    required this.label,
+    required this.content,
+    this.highlight = false,
+  });
+
+  final String label;
+  final String content;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: highlight ? AppColors.ink : context.bg,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              label,
+              style: GoogleFonts.ibmPlexSansArabic(
+                color: highlight ? AppColors.lime : context.subText,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 8),
+            SelectableText(
+              content,
+              style: TextStyle(
+                color: highlight ? Colors.white : context.text,
+                fontFamily: 'monospace',
+                fontSize: 14.5,
+                height: 1.65,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -418,24 +546,43 @@ class _VisualCard extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 22),
-          // عنوان الإطار الحالي وشرحه من بياناته، فيتغيّران مع التنقل.
-          Text(
-            current.heading,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.cairo(
-              color: context.text,
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
+          // عنوان الإطار الحالي وشرحه يتبدلان بانزلاق وتلاشٍ مع
+          // حركة المشهد نفسه، لا بتبديل فجائي.
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 450),
+            transitionBuilder: (child, animation) => SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.18),
+                end: Offset.zero,
+              ).animate(CurvedAnimation(
+                parent: animation,
+                curve: Curves.easeOutCubic,
+              )),
+              child: FadeTransition(opacity: animation, child: child),
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            current.body,
-            textAlign: TextAlign.center,
-            style: GoogleFonts.ibmPlexSansArabic(
-              color: context.subText,
-              fontSize: 15.5,
-              height: 1.7,
+            child: Column(
+              key: ValueKey('${current.heading}|${current.body}'),
+              children: [
+                Text(
+                  current.heading,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.cairo(
+                    color: context.text,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  current.body,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.ibmPlexSansArabic(
+                    color: context.subText,
+                    fontSize: 15.5,
+                    height: 1.7,
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 22),
@@ -590,7 +737,7 @@ class _MistakesCard extends StatelessWidget {
   }
 }
 
-/// كارت «الكود المرجعي» الأسود: عنوان أبيض وكود C++ بخط ثابت العرض.
+/// كارت قالب البداية الأسود: هيكل الحل الخاص بالمسألة بقراءة مدخلاتها.
 class _ReferenceCodeCard extends StatelessWidget {
   const _ReferenceCodeCard({required this.code});
 
@@ -604,7 +751,8 @@ class _ReferenceCodeCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _CardTitle(
-            context.t('قبل ما تكتب الكود', 'Before You Code'),
+            context.t(
+                'قالب البداية الخاص بالمسألة', 'Problem starter template'),
             color: Colors.white,
           ),
           const SizedBox(height: 20),

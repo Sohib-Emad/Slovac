@@ -38,30 +38,30 @@ void main() {
       await tester.pump();
 
       // عنوان الفريم ووصفه.
-      expect(find.text('نظرة على تدريبك'), findsOneWidget);
+      expect(find.text('أنت هنا: لوحة تدريبك'), findsOneWidget);
       expect(
-        find.text('افهم المسألة بصرياً، وبعدين اكتب الحل بثقة'),
+        find.text('خطوتك التالية في الأعلى، وأرقامك تحتها بمعنى كل رقم'),
         findsOneWidget,
       );
       // الكارت الأبيض الطويل: الرقم الضخم والدوائر وشريطا التقدم.
-      expect(find.text('مسائل اتحلت'), findsOneWidget);
+      expect(find.text('مسائل حللتها وقُبلت'), findsOneWidget);
       expect(find.text('128'), findsOneWidget);
       expect(find.text('+12%'), findsOneWidget);
       expect(find.text('64'), findsOneWidget);
       expect(find.text('41'), findsOneWidget);
       expect(find.text('23'), findsOneWidget);
       // الكارتان الصغيران والكارت الأسود.
-      expect(find.text('أسرع حل'), findsOneWidget);
+      expect(find.text('أسرع حل مقبول'), findsOneWidget);
       expect(find.text('0.42s'), findsOneWidget);
-      expect(find.text('الدقة'), findsOneWidget);
+      expect(find.text('دقة تسليماتك'), findsOneWidget);
       expect(find.text('78%'), findsOneWidget);
       expect(find.text('تحليل الأداء'), findsOneWidget);
       expect(find.text('85%'), findsOneWidget);
       expect(find.text('7h 15m'), findsOneWidget);
       // بانر الجلسة القادمة وزر المحاكاة.
-      expect(find.text('جلستك الجاية'), findsOneWidget);
+      expect(find.text('خطوتك التالية الآن'), findsOneWidget);
       expect(find.text('اليوم 7 مساءً'), findsOneWidget);
-      expect(find.text('ابدأ المحاكاة'), findsOneWidget);
+      expect(find.text('افتح مسألة اليوم'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

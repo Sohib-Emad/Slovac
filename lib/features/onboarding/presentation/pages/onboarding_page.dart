@@ -72,6 +72,8 @@ class _OnboardingViewState extends State<_OnboardingView> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const _StartChoiceCard(),
+                  const SizedBox(height: 24),
                   const _StepsIndicator(),
                   const SizedBox(height: 24),
                   if (wide)
@@ -427,6 +429,76 @@ class _FirstPlanCard extends StatelessWidget {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+
+/// اختيار بداية المسار حسب مستوى الطالب قبل إعداد الخطة:
+/// مبتدئ من الأساسيات، أو اختيار موضوع من الخريطة، أو متقدم
+/// يحل مباشرة أو يراجع بسرعة.
+class _StartChoiceCard extends StatelessWidget {
+  const _StartChoiceCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return BentoCard(
+      color: AppColors.ink,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'من أين تبدأ مسارك؟',
+            style: GoogleFonts.cairo(
+              color: Colors.white,
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'مسار بصري متدرج من أساسيات البرمجة إلى مسائل ICPC. '
+            'اختر مستواك، وتخطَّ ما أتقنته.',
+            style: GoogleFonts.ibmPlexSansArabic(
+              color: Colors.white70,
+              fontSize: 14.5,
+              height: 1.55,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              FilledButton(
+                onPressed: () =>
+                    context.go('${AppRoutes.lesson}?slug=variables'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.lime,
+                  foregroundColor: AppColors.ink,
+                ),
+                child: const Text('أنا مبتدئ: ابدأ من الأساسيات'),
+              ),
+              OutlinedButton(
+                onPressed: () => context.go(AppRoutes.learning),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  side: const BorderSide(color: Colors.white54),
+                ),
+                child: const Text('أعرف الأساسيات: اختر موضوعًا'),
+              ),
+              OutlinedButton(
+                onPressed: () => context.go(AppRoutes.problems),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  side: const BorderSide(color: Colors.white54),
+                ),
+                child: const Text('أنا متقدم: حل مباشرة أو مراجعة سريعة'),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

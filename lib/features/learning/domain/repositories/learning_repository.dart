@@ -1,0 +1,16 @@
+// عقد مستودع مسار التعلم: الدروس من قاعدة البيانات، وتقدم كل
+// مستخدم محفوظ باسمه فقط (RLS مالك فقط).
+
+import '../entities/learning_lesson.dart';
+
+/// مصدر دروس المسار وتقدم المستخدم فيها.
+abstract class LearningRepository {
+  /// كل دروس المسار مرتبة بمراحلها وترتيبها داخل المرحلة.
+  Future<List<LearningLesson>> getLessons();
+
+  /// معرّفات الدروس التي أكملها المستخدم الحالي.
+  Future<Set<String>> getCompletedSlugs();
+
+  /// حفظ إكمال درس مع نتيجة سؤاله التفاعلي.
+  Future<void> markCompleted(String slug, {required bool correct});
+}

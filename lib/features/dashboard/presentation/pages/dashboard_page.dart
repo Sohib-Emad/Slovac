@@ -23,30 +23,38 @@ import '../../../../core/widgets/app_shell.dart';
 import '../../../../core/widgets/bento_card.dart';
 import '../../domain/entities/dashboard_snapshot.dart';
 import '../../domain/repositories/dashboard_repository.dart';
+import '../../../learning/data/repositories/supabase_learning_repository.dart';
+import '../../../learning/domain/entities/learning_lesson.dart';
+import '../../../learning/domain/repositories/learning_repository.dart';
 import '../cubit/dashboard_cubit.dart';
 
 /// نقطة دخول شاشة لوحة التدريب: تنشئ الـ Cubit الذي يبدأ تحميل
 /// لقطة الملخّص فور فتح الشاشة، وتعرض جسم الشاشة بداخله.
 class DashboardPage extends StatelessWidget {
-  const DashboardPage({super.key, this.repository});
+  const DashboardPage({super.key, this.repository, this.learningRepository});
 
   /// مصدر البيانات؛ null يعني مستودع Supabase الحقيقي،
   /// والتيستات تمرّر مستودعها التجريبي هنا.
   final DashboardRepository? repository;
+
+  /// مصدر دروس المسار لبطاقة الدرس التالي؛ يُحقن في التيستات فقط.
+  final LearningRepository? learningRepository;
 
   @override
   Widget build(BuildContext context) => BlocProvider(
         create: (_) => repository == null
             ? DashboardCubit()
             : DashboardCubit(repository: repository!),
-        child: const _DashboardView(),
+        child: _DashboardView(learningRepository: learningRepository),
       );
 }
 
 /// جسم الشاشة داخل هيكل التطبيق المشترك، ويعيد البناء مع كل حالة
 /// جديدة من الـ Cubit (تحميل أو خطأ أو بيانات جاهزة).
 class _DashboardView extends StatelessWidget {
-  const _DashboardView();
+  const _DashboardView({this.learningRepository});
+
+  final LearningRepository? learningRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -81,15 +89,19 @@ class _DashboardView extends StatelessWidget {
             ),
           );
         } else {
-          body = _DashboardContent(data: state.snapshot!);
+          body = _DashboardContent(
+            data: state.snapshot!,
+            learningRepository: learningRepository,
+          );
         }
 
         return AppShell(
           activeRoute: AppRoutes.dashboard,
-          title: context.t('نظرة على تدريبك', 'Your Training Overview'),
+          title:
+              context.t('أنت هنا: لوحة تدريبك', 'You are here: your training'),
           subtitle: context.t(
-            'افهم المسألة بصرياً، وبعدين اكتب الحل بثقة',
-            'Understand visually, then code with confidence',
+            'خطوتك التالية في الأعلى، وأرقامك تحتها بمعنى كل رقم',
+            'Your next step is on top; your numbers and their meaning below',
           ),
           child: body,
         );
@@ -104,7 +116,9 @@ class _DashboardView extends StatelessWidget {
 /// الكارتان الصغيران والكارت الأسود، وعلى العرض الضيق تترتب الكروت
 /// عموديًّا: الصغيران، فالأسود، فالطويل، ثم البانر.
 class _DashboardContent extends StatelessWidget {
-  const _DashboardContent({required this.data});
+  const _DashboardContent({required this.data, this.learningRepository});
+
+  final LearningRepository? learningRepository;
 
   /// لقطة الملخّص الجاهزة التي تُرسم أرقامها في الكروت.
   final DashboardSnapshot data;
@@ -115,19 +129,25 @@ class _DashboardContent extends StatelessWidget {
       builder: (context, constraints) {
         // نقطة التحوّل: دون 900 بكسل لا يتّسع الصف لعمودين مريحين.
         final wide = constraints.maxWidth >= 900;
-        final banner = _NextSessionBanner(data: data);
+        final banner = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _NextLessonCard(repository: learningRepository),
+            _NextSessionBanner(data: data),
+          ],
+        );
 
         if (!wide) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              banner,
+              const SizedBox(height: 20),
               _SmallStatsRow(data: data),
               const SizedBox(height: 20),
               _PerformanceCard(data: data, fill: false),
               const SizedBox(height: 20),
               _SolvedCard(data: data, fill: false),
-              const SizedBox(height: 20),
-              banner,
             ],
           );
         }
@@ -144,6 +164,8 @@ class _DashboardContent extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            banner,
+            const SizedBox(height: 20),
             SizedBox(
               height: rowHeight,
               child: Row(
@@ -170,8 +192,6 @@ class _DashboardContent extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 20),
-            banner,
           ],
         );
       },
@@ -192,14 +212,22 @@ class _SmallStatsRow extends StatelessWidget {
     // في RTL أول كارت يظهر يمينًا: «أسرع حل» ثم «الدقة» كما في الفريم.
     final cards = <Widget>[
       _StatCard(
-        label: context.t('أسرع حل', 'Fastest Solve'),
+        label: context.t('أسرع حل مقبول', 'Fastest accepted solve'),
+        meaning: context.t(
+          'أقل زمن تنفيذ لحل AC سجلته',
+          'Lowest runtime of an accepted solve',
+        ),
         // زمن أسرع حل برقمين عشريين ووحدة ثانية لاتينية كما في الفريم.
         value: '${data.fastestSeconds.toStringAsFixed(2)}s',
         badge: 'AC',
         badgeColor: AppColors.lavender,
       ),
       _StatCard(
-        label: context.t('الدقة', 'Accuracy'),
+        label: context.t('دقة تسليماتك', 'Your submission accuracy'),
+        meaning: context.t(
+          'نسبة تسليماتك المقبولة من كل تسليماتك',
+          'Accepted share of all your submissions',
+        ),
         value: '${data.accuracy}%',
         badge: '+${data.accuracyDeltaPercent}%',
         badgeColor: AppColors.lime,
@@ -234,10 +262,14 @@ class _SmallStatsRow extends StatelessWidget {
 class _StatCard extends StatelessWidget {
   const _StatCard({
     required this.label,
+    required this.meaning,
     required this.value,
     required this.badge,
     required this.badgeColor,
   });
+
+  /// معنى الرقم بجملة قصيرة حتى لا يكون رقمًا مبهمًا.
+  final String meaning;
 
   /// عنوان الإحصائية (مثل «أسرع حل»).
   final String label;
@@ -283,6 +315,15 @@ class _StatCard extends StatelessWidget {
                   height: 1.1,
                 ),
               ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            meaning,
+            style: GoogleFonts.ibmPlexSansArabic(
+              color: context.subText,
+              fontSize: 13,
+              height: 1.5,
             ),
           ),
           const SizedBox(height: 10),
@@ -357,13 +398,15 @@ class _PerformanceCard extends StatelessWidget {
               Expanded(
                 child: _DarkNumber(
                   value: '${data.solutionStrength}%',
-                  label: context.t('قوة الحل', 'Solve Strength'),
+                  label: context.t('قوة الحل: نسبة قبول تسليماتك',
+                      'Solve strength: acceptance rate'),
                 ),
               ),
               Expanded(
                 child: _DarkNumber(
                   value: '${hours}h ${minutes}m',
-                  label: context.t('تدريب الأسبوع', 'Weekly Training'),
+                  label: context.t(
+                      'وقت تدريبك هذا الأسبوع', 'Your training time this week'),
                 ),
               ),
             ],
@@ -519,7 +562,8 @@ class _SolvedCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  context.t('مسائل اتحلت', 'Problems Solved'),
+                  context.t('مسائل حللتها وقُبلت',
+                      'Solved & accepted'),
                   style: GoogleFonts.cairo(
                     color: context.text,
                     fontSize: 24,
@@ -785,12 +829,30 @@ class _NextSessionBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // نصا البانر: العنوان العريض ووصف الجلسة تحته.
+    // أضعف موضوع من بيانات المستخدم هو سبب الخطوة التالية،
+    // والحساب الفارغ يرشد لأول فعل محدد بدل أرقام صفر مبهمة.
+    final weakest = data.topics.isEmpty
+        ? null
+        : data.topics.reduce((a, b) => a.percent <= b.percent ? a : b);
+    final why = data.solved == 0
+        ? context.t(
+            'لسه ما حللتش أول مسألة — ابدأ بمشهد بصري واحد واكتب حله، '
+                'وبعدها أرقامك هنا هتتبني من تسليماتك الحقيقية.',
+            'No solved problem yet — start with one visual scene and code it.',
+          )
+        : weakest == null
+            ? data.nextSessionDescription
+            : context.t(
+                '${data.nextSessionDescription} — لأن أضعف موضوع عندك '
+                    'دلوقتي هو ${weakest.name} بنسبة إتقان ${weakest.percent}%.',
+                '${data.nextSessionDescription} — weakest topic: '
+                    '${weakest.name} at ${weakest.percent}%.',
+              );
     final texts = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          context.t('جلستك الجاية', 'Your Next Session'),
+          context.t('خطوتك التالية الآن', 'Your next step now'),
           style: GoogleFonts.cairo(
             color: AppColors.onLime,
             fontSize: 26,
@@ -799,7 +861,7 @@ class _NextSessionBanner extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          data.nextSessionDescription,
+          why,
           style: GoogleFonts.ibmPlexSansArabic(
             color: AppColors.onLime,
             fontSize: 16,
@@ -828,7 +890,7 @@ class _NextSessionBanner extends StatelessWidget {
 
     // زر بدء المحاكاة الأسود، وينقّل إلى شاشة التدريب.
     final startButton = FilledButton(
-      onPressed: () => context.go(AppRoutes.training),
+      onPressed: () => context.go(AppRoutes.problems),
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.ink,
         foregroundColor: Colors.white,
@@ -839,7 +901,7 @@ class _NextSessionBanner extends StatelessWidget {
           fontWeight: FontWeight.w700,
         ),
       ),
-      child: Text(context.t('ابدأ المحاكاة', 'Start Simulation')),
+      child: Text(context.t('افتح مسألة اليوم', "Open today's problem")),
     );
 
     return BentoCard(
@@ -907,6 +969,120 @@ class _Badge extends StatelessWidget {
             fontWeight: FontWeight.w800,
             height: 1.2,
           ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// بطاقة الدرس التالي من مسار التعلم: أول درس لم يُكمل بعد مع
+/// هدفه ونسبة إتمام مرحلته، محسوبة من تقدم المستخدم الحقيقي.
+/// عند تعذر التحميل تختفي البطاقة بدل عرض بيانات تجريبية.
+class _NextLessonCard extends StatefulWidget {
+  const _NextLessonCard({this.repository});
+
+  final LearningRepository? repository;
+
+  @override
+  State<_NextLessonCard> createState() => _NextLessonCardState();
+}
+
+class _NextLessonCardState extends State<_NextLessonCard> {
+  LearningLesson? _next;
+  int _stageDone = 0;
+  int _stageTotal = 0;
+  bool _allDone = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final repository =
+        widget.repository ?? const SupabaseLearningRepository();
+    try {
+      final lessons = await repository.getLessons();
+      final completed = await repository.getCompletedSlugs();
+      if (!mounted || lessons.isEmpty) return;
+      LearningLesson? next;
+      for (final lesson in lessons) {
+        if (!completed.contains(lesson.slug)) {
+          next = lesson;
+          break;
+        }
+      }
+      final stage = next?.stage ?? lessons.last.stage;
+      final stageLessons = lessons.where((l) => l.stage == stage).toList();
+      setState(() {
+        _next = next;
+        _allDone = next == null;
+        _stageTotal = stageLessons.length;
+        _stageDone =
+            stageLessons.where((l) => completed.contains(l.slug)).length;
+      });
+    } catch (_) {
+      // بلا بيانات حقيقية لا نعرض بطاقة درس تجريبية.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final next = _next;
+    if (next == null && !_allDone) return const SizedBox.shrink();
+    final percent =
+        _stageTotal == 0 ? 0 : (_stageDone * 100 / _stageTotal).round();
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: BentoCard(
+        color: AppColors.lavender,
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _allDone
+                        ? 'أكملت مسار التعلم كله'
+                        : 'درسُك التالي في المسار: ${next!.title}',
+                    style: GoogleFonts.cairo(
+                      color: AppColors.ink,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    _allDone
+                        ? 'راجع بسرعة أو ادخل مسائل ICPC مباشرة.'
+                        : '${next!.goal} — أكملت $_stageDone من '
+                            '$_stageTotal في هذه المرحلة ($percent%).',
+                    style: GoogleFonts.ibmPlexSansArabic(
+                      color: AppColors.ink,
+                      fontSize: 14.5,
+                      height: 1.55,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 14),
+            FilledButton(
+              onPressed: () => context.go(
+                _allDone
+                    ? AppRoutes.learning
+                    : '${AppRoutes.lesson}?slug=${next!.slug}',
+              ),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.ink,
+                foregroundColor: Colors.white,
+              ),
+              child: Text(_allDone ? 'خريطة المسار' : 'افتح الدرس'),
+            ),
+          ],
         ),
       ),
     );

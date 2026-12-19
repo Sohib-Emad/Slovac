@@ -1,0 +1,230 @@
+{
+ "1730C": {
+  "statement": "عندك مصفوفة a فيها n عنصر. عاوز تختار مجموعة عناصر منها بحيث لا يكون أي عنصرين مختارين متجاورين في المصفوفة، ويكون مجموع العناصر المختارة أكبر ما يمكن. تقدر تسيب أي عنصر، ومش لازم تختار أي عنصر أصلًا لو كل القيم سالبة، وساعتها الإجابة صفر.",
+  "input": "السطر الأول فيه العدد n (عدد العناصر). السطر الثاني فيه n عدد صحيح a[1..n]، وهي قيم العناصر بالترتيب.",
+  "output": "اطبع عددًا واحدًا: أكبر مجموع ممكن لعناصر غير متجاورة.",
+  "sample_in": "5\n2 7 9 3 1",
+  "sample_out": "12",
+  "sample_expl": "أفضل اختيار هو 2 + 9 + 1 = 12، ولا يوجد عنصران مختاران متجاوران. أي اختيار آخر مجموعه أقل، مثل 7 + 3 = 10.",
+  "constraints": "1 ≤ n ≤ 2·10^5 ، وقيم العناصر بين ‎-10^9‎ و10^9، فالمجموع قد يتجاوز int واستخدم long long.",
+  "hints": [
+   "عند كل عنصر عندك قراران بس: تاخده أو تسيبه. فكّر في أفضل نتيجة بعد ما تعدّي أول i عناصر.",
+   "عرّف dp[i] كأكبر مجموع من أول i عناصر، وdp[0] = 0 قبل أي عنصر.",
+   "dp[i] = max(dp[i-1] , dp[i-2] + a[i]) لأن أخذ العنصر يمنع أخذ جاره السابق.",
+   "الحل الكامل: املأ dp من الشمال لليمين بمعادلة القرارين واطبع dp[n]، واستخدم long long."
+  ],
+  "starter_cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<long long> a(n + 1);\n    for (int i = 1; i <= n; i++) cin >> a[i];\n\n    // dp[i]: أكبر مجموع من أول i عناصر من غير تجاور\n    vector<long long> dp(n + 1, 0);\n    for (int i = 1; i <= n; i++) {\n        // اكتب هنا قرار العنصر a[i]: تسيبه فتفضل dp[i-1]،\n        // أو تاخده مع dp[i-2]، وخد الأكبر في dp[i]\n    }\n    cout << dp[n] << \"\\n\";\n    return 0;\n}",
+  "starter_py": "import sys\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n, a = data[0], data[1:1 + data[0]]\n    # dp[i]: أكبر مجموع من أول i عناصر من غير تجاور\n    dp = [0] * (n + 1)\n    for i in range(1, n + 1):\n        pass  # اكتب هنا قرار العنصر a[i-1]: تسيبه أو تاخده مع dp[i-2]\n    print(dp[n])\n\nif __name__ == \"__main__\":\n    main()",
+  "solution_cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<long long> a(n + 1);\n    for (int i = 1; i <= n; i++) cin >> a[i];\n\n    // dp[i]: أكبر مجموع من أول i عناصر من غير تجاور\n    vector<long long> dp(n + 1, 0);\n    for (int i = 1; i <= n; i++) {\n        long long skip = dp[i - 1];              // نسيب a[i]\n        long long take = a[i] + (i >= 2 ? dp[i - 2] : 0);  // ناخده\n        dp[i] = max(skip, take);\n    }\n    cout << dp[n] << \"\\n\";\n    return 0;\n}",
+  "solution_py": "import sys\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n, a = data[0], data[1:1 + data[0]]\n    # dp[i]: أكبر مجموع من أول i عناصر من غير تجاور\n    dp = [0] * (n + 1)\n    for i in range(1, n + 1):\n        take = a[i - 1] + (dp[i - 2] if i >= 2 else 0)\n        dp[i] = max(dp[i - 1], take)\n    print(dp[n])\n\nif __name__ == \"__main__\":\n    main()"
+ },
+ "1791F": {
+  "statement": "عندك رسم غير موجّه فيه n عقدة مرقمة من 1 إلى n وm حافة. المكوّن المتصل هو مجموعة عقد تقدر توصل بين أي عقدتين فيها بمسار من الحواف، ولا توجد حافة تصلها بعقد خارجها. احسب عدد المكونات المتصلة وحجم كل مكوّن (عدد عقده). العقدة المعزولة بلا حواف مكوّن لوحدها حجمه 1.",
+  "input": "السطر الأول فيه n وm. بعدها m سطر، كل سطر فيه عقدتان u وv بينهما حافة غير موجهة.",
+  "output": "اطبع في السطر الأول عدد المكونات، وفي السطر الثاني أحجام المكونات مرتبة تنازليًا ومفصولة بمسافات.",
+  "sample_in": "7 5\n1 2\n2 3\n3 1\n3 4\n5 6",
+  "sample_out": "3\n4 2 1",
+  "sample_expl": "العقد 1 و2 و3 و4 متصلة ببعضها فهي مكوّن حجمه 4، والعقدتان 5 و6 مكوّن حجمه 2، والعقدة 7 معزولة فهي مكوّن حجمه 1. المجموع 3 مكونات.",
+  "constraints": "1 ≤ n ≤ 2·10^5 ، و0 ≤ m ≤ 2·10^5 ، ولا توجد حواف مكررة أو حلقات ذاتية.",
+  "hints": [
+   "كل مرة تبدأ بحثًا (BFS أو DFS) من عقدة لم تُزار بعد، فأنت اكتشفت مكوّنًا جديدًا.",
+   "علّم العقدة كمُزارة قبل دفع جيرانها في الطابور حتى لا تُحسب مرتين.",
+   "عدّ العقد التي يزورها كل بحث، فهذا هو حجم المكوّن، واجمع الأحجام كلها.",
+   "الحل الكامل: ابنِ قوائم الجيران، ولكل عقدة غير مُزارة شغّل BFS وعدّ عقده، ثم رتّب الأحجام تنازليًا واطبعها."
+  ],
+  "starter_cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int n, m;\n    if (!(cin >> n >> m)) return 0;\n    vector<vector<int>> adj(n + 1);\n    for (int i = 0; i < m; i++) {\n        int u, v;\n        cin >> u >> v;\n        adj[u].push_back(v);\n        adj[v].push_back(u);\n    }\n\n    vector<int> visited(n + 1, 0);\n    vector<int> sizes;\n    for (int start = 1; start <= n; start++) {\n        if (visited[start]) continue;\n        // اكتب هنا بحث BFS من start: علّم المُزار وعدّ عقد المكوّن\n        // ثم ضع حجمه في sizes\n    }\n    sort(sizes.rbegin(), sizes.rend());\n    cout << sizes.size() << \"\\n\";\n    for (size_t i = 0; i < sizes.size(); i++)\n        cout << sizes[i] << (i + 1 == sizes.size() ? '\\n' : ' ');\n    return 0;\n}",
+  "starter_py": "import sys\nfrom collections import deque\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n, m = data[0], data[1]\n    adj = [[] for _ in range(n + 1)]\n    idx = 2\n    for _ in range(m):\n        u, v = data[idx], data[idx + 1]\n        idx += 2\n        adj[u].append(v)\n        adj[v].append(u)\n    visited = [False] * (n + 1)\n    sizes = []\n    for start in range(1, n + 1):\n        if visited[start]:\n            continue\n        pass  # اكتب هنا بحث BFS من start وعدّ عقد المكوّن في sizes\n    sizes.sort(reverse=True)\n    print(len(sizes))\n    print(' '.join(map(str, sizes)))\n\nif __name__ == \"__main__\":\n    main()",
+  "solution_cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int n, m;\n    if (!(cin >> n >> m)) return 0;\n    vector<vector<int>> adj(n + 1);\n    for (int i = 0; i < m; i++) {\n        int u, v;\n        cin >> u >> v;\n        adj[u].push_back(v);\n        adj[v].push_back(u);\n    }\n\n    vector<int> visited(n + 1, 0);\n    vector<int> sizes;\n    queue<int> q;\n    for (int start = 1; start <= n; start++) {\n        if (visited[start]) continue;\n        // بداية مكوّن جديد من عقدة لم تُزار\n        int size = 0;\n        visited[start] = 1;\n        q.push(start);\n        while (!q.empty()) {\n            int u = q.front(); q.pop();\n            size++;\n            for (int v : adj[u]) if (!visited[v]) {\n                visited[v] = 1;\n                q.push(v);\n            }\n        }\n        sizes.push_back(size);\n    }\n    sort(sizes.rbegin(), sizes.rend());\n    cout << sizes.size() << \"\\n\";\n    for (size_t i = 0; i < sizes.size(); i++)\n        cout << sizes[i] << (i + 1 == sizes.size() ? '\\n' : ' ');\n    return 0;\n}",
+  "solution_py": "import sys\nfrom collections import deque\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n, m = data[0], data[1]\n    adj = [[] for _ in range(n + 1)]\n    idx = 2\n    for _ in range(m):\n        u, v = data[idx], data[idx + 1]\n        idx += 2\n        adj[u].append(v)\n        adj[v].append(u)\n    visited = [False] * (n + 1)\n    sizes = []\n    for start in range(1, n + 1):\n        if visited[start]:\n            continue\n        size = 0\n        visited[start] = True\n        q = deque([start])\n        while q:\n            u = q.popleft()\n            size += 1\n            for v in adj[u]:\n                if not visited[v]:\n                    visited[v] = True\n                    q.append(v)\n        sizes.append(size)\n    sizes.sort(reverse=True)\n    print(len(sizes))\n    print(' '.join(map(str, sizes)))\n\nif __name__ == \"__main__\":\n    main()"
+ },
+ "1846E": {
+  "statement": "عندك n نشاط، وكل نشاط له وقت بداية start ووقت نهاية end. نشاطان يتعارضان إذا تداخل وقتاهما، لكن النشاط الذي يبدأ في نفس لحظة انتهاء نشاط آخر لا يتعارض معه. اختر أكبر عدد ممكن من الأنشطة بحيث لا يتعارض أي اثنين من المختارة، واطبع هذا العدد.",
+  "input": "السطر الأول فيه العدد n. بعدها n سطر، كل سطر فيه start وend لنشاط واحد، وstart أصغر من end دائمًا.",
+  "output": "اطبع عددًا واحدًا: أكبر عدد أنشطة يمكن اختيارها دون أي تعارض.",
+  "sample_in": "6\n1 3\n2 5\n4 6\n5 7\n7 9\n8 10",
+  "sample_out": "3",
+  "sample_expl": "نختار النشاط (1,3) ثم (4,6) ثم (7,9): ثلاثة أنشطة لا تتداخل. النشاط (2,5) يتعارض مع الأول، و(5,7) يتعارض مع الثاني، و(8,10) يتعارض مع الثالث، فلا يمكن اختيار أكثر من 3.",
+  "constraints": "1 ≤ n ≤ 2·10^5 ، والأوقات بين 0 و10^9.",
+  "hints": [
+   "الترتيب الصحيح هو مفتاح المسألة: رتّب الأنشطة حسب وقت النهاية لا البداية.",
+   "النشاط الذي ينتهي أولًا يترك أكبر مساحة ممكنة لباقي الأنشطة، فاختياره لا يضر أبدًا.",
+   "احتفظ بوقت نهاية آخر نشاط اخترته last_end، واختر النشاط التالي إذا كان start أكبر من أو يساوي last_end.",
+   "الحل الكامل: رتّب بالنهاية، وامشِ على الأنشطة واختر كل نشاط يبدأ بعد نهاية آخر مختار أو عندها، وعدّ المختارة."
+  ],
+  "starter_cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<pair<long long, long long>> activities(n);  // (النهاية، البداية)\n    for (auto &act : activities) {\n        long long start, end;\n        cin >> start >> end;\n        act = {end, start};\n    }\n    sort(activities.begin(), activities.end());  // الترتيب بوقت النهاية\n\n    int chosen = 0;\n    long long last_end = LLONG_MIN;\n    for (auto [end, start] : activities) {\n        // اكتب هنا شرط اختيار النشاط: يبدأ بعد last_end أو عندها،\n        // وعند الاختيار زوّد chosen وحدّث last_end\n    }\n    cout << chosen << \"\\n\";\n    return 0;\n}",
+  "starter_py": "import sys\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n = data[0]\n    activities = []\n    idx = 1\n    for _ in range(n):\n        start, end = data[idx], data[idx + 1]\n        idx += 2\n        activities.append((end, start))\n    activities.sort()  # الترتيب بوقت النهاية\n    chosen = 0\n    last_end = -10**18\n    for end, start in activities:\n        pass  # اكتب هنا شرط الاختيار وتحديث chosen وlast_end\n    print(chosen)\n\nif __name__ == \"__main__\":\n    main()",
+  "solution_cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<pair<long long, long long>> activities(n);  // (النهاية، البداية)\n    for (auto &act : activities) {\n        long long start, end;\n        cin >> start >> end;\n        act = {end, start};\n    }\n    // نرتب بوقت النهاية: اللي يخلص بدري يسيب مساحة أكبر\n    sort(activities.begin(), activities.end());\n\n    int chosen = 0;\n    long long last_end = LLONG_MIN;\n    for (auto [end, start] : activities) {\n        if (start >= last_end) {  // لا تعارض مع آخر نشاط مختار\n            chosen++;\n            last_end = end;\n        }\n    }\n    cout << chosen << \"\\n\";\n    return 0;\n}",
+  "solution_py": "import sys\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n = data[0]\n    activities = []\n    idx = 1\n    for _ in range(n):\n        start, end = data[idx], data[idx + 1]\n        idx += 2\n        activities.append((end, start))  # الترتيب بالنهاية أولًا\n    activities.sort()\n    chosen = 0\n    last_end = -10**18\n    for end, start in activities:\n        if start >= last_end:  # لا تعارض مع آخر نشاط مختار\n            chosen += 1\n            last_end = end\n    print(chosen)\n\nif __name__ == \"__main__\":\n    main()"
+ },
+ "1675C": {
+  "statement": "عندك شبكة فيها rows صف وcols عمود. تبدأ من الخلية في الركن العلوي الأيسر، وعاوز توصل للخلية في الركن السفلي الأيمن. في كل خطوة تقدر تتحرك خلية واحدة يمينًا أو خلية واحدة لأسفل فقط، ولا يمكنك الرجوع. احسب عدد الطرق المختلفة للوصول، واطبعه modulo 1000000007.",
+  "input": "سطر واحد فيه العددان rows وcols: عدد صفوف الشبكة وأعمدتها.",
+  "output": "اطبع عدد الطرق من البداية للنهاية modulo 1000000007.",
+  "sample_in": "3 4",
+  "sample_out": "10",
+  "sample_expl": "كل طريق فيه حركتان لأسفل و3 حركات يمين بترتيب ما، وعدد الترتيبات هو اختيار موضعي الحركتين لأسفل من 5 حركات = 10. وبالجدول: كل خلية تجمع طرق الخلية فوقها والخلية يسارها حتى تصل خلية النهاية إلى 10.",
+  "constraints": "1 ≤ rows, cols ≤ 1000 ، والناتج modulo 10^9+7.",
+  "hints": [
+   "أي طريق لخلية يأتي من مكانين فقط: الخلية فوقها أو الخلية يسارها.",
+   "خلايا الصف الأول والعمود الأول لها طريق واحد فقط، لأن الحركة فيها اتجاه واحد.",
+   "عرّف dp[i][j] بعدد طرق الخلية (i,j)، فهي dp[i-1][j] + dp[i][j-1] مع أخذ modulo.",
+   "الحل الكامل: هيّئ أول صف وعمود بواحد، واملأ الجدول صفًا صفًا بجمع فوق ويسار، والإجابة في آخر خلية."
+  ],
+  "starter_cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int rows, cols;\n    if (!(cin >> rows >> cols)) return 0;\n    const long long MOD = 1000000007LL;\n    // dp[i][j]: عدد الطرق للخلية (i,j) يمينًا أو لأسفل\n    vector<vector<long long>> dp(rows, vector<long long>(cols, 0));\n    for (int i = 0; i < rows; i++) dp[i][0] = 1;\n    for (int j = 0; j < cols; j++) dp[0][j] = 1;\n    for (int i = 1; i < rows; i++)\n        for (int j = 1; j < cols; j++) {\n            // اكتب هنا dp[i][j] من الخلية فوقها والخلية يسارها مع MOD\n        }\n    cout << dp[rows - 1][cols - 1] << \"\\n\";\n    return 0;\n}",
+  "starter_py": "import sys\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    if len(data) < 2:\n        return\n    rows, cols = data[0], data[1]\n    MOD = 10**9 + 7\n    dp = [[1] * cols for _ in range(rows)]\n    for i in range(1, rows):\n        for j in range(1, cols):\n            pass  # اكتب هنا dp[i][j] من فوق ويسار مع MOD\n    print(dp[rows - 1][cols - 1])\n\nif __name__ == \"__main__\":\n    main()",
+  "solution_cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int rows, cols;\n    if (!(cin >> rows >> cols)) return 0;\n    const long long MOD = 1000000007LL;\n    // dp[i][j]: عدد الطرق للخلية (i,j) بالتحرك يمينًا أو لأسفل\n    vector<vector<long long>> dp(rows, vector<long long>(cols, 0));\n    for (int i = 0; i < rows; i++) dp[i][0] = 1;  // العمود الأول\n    for (int j = 0; j < cols; j++) dp[0][j] = 1;  // الصف الأول\n    for (int i = 1; i < rows; i++)\n        for (int j = 1; j < cols; j++)\n            dp[i][j] = (dp[i - 1][j] + dp[i][j - 1]) % MOD;\n    cout << dp[rows - 1][cols - 1] << \"\\n\";\n    return 0;\n}",
+  "solution_py": "import sys\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    if len(data) < 2:\n        return\n    rows, cols = data[0], data[1]\n    MOD = 10**9 + 7\n    # dp[i][j]: عدد الطرق للخلية (i,j)\n    dp = [[1] * cols for _ in range(rows)]\n    for i in range(1, rows):\n        for j in range(1, cols):\n            dp[i][j] = (dp[i - 1][j] + dp[i][j - 1]) % MOD\n    print(dp[rows - 1][cols - 1])\n\nif __name__ == \"__main__\":\n    main()"
+ },
+ "1705E": {
+  "statement": "عندك رسم غير موجّه وغير موزون فيه n عقدة وm حافة. الدورة هي مسار يبدأ وينتهي عند نفس العقدة دون تكرار عقد في المنتصف، وطولها هو عدد حوافها. أوجد طول أقصر دورة في الرسم، واطبع ‎-1‎ إذا لم توجد أي دورة.",
+  "input": "السطر الأول فيه n وm. بعدها m سطر، كل سطر فيه عقدتان u وv بينهما حافة.",
+  "output": "اطبع طول أقصر دورة، أو ‎-1‎ إذا كان الرسم بلا دورات.",
+  "sample_in": "5 5\n1 2\n2 3\n3 4\n4 2\n4 5",
+  "sample_out": "3",
+  "sample_expl": "المثلث 2-3-4 دورة طولها 3، وهي أقصر دورة ممكنة في رسم بسيط، فالإجابة 3.",
+  "constraints": "1 ≤ n ≤ 2000 ، و0 ≤ m ≤ 2·10^5 ، ولا توجد حواف مكررة أو حلقات ذاتية.",
+  "hints": [
+   "شغّل BFS من كل عقدة، لأن أقصر دورة قد تبدأ من أي مكان في الرسم.",
+   "أثناء BFS، الحافة التي تصل عقدتين مُزارتين وليست حافة أب وابن هي التي تُغلق دورة.",
+   "طول الدورة المُغلقة بحافة (u,v) هو dist[u] + dist[v] + 1.",
+   "الحل الكامل: BFS من كل عقدة مع حفظ المسافة والأب، وحدّث الإجابة عند كل حافة تُغلق دورة، واطبع ‎-1‎ إن بقيت بلا قيمة."
+  ],
+  "starter_cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int n, m;\n    if (!(cin >> n >> m)) return 0;\n    vector<vector<int>> adj(n + 1);\n    for (int i = 0; i < m; i++) {\n        int u, v;\n        cin >> u >> v;\n        adj[u].push_back(v);\n        adj[v].push_back(u);\n    }\n\n    const int INF = 1e9;\n    int answer = INF;\n    for (int source = 1; source <= n; source++) {\n        // اكتب هنا BFS من source مع dist وparent، وعند حافة تصل\n        // عقدتين مُزارتين وليست أبًا وابنًا حدّث answer\n    }\n    cout << (answer == INF ? -1 : answer) << \"\\n\";\n    return 0;\n}",
+  "starter_py": "import sys\nfrom collections import deque\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n, m = data[0], data[1]\n    adj = [[] for _ in range(n + 1)]\n    idx = 2\n    for _ in range(m):\n        u, v = data[idx], data[idx + 1]\n        idx += 2\n        adj[u].append(v)\n        adj[v].append(u)\n    answer = 10**9\n    for source in range(1, n + 1):\n        pass  # اكتب هنا BFS من source وحدّث answer عند إغلاق دورة\n    print(-1 if answer == 10**9 else answer)\n\nif __name__ == \"__main__\":\n    main()",
+  "solution_cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int n, m;\n    if (!(cin >> n >> m)) return 0;\n    vector<vector<int>> adj(n + 1);\n    for (int i = 0; i < m; i++) {\n        int u, v;\n        cin >> u >> v;\n        adj[u].push_back(v);\n        adj[v].push_back(u);\n    }\n\n    const int INF = 1e9;\n    int answer = INF;\n    vector<int> dist(n + 1), parent(n + 1);\n    queue<int> q;\n    for (int source = 1; source <= n; source++) {\n        fill(dist.begin(), dist.end(), -1);\n        fill(parent.begin(), parent.end(), -1);\n        dist[source] = 0;\n        q.push(source);\n        while (!q.empty()) {\n            int u = q.front(); q.pop();\n            for (int v : adj[u]) {\n                if (dist[v] == -1) {\n                    dist[v] = dist[u] + 1;\n                    parent[v] = u;\n                    q.push(v);\n                } else if (v != parent[u] && u != parent[v]) {\n                    // حافة تُغلق دورة طولها dist[u] + dist[v] + 1\n                    answer = min(answer, dist[u] + dist[v] + 1);\n                }\n            }\n        }\n    }\n    cout << (answer == INF ? -1 : answer) << \"\\n\";\n    return 0;\n}",
+  "solution_py": "import sys\nfrom collections import deque\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n, m = data[0], data[1]\n    adj = [[] for _ in range(n + 1)]\n    idx = 2\n    for _ in range(m):\n        u, v = data[idx], data[idx + 1]\n        idx += 2\n        adj[u].append(v)\n        adj[v].append(u)\n    answer = 10**9\n    for source in range(1, n + 1):\n        dist = [-1] * (n + 1)\n        parent = [-1] * (n + 1)\n        dist[source] = 0\n        q = deque([source])\n        while q:\n            u = q.popleft()\n            for v in adj[u]:\n                if dist[v] == -1:\n                    dist[v] = dist[u] + 1\n                    parent[v] = u\n                    q.append(v)\n                elif v != parent[u] and u != parent[v]:\n                    answer = min(answer, dist[u] + dist[v] + 1)\n    print(-1 if answer == 10**9 else answer)\n\nif __name__ == \"__main__\":\n    main()"
+ },
+ "1741B": {
+  "statement": "عندك مصفوفة a فيها n عنصر. عاوز تقسمها عند موضع واحد إلى جزأين متتاليين غير فارغين: جزء أيسر وجزء أيمن، بحيث يكون مجموع عناصر الجزء الأيسر مساويًا لمجموع عناصر الجزء الأيمن. حدّد هل هذا التقسيم ممكن أم لا.",
+  "input": "السطر الأول فيه العدد n. السطر الثاني فيه n عدد صحيح هي عناصر المصفوفة بالترتيب.",
+  "output": "اطبع YES إذا وُجد موضع تقسيم يجعل المجموعين متساويين، واطبع NO غير ذلك.",
+  "sample_in": "5\n1 2 3 4 2",
+  "sample_out": "YES",
+  "sample_expl": "المجموع الكلي 12، ونصفه 6. التقسيم بعد العنصر الثالث يعطي [1, 2, 3] مجموعها 6 و[4, 2] مجموعها 6، فالإجابة YES.",
+  "constraints": "2 ≤ n ≤ 2·10^5 ، وقيم العناصر بين ‎-10^9‎ و10^9، فاستخدم long long للمجاميع.",
+  "hints": [
+   "لو المجموع الكلي فردي فالتقسيم مستحيل فورًا، لأن كل جزء لازم يساوي نصف الكلي.",
+   "امشِ من الشمال بمجموع تراكمي prefix، ودوّر على موضع يصل فيه لنصف المجموع الكلي.",
+   "لا تنسَ أن الجزأين غير فارغين: موضع التقسيم لا يكون بعد آخر عنصر.",
+   "الحل الكامل: احسب المجموع الكلي، ولو فردي اطبع NO، غير ذلك امشِ بالمجموع التراكمي واطبع YES عند بلوغ النصف قبل آخر عنصر."
+  ],
+  "starter_cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<long long> a(n);\n    long long total = 0;\n    for (auto &x : a) { cin >> x; total += x; }\n\n    bool possible = false;\n    long long prefix = 0;\n    for (int i = 0; i + 1 < n; i++) {  // الجزء الأيمن غير فارغ\n        prefix += a[i];\n        // اكتب هنا شرط التقسيم: prefix يساوي نصف total\n    }\n    cout << (possible ? \"YES\" : \"NO\") << \"\\n\";\n    return 0;\n}",
+  "starter_py": "import sys\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n, a = data[0], data[1:1 + data[0]]\n    total = sum(a)\n    possible = False\n    prefix = 0\n    for i in range(n - 1):\n        prefix += a[i]\n        pass  # اكتب هنا شرط التقسيم: prefix يساوي نصف total\n    print(\"YES\" if possible else \"NO\")\n\nif __name__ == \"__main__\":\n    main()",
+  "solution_cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<long long> a(n);\n    long long total = 0;\n    for (auto &x : a) { cin >> x; total += x; }\n\n    if (total % 2 != 0) {  // مجموع فردي لا ينقسم نصفين متساويين\n        cout << \"NO\\n\";\n        return 0;\n    }\n    long long prefix = 0;\n    for (int i = 0; i + 1 < n; i++) {  // الجزء الأيمن غير فارغ\n        prefix += a[i];\n        if (prefix * 2 == total) {\n            cout << \"YES\\n\";\n            return 0;\n        }\n    }\n    cout << \"NO\\n\";\n    return 0;\n}",
+  "solution_py": "import sys\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n, a = data[0], data[1:1 + data[0]]\n    total = sum(a)\n    if total % 2 != 0:\n        print(\"NO\")\n        return\n    prefix = 0\n    for i in range(n - 1):  # الجزء الأيمن غير فارغ\n        prefix += a[i]\n        if prefix * 2 == total:\n            print(\"YES\")\n            return\n    print(\"NO\")\n\nif __name__ == \"__main__\":\n    main()"
+ },
+ "1805C": {
+  "statement": "عندك شجرة فيها n عقدة مرقمة من 1 إلى n، أي رسم متصل بلا دورات وله n-1 حافة. قطر الشجرة هو أطول مسافة (بعدد الحواف) بين أي عقدتين فيها. احسب طول القطر.",
+  "input": "السطر الأول فيه العدد n. بعدها n-1 سطر، كل سطر فيه عقدتان u وv بينهما حافة في الشجرة.",
+  "output": "اطبع عددًا واحدًا: طول قطر الشجرة بعدد الحواف.",
+  "sample_in": "7\n1 2\n2 3\n3 4\n3 5\n5 6\n2 7",
+  "sample_out": "4",
+  "sample_expl": "أطول مسار هو 1-2-3-5-6 وطوله 4 حواف، ولا يوجد مسار أطول، فالقطر 4.",
+  "constraints": "1 ≤ n ≤ 2·10^5 ، والمدخلات شجرة صحيحة دائمًا.",
+  "hints": [
+   "أبعد عقدة عن أي بداية عشوائية لازم تكون طرفًا من طرفي القطر.",
+   "شغّل بحثًا (BFS أو DFS) من العقدة 1 واعثر على أبعد عقدة عنها، سمّها A.",
+   "شغّل بحثًا ثانيًا من A، وأكبر مسافة تصلها هي طول القطر.",
+   "الحل الكامل: بحثان فقط، الأول لإيجاد طرف القطر والثاني لقياس طوله، وصفّر المسافات بينهما."
+  ],
+  "starter_cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<vector<int>> adj(n + 1);\n    for (int i = 0; i + 1 < n; i++) {\n        int u, v;\n        cin >> u >> v;\n        adj[u].push_back(v);\n        adj[v].push_back(u);\n    }\n\n    // اكتب هنا دالة بحث تعيد أبعد عقدة عن بداية ومسافتها،\n    // ثم استخدمها مرتين: مرة لإيجاد طرف القطر ومرة لقياس طوله\n    int diameter = 0;\n    cout << diameter << \"\\n\";\n    return 0;\n}",
+  "starter_py": "import sys\nfrom collections import deque\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n = data[0]\n    adj = [[] for _ in range(n + 1)]\n    idx = 1\n    for _ in range(max(0, n - 1)):\n        u, v = data[idx], data[idx + 1]\n        idx += 2\n        adj[u].append(v)\n        adj[v].append(u)\n    diameter = 0\n    # اكتب هنا بحثين: الأول لإيجاد طرف القطر والثاني لقياس طوله\n    print(diameter)\n\nif __name__ == \"__main__\":\n    main()",
+  "solution_cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int n;\n    if (!(cin >> n)) return 0;\n    vector<vector<int>> adj(n + 1);\n    for (int i = 0; i + 1 < n; i++) {\n        int u, v;\n        cin >> u >> v;\n        adj[u].push_back(v);\n        adj[v].push_back(u);\n    }\n\n    // بحث يعيد أبعد عقدة عن البداية ومسافتها\n    auto farthest = [&](int source) {\n        vector<int> dist(n + 1, -1);\n        queue<int> q;\n        dist[source] = 0;\n        q.push(source);\n        int best = source;\n        while (!q.empty()) {\n            int u = q.front(); q.pop();\n            if (dist[u] > dist[best]) best = u;\n            for (int v : adj[u]) if (dist[v] == -1) {\n                dist[v] = dist[u] + 1;\n                q.push(v);\n            }\n        }\n        return pair<int, int>(best, dist[best]);\n    };\n\n    int endpoint = farthest(1).first;       // طرف القطر\n    int diameter = farthest(endpoint).second;\n    cout << diameter << \"\\n\";\n    return 0;\n}",
+  "solution_py": "import sys\nfrom collections import deque\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n = data[0]\n    adj = [[] for _ in range(n + 1)]\n    idx = 1\n    for _ in range(max(0, n - 1)):\n        u, v = data[idx], data[idx + 1]\n        idx += 2\n        adj[u].append(v)\n        adj[v].append(u)\n\n    def farthest(source):\n        dist = [-1] * (n + 1)\n        dist[source] = 0\n        q = deque([source])\n        best = source\n        while q:\n            u = q.popleft()\n            if dist[u] > dist[best]:\n                best = u\n            for v in adj[u]:\n                if dist[v] == -1:\n                    dist[v] = dist[u] + 1\n                    q.append(v)\n        return best, dist[best]\n\n    endpoint, _ = farthest(1)          # طرف القطر\n    _, diameter = farthest(endpoint)   # طول القطر\n    print(diameter)\n\nif __name__ == \"__main__\":\n    main()"
+ },
+ "1715B": {
+  "statement": "عندك نص s من حروف إنجليزية صغيرة. البادئة هي بداية النص، وعاوز أطول بادئة من s تظهر مرة أخرى داخل النص في موضع مختلف عن البداية (ويمكن أن تتداخل مع ظهورها الأول). أوجد طول هذه البادئة والبادئة نفسها، واطبع 0 فقط إذا لم تتكرر أي بادئة.",
+  "input": "سطر واحد فيه النص s دون مسافات.",
+  "output": "اطبع في السطر الأول طول أطول بادئة مكررة، وإذا كان الطول أكبر من صفر اطبع البادئة نفسها في السطر الثاني.",
+  "sample_in": "ababab",
+  "sample_out": "4\nabab",
+  "sample_expl": "البادئة abab تظهر عند الموضع 0 وعند الموضع 2، وطولها 4. البادئة الأطول ababa لا تظهر مرة أخرى، فالإجابة abab.",
+  "constraints": "1 ≤ طول النص ≤ 2·10^5 ، والحروف إنجليزية صغيرة فقط.",
+  "hints": [
+   "دالة البادئة pi من KMP تحسب لكل موضع طول أطول بادئة هي أيضًا لاحقة حتى هذا الموضع.",
+   "pi[i] تُبنى على pi[i-1]، فلا نعيد مقارنة الحروف من الصفر أبدًا.",
+   "أكبر قيمة في pi هي طول أطول بادئة ظهرت مرة أخرى، بشرط أن يكون الظهور الثاني قبل نهاية النص.",
+   "الحل الكامل: احسب pi لكل المواضع، وخذ أكبر قيمة، واطبع طولها وأول هذا العدد من الحروف."
+  ],
+  "starter_cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    string s;\n    if (!(cin >> s)) return 0;\n    int n = (int)s.size();\n    // pi[i]: طول أطول بادئة صحيحة حتى i وهي لاحقة أيضًا\n    vector<int> pi(n, 0);\n    for (int i = 1; i < n; i++) {\n        // اكتب هنا حساب pi[i] من pi[i-1] مع التراجع عند عدم التطابق\n    }\n    int best = 0;\n    for (int v : pi) best = max(best, v);\n    cout << best << \"\\n\";\n    if (best > 0) cout << s.substr(0, best) << \"\\n\";\n    return 0;\n}",
+  "starter_py": "import sys\n\ndef main():\n    parts = sys.stdin.read().strip().split()\n    if not parts:\n        return\n    s = parts[0]\n    n = len(s)\n    pi = [0] * n\n    for i in range(1, n):\n        pass  # اكتب هنا حساب pi[i] من pi[i-1] مع التراجع\n    best = max(pi) if pi else 0\n    print(best)\n    if best > 0:\n        print(s[:best])\n\nif __name__ == \"__main__\":\n    main()",
+  "solution_cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    string s;\n    if (!(cin >> s)) return 0;\n    int n = (int)s.size();\n    // pi[i]: طول أطول بادئة صحيحة حتى i وهي لاحقة أيضًا\n    vector<int> pi(n, 0);\n    for (int i = 1; i < n; i++) {\n        int j = pi[i - 1];\n        while (j > 0 && s[i] != s[j]) j = pi[j - 1];\n        if (s[i] == s[j]) j++;\n        pi[i] = j;\n    }\n    int best = 0;\n    for (int v : pi) best = max(best, v);\n    cout << best << \"\\n\";\n    if (best > 0) cout << s.substr(0, best) << \"\\n\";\n    return 0;\n}",
+  "solution_py": "import sys\n\ndef main():\n    s = sys.stdin.read().strip().split()\n    if not s:\n        return\n    s = s[0]\n    n = len(s)\n    # pi[i]: طول أطول بادئة صحيحة حتى i وهي لاحقة أيضًا\n    pi = [0] * n\n    for i in range(1, n):\n        j = pi[i - 1]\n        while j > 0 and s[i] != s[j]:\n            j = pi[j - 1]\n        if s[i] == s[j]:\n            j += 1\n        pi[i] = j\n    best = max(pi) if pi else 0\n    print(best)\n    if best > 0:\n        print(s[:best])\n\nif __name__ == \"__main__\":\n    main()"
+ },
+ "1690D": {
+  "statement": "أرقام تصل واحدًا بعد الآخر في تيار من n رقم. بعد وصول كل رقم، احسب وسيط كل الأرقام التي وصلت حتى الآن: هو الرقم الأوسط بعد ترتيبها، وإذا كان عددها زوجيًا فالوسيط هو متوسط الرقمين الأوسطين. اطبع الوسيط بعد كل إضافة.",
+  "input": "السطر الأول فيه العدد n. السطر الثاني فيه n عدد صحيح بترتيب وصولها في التيار.",
+  "output": "اطبع n سطر، في كل سطر وسيط الأرقام الواصلة حتى هذا الرقم. اطبع العدد الصحيح دون كسور، واطبع النصف بصيغة مثل 3.5.",
+  "sample_in": "5\n5 2 8 1 9",
+  "sample_out": "5\n3.5\n5\n3.5\n5",
+  "sample_expl": "بعد 5 الوسيط 5. بعد إضافة 2 يصبح الترتيب [2,5] والوسيط (2+5)/2 = 3.5. بعد 8 الترتيب [2,5,8] والوسيط 5. بعد 1 الترتيب [1,2,5,8] والوسيط 3.5. بعد 9 الترتيب [1,2,5,8,9] والوسيط 5.",
+  "constraints": "1 ≤ n ≤ 2·10^5 ، وقيم الأرقام بين ‎-10^9‎ و10^9.",
+  "hints": [
+   "قسّم الأرقام الواصلة نصفين: نصف أصغر ونصف أكبر، والوسيط دائمًا عند حدود النصفين.",
+   "استخدم كومة عظمى (max-heap) للنصف الأصغر قمتها أكبرهم، وكومة صغرى للنصف الأكبر قمتها أصغرهم.",
+   "بعد كل إضافة وازِن حجمي الكومتين بحيث لا يزيد الفرق عن واحد، والنصف الأصغر هو الأكبر حجمًا أو مساوٍ.",
+   "الحل الكامل: أضف الرقم للكومة المناسبة، وازِن، ثم الوسيط قمة الكومة الصغرى أو متوسط القمتين عند التساوي."
+  ],
+  "starter_cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int n;\n    if (!(cin >> n)) return 0;\n    priority_queue<long long> low;  // النصف الأصغر، قمته أكبرهم\n    priority_queue<long long, vector<long long>, greater<long long>> high;  // النصف الأكبر\n    for (int i = 0; i < n; i++) {\n        long long x;\n        cin >> x;\n        // اكتب هنا إدخال x في الكومة المناسبة ثم موازنة الحجمين\n        // وبعدها اطبع الوسيط من قمتي الكومتين\n    }\n    return 0;\n}",
+  "starter_py": "import sys\nimport heapq\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n, stream = data[0], data[1:1 + data[0]]\n    low = []   # النصف الأصغر بقيم سالبة\n    high = []  # النصف الأكبر\n    for x in stream:\n        pass  # اكتب هنا إدخال x وموازنة الكومتين وطباعة الوسيط\n\nif __name__ == \"__main__\":\n    main()",
+  "solution_cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int n;\n    if (!(cin >> n)) return 0;\n    priority_queue<long long> low;  // النصف الأصغر، قمته أكبرهم\n    priority_queue<long long, vector<long long>, greater<long long>> high;  // النصف الأكبر\n    for (int i = 0; i < n; i++) {\n        long long x;\n        cin >> x;\n        if (low.empty() || x <= low.top()) low.push(x);\n        else high.push(x);\n        // موازنة: low أكبر بحجم واحد على الأكثر\n        if (low.size() > high.size() + 1) {\n            high.push(low.top()); low.pop();\n        } else if (low.size() < high.size()) {\n            low.push(high.top()); high.pop();\n        }\n        if (low.size() > high.size()) {\n            cout << low.top() << \"\\n\";\n        } else {\n            long long sum = low.top() + high.top();\n            if (sum % 2 == 0) cout << sum / 2 << \"\\n\";\n            else cout << (sum < 0 ? \"-\" : \"\") << llabs(sum) / 2 << \".5\\n\";\n        }\n    }\n    return 0;\n}",
+  "solution_py": "import sys\nimport heapq\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n, stream = data[0], data[1:1 + data[0]]\n    low = []   # النصف الأصغر (كومة عظمى بقيم سالبة)\n    high = []  # النصف الأكبر (كومة صغرى)\n    out = []\n    for x in stream:\n        if not low or x <= -low[0]:\n            heapq.heappush(low, -x)\n        else:\n            heapq.heappush(high, x)\n        if len(low) > len(high) + 1:\n            heapq.heappush(high, -heapq.heappop(low))\n        elif len(low) < len(high):\n            heapq.heappush(low, -heapq.heappop(high))\n        if len(low) > len(high):\n            out.append(str(-low[0]))\n        else:\n            s = -low[0] + high[0]\n            out.append(str(s // 2) if s % 2 == 0 else f\"{'-' if s < 0 else ''}{abs(s) // 2}.5\")\n    print(\"\\n\".join(out))\n\nif __name__ == \"__main__\":\n    main()"
+ },
+ "1731B": {
+  "statement": "عندك n مهمة، وحجم المهمة i هو pile[i]. في كل ساعة تقدر تشتغل على مهمة واحدة فقط بسرعة speed، فتقلل حجمها بمقدار speed، وإذا انتهت المهمة قبل نهاية الساعة لا تنتقل لمهمة أخرى في نفس الساعة. لازم تخلّص كل المهام في h ساعة على الأكثر. أوجد أقل سرعة صحيحة موجبة تكفي لذلك.",
+  "input": "السطر الأول فيه n وh: عدد المهام وعدد الساعات المتاحة. السطر الثاني فيه n عدد صحيح هي أحجام المهام.",
+  "output": "اطبع عددًا واحدًا: أقل سرعة كافية لإنهاء كل المهام في h ساعة.",
+  "sample_in": "4 8\n3 6 7 11",
+  "sample_out": "4",
+  "sample_expl": "بسرعة 4 تحتاج المهام 1+2+2+3 = 8 ساعات بالضبط. بسرعة 3 تحتاج 1+2+3+4 = 10 ساعات، أكثر من المتاح، فأقل سرعة كافية هي 4.",
+  "constraints": "1 ≤ n ≤ 10^4 ، وn ≤ h ≤ 10^9 ، وأحجام المهام بين 1 و10^9.",
+  "hints": [
+   "لو سرعة معينة تكفي، فأي سرعة أكبر منها تكفي أيضًا: الخاصية رتيبة وتناسب البحث الثنائي.",
+   "اكتب دالة فحص: هل السرعة k تنهي المهام في h ساعة؟ ساعات كل مهمة هي ceil(pile / k).",
+   "احسب الساعات بتقريب لأعلى: (pile + k - 1) / k، ولا تستخدم قسمة صحيحة عادية.",
+   "الحل الكامل: بحث ثنائي على السرعة بين 1 وأكبر حجم مهمة، وحرّك الحد حسب نتيجة دالة الفحص."
+  ],
+  "starter_cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int n;\n    long long h;\n    if (!(cin >> n >> h)) return 0;\n    vector<long long> piles(n);\n    long long hi = 1;\n    for (auto &p : piles) { cin >> p; hi = max(hi, p); }\n\n    // اكتب هنا دالة فحص enough(speed): مجموع ceil(pile/speed)\n    // لا يتجاوز h، ثم بحثًا ثنائيًا على أقل سرعة كافية\n    long long answer = hi;\n    cout << answer << \"\\n\";\n    return 0;\n}",
+  "starter_py": "import sys\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n, h = data[0], data[1]\n    piles = data[2:2 + n]\n    answer = max(piles)\n    # اكتب هنا دالة فحص السرعة ثم بحثًا ثنائيًا على أقل سرعة كافية\n    print(answer)\n\nif __name__ == \"__main__\":\n    main()",
+  "solution_cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int n;\n    long long h;\n    if (!(cin >> n >> h)) return 0;\n    vector<long long> piles(n);\n    long long hi = 1;\n    for (auto &p : piles) { cin >> p; hi = max(hi, p); }\n\n    // هل السرعة speed تنهي كل المهام في h ساعة؟\n    auto enough = [&](long long speed) {\n        long long hours = 0;\n        for (long long p : piles) {\n            hours += (p + speed - 1) / speed;  // تقريب لأعلى\n            if (hours > h) return false;\n        }\n        return hours <= h;\n    };\n\n    long long lo = 1;\n    while (lo < hi) {\n        long long mid = lo + (hi - lo) / 2;\n        if (enough(mid)) hi = mid;\n        else lo = mid + 1;\n    }\n    cout << lo << \"\\n\";\n    return 0;\n}",
+  "solution_py": "import sys\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n, h = data[0], data[1]\n    piles = data[2:2 + n]\n\n    def enough(speed):\n        hours = 0\n        for p in piles:\n            hours += (p + speed - 1) // speed  # تقريب لأعلى\n            if hours > h:\n                return False\n        return hours <= h\n\n    lo, hi = 1, max(piles)\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if enough(mid):\n            hi = mid\n        else:\n            lo = mid + 1\n    print(lo)\n\nif __name__ == \"__main__\":\n    main()"
+ },
+ "1790E": {
+  "statement": "عندك حقيبة سعتها capacity، وعندك n عنصر، وكل عنصر له وزن weight وقيمة value. كل عنصر تقدر تاخده مرة واحدة على الأكثر أو تسيبه. اختر مجموعة عناصر مجموع أوزانها لا يتجاوز سعة الحقيبة، ومجموع قيمها أكبر ما يمكن، واطبع هذه القيمة القصوى.",
+  "input": "السطر الأول فيه n وcapacity. بعدها n سطر، كل سطر فيه وزن العنصر وقيمته.",
+  "output": "اطبع عددًا واحدًا: أكبر قيمة يمكن حملها دون تجاوز السعة.",
+  "sample_in": "3 5\n2 3\n3 4\n4 5",
+  "sample_out": "7",
+  "sample_expl": "أخذ العنصرين الأول والثاني وزنهما 2+3 = 5 بالضبط وقيمتهما 3+4 = 7. العنصر الثالث وحده قيمته 5، فالأفضل هو 7.",
+  "constraints": "1 ≤ n ≤ 100 ، و0 ≤ capacity ≤ 10^5 ، والأوزان والقيم بين 1 و10^9 مع بقاء الناتج داخل long long.",
+  "hints": [
+   "عرّف dp[w] كأعلى قيمة يمكن أخذها بسعة w، وابدأ كلها أصفار.",
+   "لكل عنصر حدّث الجدول مرة واحدة: dp[w] = max(dp[w] , dp[w-weight] + value).",
+   "حدّث السعة من الكبير للصغير حتى لا تستخدم العنصر نفسه أكثر من مرة.",
+   "الحل الكامل: لكل عنصر لف على السعة تنازليًا وحدّث dp، والإجابة dp[capacity]."
+  ],
+  "starter_cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int n, capacity;\n    if (!(cin >> n >> capacity)) return 0;\n    vector<pair<int, long long>> items(n);  // (الوزن، القيمة)\n    for (auto &item : items) cin >> item.first >> item.second;\n\n    // dp[w]: أعلى قيمة بسعة w\n    vector<long long> dp(capacity + 1, 0);\n    for (auto [weight, value] : items) {\n        // اكتب هنا تحديث dp من السعة الكبيرة للصغيرة حتى لا يتكرر العنصر\n    }\n    cout << dp[capacity] << \"\\n\";\n    return 0;\n}",
+  "starter_py": "import sys\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n, capacity = data[0], data[1]\n    items = []\n    idx = 2\n    for _ in range(n):\n        items.append((data[idx], data[idx + 1]))\n        idx += 2\n    dp = [0] * (capacity + 1)\n    for weight, value in items:\n        pass  # اكتب هنا تحديث dp تنازليًا حتى لا يتكرر العنصر\n    print(dp[capacity])\n\nif __name__ == \"__main__\":\n    main()",
+  "solution_cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int n, capacity;\n    if (!(cin >> n >> capacity)) return 0;\n    vector<pair<int, long long>> items(n);  // (الوزن، القيمة)\n    for (auto &item : items) cin >> item.first >> item.second;\n\n    // dp[w]: أعلى قيمة بسعة w\n    vector<long long> dp(capacity + 1, 0);\n    for (auto [weight, value] : items) {\n        // تنازليًا حتى لا يتكرر العنصر نفسه\n        for (int w = capacity; w >= weight; w--) {\n            dp[w] = max(dp[w], dp[w - weight] + value);\n        }\n    }\n    cout << dp[capacity] << \"\\n\";\n    return 0;\n}",
+  "solution_py": "import sys\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n, capacity = data[0], data[1]\n    items = []\n    idx = 2\n    for _ in range(n):\n        items.append((data[idx], data[idx + 1]))  # (الوزن، القيمة)\n        idx += 2\n    # dp[w]: أعلى قيمة بسعة w\n    dp = [0] * (capacity + 1)\n    for weight, value in items:\n        for w in range(capacity, weight - 1, -1):  # تنازليًا\n            dp[w] = max(dp[w], dp[w - weight] + value)\n    print(dp[capacity])\n\nif __name__ == \"__main__\":\n    main()"
+ },
+ "1829G": {
+  "statement": "عندك n نقطة على خط الأعداد عند مواضع معطاة، وعندك قطع طول كل واحدة منها len. القطعة التي تبدأ عند موضع x تغطي كل نقطة موضعها بين x وx+len شاملة الطرفين. عاوز تغطي كل النقاط بأقل عدد ممكن من القطع، وتقدر تحط القطعة في أي موضع.",
+  "input": "السطر الأول فيه n وlen: عدد النقاط وطول القطعة. السطر الثاني فيه n عدد صحيح هي مواضع النقاط.",
+  "output": "اطبع عددًا واحدًا: أقل عدد قطع يغطي كل النقاط.",
+  "sample_in": "6 3\n1 2 4 7 8 10",
+  "sample_out": "2",
+  "sample_expl": "قطعة تبدأ عند 1 تغطي حتى 4 فتشمل النقاط 1 و2 و4، وقطعة تبدأ عند 7 تغطي حتى 10 فتشمل 7 و8 و10. قطعتان تكفيان، وواحدة لا تكفي لأن المسافة من 1 إلى 10 أكبر من 3.",
+  "constraints": "1 ≤ n ≤ 2·10^5 ، و0 ≤ len ≤ 10^9 ، ومواضع النقاط بين ‎-10^9‎ و10^9.",
+  "hints": [
+   "رتّب النقاط تصاعديًا أولًا، فالتعامل معها بالترتيب هو أساس الحل.",
+   "حط كل قطعة تبدأ عند أول نقطة لسه مكشوفة، فهذا يستغل مداها كله لليمين.",
+   "تخطَّ كل النقاط التي تقع داخل مدى القطعة الحالية، ونهاية المدى شاملة للنقطة عليها.",
+   "الحل الكامل: رتّب النقاط، وكلما وجدت نقطة مكشوفة ضع قطعة عندها وعدّها، وتخطَّ ما تغطيه."
+  ],
+  "starter_cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int n;\n    long long len;\n    if (!(cin >> n >> len)) return 0;\n    vector<long long> points(n);\n    for (auto &p : points) cin >> p;\n    sort(points.begin(), points.end());\n\n    int segments = 0;\n    int i = 0;\n    while (i < n) {\n        // اكتب هنا وضع قطعة عند points[i] وتخطي كل نقطة تغطيها\n        break;\n    }\n    cout << segments << \"\\n\";\n    return 0;\n}",
+  "starter_py": "import sys\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n, length = data[0], data[1]\n    points = sorted(data[2:2 + n])\n    segments = 0\n    i = 0\n    while i < n:\n        break  # اكتب هنا وضع قطعة عند points[i] وتخطي ما تغطيه\n    print(segments)\n\nif __name__ == \"__main__\":\n    main()",
+  "solution_cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    int n;\n    long long len;\n    if (!(cin >> n >> len)) return 0;\n    vector<long long> points(n);\n    for (auto &p : points) cin >> p;\n    sort(points.begin(), points.end());\n\n    int segments = 0;\n    int i = 0;\n    while (i < n) {\n        // قطعة جديدة تبدأ عند أول نقطة مكشوفة\n        segments++;\n        long long cover_until = points[i] + len;\n        while (i < n && points[i] <= cover_until) i++;  // نقاط مغطاة\n    }\n    cout << segments << \"\\n\";\n    return 0;\n}",
+  "solution_py": "import sys\n\ndef main():\n    data = list(map(int, sys.stdin.read().split()))\n    if not data:\n        return\n    n, length = data[0], data[1]\n    points = sorted(data[2:2 + n])\n    segments = 0\n    i = 0\n    while i < n:\n        segments += 1\n        cover_until = points[i] + length  # قطعة عند أول نقطة مكشوفة\n        while i < n and points[i] <= cover_until:\n            i += 1\n    print(segments)\n\nif __name__ == \"__main__\":\n    main()"
+ }
+}

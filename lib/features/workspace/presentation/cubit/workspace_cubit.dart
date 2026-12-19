@@ -71,6 +71,12 @@ class WorkspaceState extends Equatable {
     this.action = WorkspaceAction.idle,
     this.hints = 0,
     this.codeRevision = 0,
+    this.hintTexts = const [],
+    this.starterCpp = '',
+    this.starterPython = '',
+    this.solutionCpp = '',
+    this.solutionPython = '',
+    this.expectedOutput = '',
   });
 
   /// لغة البرمجة المختارة حاليًّا في المحرر.
@@ -95,6 +101,24 @@ class WorkspaceState extends Equatable {
   /// أو حل التلميح الرابع)، ليعرف المحرر أن يحدّث نصه المعروض.
   final int codeRevision;
 
+  /// تلميحات المسألة الحالية من قاعدة البيانات، فارغة قبل تحميلها.
+  final List<String> hintTexts;
+
+  /// قالب بداية C++ الخاص بالمسألة الحالية.
+  final String starterCpp;
+
+  /// قالب بداية Python الخاص بالمسألة الحالية.
+  final String starterPython;
+
+  /// حل C++ الكامل للمسألة، ينزّل عند كشف التلميح الرابع.
+  final String solutionCpp;
+
+  /// حل Python الكامل للمسألة.
+  final String solutionPython;
+
+  /// ناتج مثال المسألة المتوقع لشريط المقارنة أسفل التلميحات.
+  final String expectedOutput;
+
   /// ينتج نسخة جديدة من الحالة مع استبدال الحقول الممرّرة فقط.
   ///
   /// حقل [result] قابل للإلغاء صراحة، لذلك يُميَّز «لم يُمرَّر» عن
@@ -107,6 +131,12 @@ class WorkspaceState extends Equatable {
     WorkspaceAction? action,
     int? hints,
     int? codeRevision,
+    List<String>? hintTexts,
+    String? starterCpp,
+    String? starterPython,
+    String? solutionCpp,
+    String? solutionPython,
+    String? expectedOutput,
   }) {
     return WorkspaceState(
       language: language ?? this.language,
@@ -118,6 +148,12 @@ class WorkspaceState extends Equatable {
       action: action ?? this.action,
       hints: hints ?? this.hints,
       codeRevision: codeRevision ?? this.codeRevision,
+      hintTexts: hintTexts ?? this.hintTexts,
+      starterCpp: starterCpp ?? this.starterCpp,
+      starterPython: starterPython ?? this.starterPython,
+      solutionCpp: solutionCpp ?? this.solutionCpp,
+      solutionPython: solutionPython ?? this.solutionPython,
+      expectedOutput: expectedOutput ?? this.expectedOutput,
     );
   }
 
@@ -126,8 +162,21 @@ class WorkspaceState extends Equatable {
 
   /// الحقول التي تُبنى عليها مساواة حالتين.
   @override
-  List<Object?> get props =>
-      [language, code, customInput, result, action, hints, codeRevision];
+  List<Object?> get props => [
+        language,
+        code,
+        customInput,
+        result,
+        action,
+        hints,
+        codeRevision,
+        hintTexts,
+        starterCpp,
+        starterPython,
+        solutionCpp,
+        solutionPython,
+        expectedOutput,
+      ];
 }
 
 /// منطق مساحة الكود: تحرير الحل والتلميحات والتشغيل والإرسال.
@@ -161,9 +210,8 @@ int main() {
     ios::sync_with_stdio(false);
     cin.tie(nullptr);
 
-    // TODO: اقرأ مدخلات المسألة هنا
-    // TODO: طبّق فكرة الشرح البصري خطوة خطوة
-    // TODO: اطبع الناتج المطلوب
+    // اكتب هنا قراءة مدخلات المسألة وتطبيق فكرة الشرح البصري
+    // ثم اطبع الناتج المطلوب
     return 0;
 }''';
 
@@ -214,7 +262,7 @@ if __name__ == "__main__":
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        // TODO: احسب أكبر مجموع من غير تجاور بـ DP
+        // اكتب هنا حساب أكبر مجموع من غير تجاور بـ DP
     }
 }''';
 
@@ -265,6 +313,73 @@ public class Main {
     javaStarter,
   };
 
+  /// قالب بداية اللغة الحالية لهذه المسألة إن حُمّلت بياناتها،
+  /// وإلا القالب الافتراضي حتى لا تفرغ الشاشة أثناء التحميل.
+  String _starterForState(CodeLanguage language) => switch (language) {
+        CodeLanguage.cpp17 ||
+        CodeLanguage.cpp20 =>
+          state.starterCpp.isNotEmpty ? state.starterCpp : cppStarter,
+        CodeLanguage.python =>
+          state.starterPython.isNotEmpty ? state.starterPython : pythonStarter,
+        CodeLanguage.java => javaStarter,
+      };
+
+  /// حل اللغة الحالية لهذه المسألة إن حُمّلت بياناتها.
+  String _solutionForState(CodeLanguage language) => switch (language) {
+        CodeLanguage.cpp17 ||
+        CodeLanguage.cpp20 =>
+          state.solutionCpp.isNotEmpty ? state.solutionCpp : cppSolution,
+        CodeLanguage.python => state.solutionPython.isNotEmpty
+            ? state.solutionPython
+            : pythonSolution,
+        CodeLanguage.java => javaSolution,
+      };
+
+  /// هل الكود الحالي قالب بداية لم يلمسه المستخدم بعد؟
+  bool get _codeUntouched =>
+      _starters.contains(state.code) ||
+      state.code == state.starterCpp ||
+      state.code == state.starterPython;
+
+  /// تحميل بيانات المسألة الحالية من قاعدة البيانات في الحالة:
+  /// تلميحاتها وقالبها الخاص وحلها وناتج مثالها، واستبدال القالب
+  /// العام بقالبها إن لم يكن المستخدم قد كتب شيئًا بعد، وضبط
+  /// الإدخال المخصص على مثالها إن كان فارغًا أو مثالًا افتراضيًا.
+  void loadProblem({
+    required List<String> hintTexts,
+    required String starterCpp,
+    required String starterPython,
+    required String solutionCpp,
+    required String solutionPython,
+    required String sampleInput,
+    required String expectedOutput,
+  }) {
+    final untouched = _codeUntouched;
+    final starter = switch (state.language) {
+      CodeLanguage.cpp17 || CodeLanguage.cpp20 => starterCpp,
+      CodeLanguage.python => starterPython,
+      CodeLanguage.java => javaStarter,
+    };
+    emit(
+      state.copyWith(
+        hintTexts: hintTexts,
+        starterCpp: starterCpp,
+        starterPython: starterPython,
+        solutionCpp: solutionCpp,
+        solutionPython: solutionPython,
+        expectedOutput: expectedOutput,
+        code: untouched && starter.isNotEmpty ? starter : state.code,
+        codeRevision: untouched && starter.isNotEmpty
+            ? state.codeRevision + 1
+            : state.codeRevision,
+        customInput:
+            state.customInput.isEmpty || state.customInput == '5\n2 7 9 3 1'
+                ? sampleInput
+                : state.customInput,
+      ),
+    );
+  }
+
   /// يحدّث نص الحل مع كل كتابة في المحرر، دون أي معالجة إضافية.
   void setCode(String value) => emit(state.copyWith(code: value));
 
@@ -278,11 +393,11 @@ public class Main {
   /// عمله بمجرد تجربة لغة أخرى.
   void setLanguage(CodeLanguage value) {
     if (value == state.language) return;
-    final untouched = _starters.contains(state.code);
+    final untouched = _codeUntouched;
     emit(
       state.copyWith(
         language: value,
-        code: untouched ? starterFor(value) : state.code,
+        code: untouched ? _starterForState(value) : state.code,
         codeRevision: untouched ? state.codeRevision + 1 : state.codeRevision,
       ),
     );
@@ -292,7 +407,7 @@ public class Main {
   void reset() {
     emit(
       state.copyWith(
-        code: starterFor(state.language),
+        code: _starterForState(state.language),
         result: null,
         codeRevision: state.codeRevision + 1,
       ),
@@ -308,7 +423,7 @@ public class Main {
       emit(
         state.copyWith(
           hints: revealed,
-          code: solutionFor(state.language),
+          code: _solutionForState(state.language),
           codeRevision: state.codeRevision + 1,
         ),
       );

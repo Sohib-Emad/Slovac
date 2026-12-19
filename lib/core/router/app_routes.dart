@@ -27,4 +27,7 @@ abstract final class AppRoutes {
   static const team = '/team';
   static const joinTeam = '/join';
   static const onboarding = '/onboarding';
+  // مسار التعلم المتدرج من الأساسيات إلى ICPC وشاشة الدرس الواحد.
+  static const learning = '/learning';
+  static const lesson = '/lesson';
 }

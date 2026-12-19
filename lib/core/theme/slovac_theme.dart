@@ -109,16 +109,24 @@ abstract final class SlovacTheme {
         style: FilledButton.styleFrom(
           minimumSize: const Size(0, 42),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          textStyle:
-              const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+          // خط عربي صريح للأزرار حتى لا يظهر النص العربي بلوكات
+          // عندما لا يملك الخط الافتراضي حروفًا عربية.
+          textStyle: GoogleFonts.ibmPlexSansArabic(
+            fontSize: 14.5,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, 42),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          textStyle:
-              const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+          // خط عربي صريح للأزرار حتى لا يظهر النص العربي بلوكات
+          // عندما لا يملك الخط الافتراضي حروفًا عربية.
+          textStyle: GoogleFonts.ibmPlexSansArabic(
+            fontSize: 14.5,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(

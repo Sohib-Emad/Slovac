@@ -25,7 +25,7 @@ void main() {
     // «animation still running after dispose».
     await tester.runAsync(() => GoogleFonts.pendingFonts());
     await tester.pump();
-    expect(find.text('خطة التدريب'), findsOneWidget);
+    expect(find.text('أنت هنا: خطة تدريبك'), findsOneWidget);
     expect(find.text('خطة الأسبوع'), findsOneWidget);
     expect(find.text('أسبوع 4'), findsOneWidget);
     expect(find.text('سباق شبح — 5 مسائل'), findsOneWidget);

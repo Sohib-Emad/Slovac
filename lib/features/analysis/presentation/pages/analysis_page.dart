@@ -96,11 +96,11 @@ class _AnalysisView extends StatelessWidget {
 
         return AppShell(
           activeRoute: AppRoutes.analysis,
-          title: 'تحليل الأداء',
+          title: 'أنت هنا: تحليل أدائك',
           // الوصف يذكر عدد محاولات التقرير الحالي، وقبل وصوله يعرض
           // رقم فترة «شهر» الافتراضية كما في الفريم.
           subtitle:
-              'تقرير مبني على آخر ${state.report?.attemptsCount ?? 0} محاولة — قوي في إيه وضعيف في إيه',
+              'من آخر ${state.report?.attemptsCount ?? 0} محاولة: قوي في إيه، ضعيف في إيه، وخطوتك التالية في الأسفل',
           meta: wide ? periodSelector : null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -645,7 +645,7 @@ class _SummaryBanner extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'الخلاصة',
+          'خطوتك التالية من التحليل',
           style: GoogleFonts.cairo(
             color: Colors.white,
             fontSize: 24,
@@ -677,7 +677,7 @@ class _SummaryBanner extends StatelessWidget {
           fontWeight: FontWeight.w700,
         ),
       ),
-      child: const Text('شوف الخطة'),
+      child: const Text('افتح خطة تدريبك'),
     );
 
     return BentoCard(

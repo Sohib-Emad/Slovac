@@ -59,7 +59,8 @@ void main() {
       '1791F',
     );
     expect(cubit.problemCode, '1791F');
-    expect(cubit.state.code, contains('TODO'));
+    expect(cubit.state.code, contains('اكتب هنا'));
+    expect(cubit.state.code, isNot(contains('TODO')));
     expect(cubit.state.code, isNot(contains('dp[i]')));
     cubit.close();
   });

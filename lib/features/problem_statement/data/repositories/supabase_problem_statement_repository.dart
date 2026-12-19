@@ -19,7 +19,10 @@ class SupabaseProblemStatementRepository implements ProblemStatementRepository {
     {
       // المعرّف قد يكون كود المسألة (1730C) أو رقمها في الجدول.
       final query = SupabaseConfig.client.from('problems').select(
-            'code, title, topic, rating, statement, visual_steps, common_mistakes',
+            'code, title, topic, rating, statement, visual_steps, common_mistakes, '
+            'input_spec, output_spec, sample_input, sample_output, '
+            'sample_explanation, constraints_text, hints, starter_cpp, '
+            'starter_python, solution_cpp, solution_python',
           );
       final row = await (int.tryParse(problemId) != null
               ? query.eq('id', int.parse(problemId))
@@ -43,9 +46,21 @@ class SupabaseProblemStatementRepository implements ProblemStatementRepository {
         timeLimit: '2s',
         memoryLimit: '256MB',
         tags: [if (row['topic'] != null) row['topic'] as String],
-        inputSpec: 'راجع نص المسألة، وجرّب الحل في مساحة الكود.',
+        inputSpec: (row['input_spec'] as String?) ?? '',
         steps: steps,
-        referenceCode: '// اكتب حلك في مساحة الكود وجرّبه على الأمثلة',
+        // كارت أسفل الشاشة يعرض قالب بداية المسألة لا حلها الكامل،
+        // حتى لا يُحرق الحل قبل أن يحاول الطالب بنفسه.
+        referenceCode: (row['starter_cpp'] as String?) ?? '',
+        outputSpec: (row['output_spec'] as String?) ?? '',
+        sampleInput: (row['sample_input'] as String?) ?? '',
+        sampleOutput: (row['sample_output'] as String?) ?? '',
+        sampleExplanation: (row['sample_explanation'] as String?) ?? '',
+        constraints: (row['constraints_text'] as String?) ?? '',
+        hints: _parseHints(row['hints']),
+        starterCpp: (row['starter_cpp'] as String?) ?? '',
+        starterPython: (row['starter_python'] as String?) ?? '',
+        solutionCpp: (row['solution_cpp'] as String?) ?? '',
+        solutionPython: (row['solution_python'] as String?) ?? '',
         mistakes: mistakes,
         quickRule: 'افهم النص، حوّله لموديل، وبعدين اكتب التنفيذ.',
       );
@@ -54,6 +69,12 @@ class SupabaseProblemStatementRepository implements ProblemStatementRepository {
 
   /// تحويل JSON الخطوات إلى كيانات الشاشة عبر المحلّل المشترك.
   List<ExplanationStep> _parseSteps(Object? raw) => parseVisualSteps(raw);
+
+  /// تحويل JSON التلميحات (قائمة نصوص) إلى قائمة نصوص الشاشة.
+  List<String> _parseHints(Object? raw) {
+    if (raw is! List) return const [];
+    return [for (final item in raw) '$item'];
+  }
 
   /// تحويل JSON الأخطاء الشائعة (قائمة نصوص) إلى كيانات الشاشة.
   List<CommonMistake> _parseMistakes(Object? raw) {

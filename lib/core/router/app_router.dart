@@ -14,6 +14,8 @@ import '../../features/design_rules/presentation/pages/design_rules_page.dart';
 import '../../features/team/presentation/pages/join_team_page.dart';
 import '../../features/team/presentation/pages/team_page.dart';
 import '../../features/landing/presentation/pages/landing_page.dart';
+import '../../features/learning/presentation/pages/learning_path_page.dart';
+import '../../features/learning/presentation/pages/lesson_page.dart';
 import '../../features/not_found/presentation/pages/not_found_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/problem_statement/presentation/pages/problem_statement_page.dart';
@@ -155,6 +157,23 @@ abstract final class AppRouter {
         pageBuilder: (context, state) => _fadePage(
           state,
           JoinTeamPage(code: state.uri.queryParameters['code'] ?? ''),
+        ),
+      ),
+      // مسار التعلم ودرسه: قلب المنتج للمبتدئين، محميان بالمصادقة
+      // كباقي الشاشات الداخلية.
+      GoRoute(
+        path: AppRoutes.learning,
+        pageBuilder: (context, state) =>
+            _fadePage(state, const LearningPathPage()),
+      ),
+      GoRoute(
+        path: AppRoutes.lesson,
+        pageBuilder: (context, state) => _fadePage(
+          state,
+          LessonPage(
+            slug: state.uri.queryParameters['slug'] ?? 'variables',
+            review: state.uri.queryParameters['review'] == '1',
+          ),
         ),
       ),
       GoRoute(
