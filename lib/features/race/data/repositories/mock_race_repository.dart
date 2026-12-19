@@ -1,8 +1,9 @@
-// مستودع بيانات تجريبي لسباق الشبح: محاكاة محلية كاملة للسباق.
+// محاكاة سباق الشبح المحلية: سرعة الشبح وبناء تقرير النهاية.
 //
-// المسائل الخمس بأكواد فريم Figma «06 Race — Miron Amgad» وموضوعاتها
-// نفسها، وسرعة الشبح تختلف بحسب مستوى الصعوبة، وتقرير النهاية يُبنى
-// من عدد المسائل المحلولة فعليًّا عند لحظة انتهاء السباق.
+// المسائل الخمس بأكواد فريم Figma «06 Race — Miron Amgad» وعناوينها
+// ومواضيعها كما هي في جدول problems، وسرعة الشبح تختلف بحسب
+// مستوى الصعوبة، وتقرير النهاية يُبنى من عدد المسائل المحلولة
+// فعليًّا عند لحظة انتهاء السباق. يُستخدم أيضًا في التيستات.
 
 import '../../domain/entities/race.dart';
 import '../../domain/repositories/race_repository.dart';
@@ -17,35 +18,39 @@ class MockRaceRepository implements RaceRepository {
   List<RaceProblem> get problems => const [
         RaceProblem(
           code: '1730C',
-          title: 'ترتيب المصفوفة',
+          title: 'أكبر مجموع من غير تجاور',
           topic: 'DP',
           points: 500,
         ),
         RaceProblem(
           code: '1846E',
-          title: 'أقل عدد خطوات',
+          title: 'اختيار الأنشطة',
           topic: 'Greedy',
           points: 1000,
         ),
         RaceProblem(
           code: '1791F',
-          title: 'مسارات الشبكة',
+          title: 'مكونات متصلة',
           topic: 'Graphs',
           points: 1000,
         ),
         RaceProblem(
           code: '1705E',
-          title: 'أقصر طريقين',
+          title: 'أقصر دورة',
           topic: 'Graphs',
           points: 1500,
         ),
         RaceProblem(
           code: '1741B',
-          title: 'لعبة الأرقام',
+          title: 'تقسيم المصفوفة',
           topic: 'Math',
           points: 1500,
         ),
       ];
+
+  /// المحاكاة المحلية لا تجلب شيئًا؛ ترجع تعريفها كما هو.
+  @override
+  Future<List<RaceProblem>> loadProblems() async => problems;
 
   /// سرعة تقدّم الشبح في الثانية كنسبة من طول المسار: الأسرع مستوى
   /// ينهي المسار في نحو 37 ثانية محاكاة، والأبطأ في نحو 63 ثانية.

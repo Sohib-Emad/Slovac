@@ -13,7 +13,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../l10n/app_locale.dart';
 import '../router/app_routes.dart';
+import '../supabase/supabase_config.dart';
 import '../theme/app_colors.dart';
 import 'slovac_logo.dart';
 
@@ -77,7 +79,8 @@ class AppShell extends StatelessWidget {
               children: [
                 if (showSidebar) ...[
                   Directionality(
-                    textDirection: TextDirection.rtl,
+                    textDirection:
+                        context.isLtr ? TextDirection.ltr : TextDirection.rtl,
                     child: Container(
                       decoration: BoxDecoration(
                         color: AppColors.ink,
@@ -90,7 +93,8 @@ class AppShell extends StatelessWidget {
                 ],
                 Expanded(
                   child: Directionality(
-                    textDirection: TextDirection.rtl,
+                    textDirection:
+                        context.isLtr ? TextDirection.ltr : TextDirection.rtl,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -129,10 +133,13 @@ class AppShell extends StatelessWidget {
 /// عنصر تنقّل واحد في الشريط الجانبي: تسمية عربية ومسارها فقط،
 /// دون أيقونات أو شارات كما في فريم Figma الحقيقي.
 class _NavItem {
-  const _NavItem(this.label, this.route);
+  const _NavItem(this.label, this.english, this.route);
 
   /// التسمية العربية الظاهرة محاذية لليمين.
   final String label;
+
+  /// التسمية الإنجليزية عند تبديل لغة الواجهة.
+  final String english;
 
   /// مسار الشاشة من [AppRoutes] الذي يفتحه العنصر عند الضغط.
   final String route;
@@ -140,14 +147,14 @@ class _NavItem {
 
 /// عناصر التنقّل الثمانية كما في فريم Figma، بالترتيب نفسه من الأعلى.
 const _navItems = <_NavItem>[
-  _NavItem('لوحة التحكم', AppRoutes.dashboard),
-  _NavItem('المسائل', AppRoutes.problems),
-  _NavItem('الشرح البصري', AppRoutes.problemStatement),
-  _NavItem('مساحة الكود', AppRoutes.workspace),
-  _NavItem('التحليل', AppRoutes.analysis),
-  _NavItem('سباق الشبح', AppRoutes.race),
-  _NavItem('التدريب', AppRoutes.training),
-  _NavItem('الفريق', AppRoutes.team),
+  _NavItem('لوحة التحكم', 'Dashboard', AppRoutes.dashboard),
+  _NavItem('المسائل', 'Problems', AppRoutes.problems),
+  _NavItem('الشرح البصري', 'Visual Explanation', AppRoutes.problemStatement),
+  _NavItem('مساحة الكود', 'Code Workspace', AppRoutes.workspace),
+  _NavItem('التحليل', 'Analysis', AppRoutes.analysis),
+  _NavItem('سباق الشبح', 'Ghost Race', AppRoutes.race),
+  _NavItem('التدريب', 'Training', AppRoutes.training),
+  _NavItem('الفريق', 'Team', AppRoutes.team),
 ];
 
 /// الشريط الجانبي الأسود كما في فريم Figma الحقيقي: شعار Slovac
@@ -168,9 +175,9 @@ class _Sidebar extends StatelessWidget {
     final compact = height < 900;
     final tiny = height < 680;
     return SizedBox(
-      width: 240,
+      width: 216,
       child: Padding(
-        padding: EdgeInsets.fromLTRB(16, compact ? 16 : 22, 16, 16),
+        padding: EdgeInsets.fromLTRB(14, compact ? 14 : 20, 14, 14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -182,8 +189,8 @@ class _Sidebar extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  width: 40,
-                  height: 40,
+                  width: 36,
+                  height: 36,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: AppColors.lime,
@@ -199,7 +206,7 @@ class _Sidebar extends StatelessWidget {
                     'Slovac',
                     style: GoogleFonts.cairo(
                       color: Colors.white,
-                      fontSize: 24,
+                      fontSize: 22,
                       fontWeight: FontWeight.w900,
                       height: 1,
                     ),
@@ -271,7 +278,7 @@ class _SidebarItem extends StatelessWidget {
               // النص أولًا في RTL فيظهر محاذيًا لليمين.
               Expanded(
                 child: Text(
-                  item.label,
+                  context.t(item.label, item.english),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.ibmPlexSansArabic(
@@ -325,7 +332,7 @@ class _PromoCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'سباق شبح جديد',
+            context.t('سباق شبح جديد', 'New Ghost Race'),
             style: GoogleFonts.cairo(
               color: AppColors.onLime,
               fontSize: tiny ? 18 : (compact ? 19 : 21),
@@ -335,7 +342,10 @@ class _PromoCard extends StatelessWidget {
           if (!tiny) ...[
             SizedBox(height: compact ? 6 : 8),
             Text(
-              'اتسابق مع شبح ذكاء اصطناعي وشوف تقريرك بعد السباق.',
+              context.t(
+                'اتسابق مع شبح ذكاء اصطناعي بيكتب قدامك وشوف تقريرك بعد السباق.',
+                'Race an AI ghost that types live in front of you.',
+              ),
               style: GoogleFonts.ibmPlexSansArabic(
                 color: AppColors.onLime,
                 fontSize: 14,
@@ -358,7 +368,7 @@ class _PromoCard extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              child: const Text('ابدأ السباق'),
+              child: Text(context.t('ابدأ السباق', 'Start Race')),
             ),
           ),
         ],
@@ -398,7 +408,7 @@ class _MobileNav extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   child: Text(
-                    item.label,
+                    context.t(item.label, item.english),
                     style: GoogleFonts.ibmPlexSansArabic(
                       color: active ? Colors.white : context.text,
                       fontSize: 13,
@@ -416,8 +426,8 @@ class _MobileNav extends StatelessWidget {
 }
 
 /// الشريط العلوي كما في Figma: بحث كبسولة أبيض وأيقونة دائرية على
-/// الشمال، وأفاتار لافندر واسم المستخدم على اليمين.
-class _TopBar extends StatelessWidget {
+/// الشمال، وأفاتار لافندر واسم المستخدم الحقيقي على اليمين.
+class _TopBar extends StatefulWidget {
   const _TopBar({required this.mobile, this.onSearch});
 
   /// على الهاتف نخفي الاسم حتى يتّسع الشريط لحقل البحث.
@@ -427,7 +437,54 @@ class _TopBar extends StatelessWidget {
   final ValueChanged<String>? onSearch;
 
   @override
+  State<_TopBar> createState() => _TopBarState();
+}
+
+class _TopBarState extends State<_TopBar> {
+  /// اسم المستخدم كما في بروفايله، ويُجلب مرة واحدة ويُخزَّن
+  /// حتى لا يتكرر الطلب مع كل شاشة.
+  static String? _cachedName;
+  static String? _cachedUserId;
+
+  String _name = 'متدرب Slovac';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadName();
+  }
+
+  /// يجلب اسم العرض من جدول profiles، ويرجع للهاندل ثم لجزء
+  /// الإيميل قبل @ إن لم يوجد اسم.
+  Future<void> _loadName() async {
+    final user = SupabaseConfig.currentUser;
+    if (user == null) return;
+    if (_cachedUserId == user.id && _cachedName != null) {
+      _name = _cachedName!;
+      return;
+    }
+    try {
+      final profile = await SupabaseConfig.client
+          .from('profiles')
+          .select('display_name, codeforces_handle')
+          .eq('id', user.id)
+          .maybeSingle();
+      final name = (profile?['display_name'] as String?) ??
+          (profile?['codeforces_handle'] as String?) ??
+          user.email?.split('@').first ??
+          'متدرب Slovac';
+      _cachedName = name;
+      _cachedUserId = user.id;
+      if (mounted) setState(() => _name = name);
+    } catch (_) {
+      // فشل جلب الاسم يبقي الاسم العام، ولا يعطّل الشريط العلوي.
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final mobile = widget.mobile;
+    final onSearch = widget.onSearch;
     // في RTL أول عنصر يظهر على اليمين: بيانات المستخدم أولًا، ثم
     // فراغ، ثم أيقونة دائرية وحقل البحث على الشمال كما في Figma.
     return Row(
@@ -441,7 +498,7 @@ class _TopBar extends StatelessWidget {
             shape: BoxShape.circle,
           ),
           child: Text(
-            'S',
+            _name.trim().isEmpty ? 'S' : _name.trim()[0].toUpperCase(),
             style: GoogleFonts.cairo(
               color: AppColors.ink,
               fontSize: 20,
@@ -455,7 +512,7 @@ class _TopBar extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'صهيب',
+                _name,
                 style: GoogleFonts.ibmPlexSansArabic(
                   color: context.text,
                   fontSize: 16,
@@ -478,16 +535,20 @@ class _TopBar extends StatelessWidget {
           ),
         ],
         const Spacer(),
+        // زرار تبديل اللغة عربي/إنجليزي أعلى كل الشاشات الداخلية.
+        const LanguageToggle(),
+        const SizedBox(width: 12),
         // أيقونة دائرية بيضاء بجانب البحث كما في Figma.
         Material(
           color: context.card,
           shape: const CircleBorder(),
           child: IconButton(
-            tooltip: 'الهدف اليومي',
+            tooltip: context.t('الهدف اليومي', 'Daily goal'),
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('هدف اليوم: مسألتان DP بمستوى متوسط.'),
+                  content:
+                      Text('هدف اليوم: حل مسألة واحدة ومراجعة شرحها البصري.'),
                 ),
               );
             },
@@ -498,7 +559,7 @@ class _TopBar extends StatelessWidget {
         // بحث كبسولة أبيض؛ الكتابة فيه تصل إلى الشاشة عبر onSearch
         // إن مرّرته، وإلا فتح الإرسال قائمة المسائل.
         SizedBox(
-          width: mobile ? 170 : 360,
+          width: mobile ? 120 : 360,
           child: TextField(
             onChanged: onSearch,
             onSubmitted:
@@ -508,7 +569,7 @@ class _TopBar extends StatelessWidget {
               fontSize: 14.5,
             ),
             decoration: InputDecoration(
-              hintText: 'ابحث عن مسألة...',
+              hintText: context.t('ابحث عن مسألة...', 'Search problems...'),
               hintStyle: GoogleFonts.ibmPlexSansArabic(
                 color: context.subText,
                 fontSize: 14.5,
@@ -562,8 +623,22 @@ class _PageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // عناوين الشاشات المعروفة تُترجم هنا مركزيًا حتى يشتغل
+    // تبديل اللغة على كل الشاشات الداخلية من مكان واحد.
+    const titles = <String, String>{
+      'لوحة التحكم': 'Dashboard',
+      'المسائل': 'Problems',
+      'شرح المسألة': 'Problem Explanation',
+      'التحليل': 'Analysis',
+      'سباق الشبح': 'Ghost Race',
+      'التدريب': 'Training',
+      'الفريق': 'Team',
+      'ابدأ رحلتك': 'Start Your Journey',
+      'نظرة على تدريبك': 'Your Training Overview',
+    };
+    final shownTitle = context.t(title, titles[title] ?? title);
     return Padding(
-      padding: const EdgeInsets.only(top: 26, bottom: 18),
+      padding: const EdgeInsets.only(top: 18, bottom: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -572,10 +647,10 @@ class _PageHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  title,
+                  shownTitle,
                   style: GoogleFonts.cairo(
                     color: context.text,
-                    fontSize: mobile ? 34 : 46,
+                    fontSize: mobile ? 30 : 38,
                     fontWeight: FontWeight.w800,
                     height: 1.25,
                   ),

@@ -60,22 +60,16 @@ enum WorkspaceAction {
 
 /// حالة مساحة الكود في لحظة معيّنة؛ ثابتة وتتغيّر بنسخ جديدة.
 class WorkspaceState extends Equatable {
-  /// ينشئ الحالة الافتراضية: C++17 بقالب بدايتها، وإدخال مخصص
-  /// بمثال Figma الجاهز، وتلميحين مفتوحين ونتيجة مقبولة كما في الفريم.
+  /// ينشئ الحالة الابتدائية: C++17 بقالب بدايتها، وإدخال مخصص
+  /// بمثال المسألة، وبلا أي نتيجة أو تلميحات مفتوحة قبل أن
+  /// يشغّل المستخدم حله بنفسه.
   const WorkspaceState({
     this.language = CodeLanguage.cpp17,
     this.code = WorkspaceCubit.cppStarter,
     this.customInput = '5\n2 7 9 3 1',
-    // الحالة الابتدائية كما في فريم Figma: تلميحان مفتوحان وآخر
-    // إرسال مقبول، حتى تطابق الشاشة التصميم من أول فتح.
-    this.result = const WorkspaceResult(
-      output: '12',
-      accepted: true,
-      time: '0.42s',
-      memory: '18 MB',
-    ),
+    this.result,
     this.action = WorkspaceAction.idle,
-    this.hints = 2,
+    this.hints = 0,
     this.codeRevision = 0,
   });
 
@@ -144,11 +138,34 @@ class WorkspaceCubit extends Cubit<WorkspaceState> {
   /// وافتراضيًّا هو المحاكاة المحلية.
   WorkspaceCubit([
     WorkspaceRepository repository = const SupabaseWorkspaceRepository(),
+    this.problemCode = '1730C',
   ])  : _repository = repository,
-        super(const WorkspaceState());
+        super(
+          WorkspaceState(
+            code: problemCode == '1730C' ? cppStarter : genericCppStarter,
+            customInput: problemCode == '1730C' ? '5\n2 7 9 3 1' : '',
+          ),
+        );
 
   /// مصدر عمليات المحكّم عبر العقد فقط.
   final WorkspaceRepository _repository;
+
+  /// كود المسألة الحالية في المحرر.
+  final String problemCode;
+
+  /// قالب بداية عام لباقي المسائل: هيكل قراءة وطباعة ومكان للحل.
+  static const genericCppStarter = r'''#include <bits/stdc++.h>
+using namespace std;
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+
+    // TODO: اقرأ مدخلات المسألة هنا
+    // TODO: طبّق فكرة الشرح البصري خطوة خطوة
+    // TODO: اطبع الناتج المطلوب
+    return 0;
+}''';
 
   /// حل C++ كما في فريم Figma الحقيقي (solution.cpp)، وهو نفسه الحل
   /// الكامل الذي ينزّل عند كشف التلميح الرابع. ملحوظة: كود الفريم
@@ -241,7 +258,12 @@ public class Main {
       };
 
   /// كل قوالب البداية، لمعرفة هل الكود الحالي قالب لم يُعدَّل بعد.
-  static const _starters = {cppStarter, pythonStarter, javaStarter};
+  static const _starters = {
+    cppStarter,
+    genericCppStarter,
+    pythonStarter,
+    javaStarter,
+  };
 
   /// يحدّث نص الحل مع كل كتابة في المحرر، دون أي معالجة إضافية.
   void setCode(String value) => emit(state.copyWith(code: value));
@@ -298,7 +320,11 @@ public class Main {
   /// يشغّل الحل على أمثلة المسألة ويعرض النتيجة في حالة المحكّم.
   Future<void> runSamples() => _run(
         WorkspaceAction.running,
-        () => _repository.runSamples(state.code, state.language.label),
+        () => _repository.runSamples(
+          state.code,
+          state.language.label,
+          problemCode: problemCode,
+        ),
       );
 
   /// يشغّل الحل على الإدخال المخصص الحالي ويعرض النتيجة.
@@ -308,13 +334,18 @@ public class Main {
           state.code,
           state.language.label,
           state.customInput,
+          problemCode: problemCode,
         ),
       );
 
   /// يرسل الحل للتحكيم الكامل ويعرض الحكم النهائي.
   Future<void> submit() => _run(
         WorkspaceAction.submitting,
-        () => _repository.submit(state.code, state.language.label),
+        () => _repository.submit(
+          state.code,
+          state.language.label,
+          problemCode: problemCode,
+        ),
       );
 
   /// ينفّذ عملية محكّم واحدة بأمان: يمنع التداخل، ويمسح النتيجة

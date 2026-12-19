@@ -9,7 +9,7 @@ enum OnboardingStatus { initial, loading, success, failure }
 class OnboardingState extends Equatable {
   const OnboardingState({
     this.level = 'متوسط',
-    this.handle = 'sohib_cf',
+    this.handle = '',
     this.weeklyHours = 8,
     this.status = OnboardingStatus.initial,
     this.message,

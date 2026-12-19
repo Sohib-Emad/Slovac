@@ -1,24 +1,22 @@
 // محتوى نص المسألة وشرحها البصري من جدول problems في Supabase.
 // الخطوات والأخطاء الشائعة مخزنة JSON في قاعدة البيانات، وعند
-// غياب المسألة أو فشل الشبكة نرجع للمحتوى التجريبي المطابق
-// لفريم Figma حتى لا تتعطل الشاشة.
+// غياب المسألة أو فشل الشبكة يصل الخطأ للشاشة مع إعادة محاولة،
+// ولا يظهر أي محتوى تجريبي.
 
 import '../../../../core/supabase/supabase_config.dart';
 import '../../domain/entities/problem_statement.dart';
 import '../../domain/repositories/problem_statement_repository.dart';
-import 'mock_problem_statement_repository.dart';
 
-/// مصدر محتوى مسألة حقيقي من قاعدة البيانات مع احتياطي تجريبي.
-class SupabaseProblemStatementRepository
-    implements ProblemStatementRepository {
+/// مصدر محتوى مسألة حقيقي من قاعدة البيانات فقط.
+class SupabaseProblemStatementRepository implements ProblemStatementRepository {
   const SupabaseProblemStatementRepository();
 
   @override
   Future<ProblemStatement> getStatement(String problemId) async {
     if (!SupabaseConfig.isReady) {
-      return await const MockProblemStatementRepository().getStatement(problemId);
+      throw StateError('الباكاند غير مهيأ');
     }
-    try {
+    {
       // المعرّف قد يكون كود المسألة (1730C) أو رقمها في الجدول.
       final query = SupabaseConfig.client.from('problems').select(
             'code, title, topic, rating, statement, visual_steps, common_mistakes',
@@ -28,13 +26,14 @@ class SupabaseProblemStatementRepository
               : query.eq('code', problemId))
           .maybeSingle();
       if (row == null) {
-        return await const MockProblemStatementRepository().getStatement(problemId);
+        throw StateError('المسألة غير موجودة');
       }
       final steps = _parseSteps(row['visual_steps']);
       final mistakes = _parseMistakes(row['common_mistakes']);
-      // مسألة بلا شرح مخزن تعرض المحتوى التجريبي الكامل بدل شاشة ناقصة.
+      // مسألة بلا شرح مخزن خطأ بيانات يُعرض مع إعادة محاولة،
+      // بدل استبداله بشرح مسألة أخرى تجريبي.
       if (steps.isEmpty) {
-        return await const MockProblemStatementRepository().getStatement(problemId);
+        throw StateError('شرح المسألة غير متاح بعد');
       }
       return ProblemStatement(
         title: (row['title'] as String?) ?? '',
@@ -50,8 +49,6 @@ class SupabaseProblemStatementRepository
         mistakes: mistakes,
         quickRule: 'افهم النص، حوّله لموديل، وبعدين اكتب التنفيذ.',
       );
-    } catch (_) {
-      return await const MockProblemStatementRepository().getStatement(problemId);
     }
   }
 
@@ -77,8 +74,7 @@ class SupabaseProblemStatementRepository
   List<CommonMistake> _parseMistakes(Object? raw) {
     if (raw is! List) return const [];
     return [
-      for (final item in raw)
-        CommonMistake(text: '$item', result: 'WA'),
+      for (final item in raw) CommonMistake(text: '$item', result: 'WA'),
     ];
   }
 }

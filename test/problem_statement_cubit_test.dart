@@ -2,22 +2,25 @@
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:slovac/features/problem_statement/presentation/cubit/problem_statement_cubit.dart';
+import 'package:slovac/features/problem_statement/data/repositories/mock_problem_statement_repository.dart';
 
 void main() {
   group('ProblemStatementCubit', () {
-    test('يحمّل المحتوى ويبدأ من الخطوة الثالثة كما في Figma', () async {
-      final cubit = ProblemStatementCubit();
+    test('يحمّل المحتوى ويبدأ من أول خطوة في الشرح', () async {
+      final cubit =
+          ProblemStatementCubit(const MockProblemStatementRepository());
       addTearDown(cubit.close);
       await Future<void>.delayed(Duration.zero);
       expect(cubit.state.statement?.title, 'أكبر مجموع من غير تجاور');
       expect(cubit.state.statement?.steps, hasLength(4));
-      expect(cubit.state.step, 2);
+      expect(cubit.state.step, 0);
       expect(cubit.state.frame, 0);
-      expect(cubit.state.isFirst, isFalse);
+      expect(cubit.state.isFirst, isTrue);
     });
 
     test('التالي يتقدّم في الإطارات ثم ينتقل للخطوة التالية', () async {
-      final cubit = ProblemStatementCubit();
+      final cubit =
+          ProblemStatementCubit(const MockProblemStatementRepository());
       addTearDown(cubit.close);
       await Future<void>.delayed(Duration.zero);
       // كل خطوة تحمل إطارًا واحدًا في بيانات العيّنة، فالتالي
@@ -29,7 +32,8 @@ void main() {
     });
 
     test('السابق من أول إطار في خطوة يرجع لآخر إطار قبلها', () async {
-      final cubit = ProblemStatementCubit();
+      final cubit =
+          ProblemStatementCubit(const MockProblemStatementRepository());
       addTearDown(cubit.close);
       await Future<void>.delayed(Duration.zero);
       cubit.selectStep(2);
@@ -41,7 +45,8 @@ void main() {
     });
 
     test('لا يتجاوز التنقّل أول إطار ولا آخر إطار', () async {
-      final cubit = ProblemStatementCubit();
+      final cubit =
+          ProblemStatementCubit(const MockProblemStatementRepository());
       addTearDown(cubit.close);
       await Future<void>.delayed(Duration.zero);
       cubit.selectStep(0);
@@ -56,11 +61,12 @@ void main() {
     });
 
     test('اختيار خطوة خارج النطاق لا يغيّر الحالة', () async {
-      final cubit = ProblemStatementCubit();
+      final cubit =
+          ProblemStatementCubit(const MockProblemStatementRepository());
       addTearDown(cubit.close);
       await Future<void>.delayed(Duration.zero);
       cubit.selectStep(99);
-      expect(cubit.state.step, 2);
+      expect(cubit.state.step, 0);
     });
   });
 }

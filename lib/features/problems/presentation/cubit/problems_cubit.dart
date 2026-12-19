@@ -58,6 +58,44 @@ class ProblemsState extends Equatable {
     }).toList();
   }
 
+  /// المسألة المقترحة اليوم محسوبة من بيانات المستخدم الحقيقية:
+  /// أضعف موضوع (حاول فيه ولسه ما حلش، أو أقل نسبة حل)، ثم أسهل
+  /// مسألة غير محلولة فيه. لو مفيش نشاط، أسهل مسألة جديدة.
+  Problem? get suggested {
+    final unsolved = problems
+        .where((p) => p.status != ProblemStatus.accepted)
+        .toList()
+      ..sort((a, b) => a.rating.compareTo(b.rating));
+    if (unsolved.isEmpty) return null;
+    // نقاط الضعف: موضوعات حاول فيها المستخدم ولم يقبل بعد.
+    final weakTopics = <String>{
+      for (final p in problems)
+        if (p.status == ProblemStatus.wrongAnswer ||
+            p.status == ProblemStatus.timeLimit)
+          p.topic,
+    };
+    for (final topic in weakTopics) {
+      final inTopic = unsolved.where((p) => p.topic == topic);
+      if (inTopic.isNotEmpty) return inTopic.first;
+    }
+    return unsolved.first;
+  }
+
+  /// سبب الاقتراح بلغة بسيطة يشرح إنه محسوب من نشاط المستخدم.
+  String get suggestedReason {
+    final problem = suggested;
+    if (problem == null) return 'حللت كل المسائل المتاحة. برافو!';
+    final tried = problems.any(
+      (p) =>
+          p.topic == problem.topic &&
+          (p.status == ProblemStatus.wrongAnswer ||
+              p.status == ProblemStatus.timeLimit),
+    );
+    return tried
+        ? 'لأن ${problem.topic} أضعف موضوع عندك من محاولاتك الأخيرة، ودي أسهل مسألة فيه لسه ما اتحلتش.'
+        : 'أسلس بداية مناسبة لمستواك الحالي، وافتح شرحها البصري قبل الكود.';
+  }
+
   /// ينتج نسخة جديدة من الحالة مع استبدال الحقول الممرّرة فقط.
   ///
   /// حقلا [topic] و[error] قابلان للإلغاء صراحة (العودة إلى null)،

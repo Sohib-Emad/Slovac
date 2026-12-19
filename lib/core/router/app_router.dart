@@ -1,6 +1,7 @@
 // جدول مسارات التنقّل في Slovac باستخدام go_router.
 // كل مسار من AppRoutes يقابله هنا بناء الشاشة الخاصة به.
 
+import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/pages/create_account_page.dart';
@@ -10,6 +11,7 @@ import '../../features/auth/presentation/pages/sign_in_page.dart';
 import '../../features/analysis/presentation/pages/analysis_page.dart';
 import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../../features/design_rules/presentation/pages/design_rules_page.dart';
+import '../../features/team/presentation/pages/join_team_page.dart';
 import '../../features/team/presentation/pages/team_page.dart';
 import '../../features/landing/presentation/pages/landing_page.dart';
 import '../../features/not_found/presentation/pages/not_found_page.dart';
@@ -46,6 +48,7 @@ abstract final class AppRouter {
         AppRoutes.forgotPassword,
         AppRoutes.resetPassword,
         AppRoutes.designRules,
+        AppRoutes.joinTeam,
       };
       if (!SupabaseConfig.isReady) return null;
       final signedIn = SupabaseConfig.isSignedIn;
@@ -56,6 +59,11 @@ abstract final class AppRouter {
       if (signedIn &&
           (location == AppRoutes.signIn ||
               location == AppRoutes.createAccount)) {
+        // لو فيه دعوة فريق منتظرة، أكمل الانضمام بعد المصادقة.
+        final pending = PendingInvite.code;
+        if (pending != null && pending.isNotEmpty) {
+          return '${AppRoutes.joinTeam}?code=$pending';
+        }
         return AppRoutes.dashboard;
       }
       return null;
@@ -66,70 +74,107 @@ abstract final class AppRouter {
     routes: [
       GoRoute(
         path: AppRoutes.splash,
-        builder: (context, state) => const SplashPage(),
+        pageBuilder: (context, state) => _fadePage(state, const SplashPage()),
       ),
       GoRoute(
         path: AppRoutes.landing,
-        builder: (context, state) => const LandingPage(),
+        pageBuilder: (context, state) => _fadePage(state, const LandingPage()),
       ),
       GoRoute(
         path: AppRoutes.signIn,
-        builder: (context, state) => const SignInPage(),
+        pageBuilder: (context, state) => _fadePage(state, const SignInPage()),
       ),
       GoRoute(
         path: AppRoutes.createAccount,
-        builder: (context, state) => const CreateAccountPage(),
+        pageBuilder: (context, state) =>
+            _fadePage(state, const CreateAccountPage()),
       ),
       GoRoute(
         path: AppRoutes.forgotPassword,
-        builder: (context, state) => const ForgotPasswordPage(),
+        pageBuilder: (context, state) =>
+            _fadePage(state, const ForgotPasswordPage()),
       ),
       GoRoute(
         path: AppRoutes.resetPassword,
-        builder: (context, state) => const ResetPasswordPage(),
+        pageBuilder: (context, state) =>
+            _fadePage(state, const ResetPasswordPage()),
       ),
       GoRoute(
         path: AppRoutes.designRules,
-        builder: (context, state) => const DesignRulesPage(),
+        pageBuilder: (context, state) =>
+            _fadePage(state, const DesignRulesPage()),
       ),
       // شاشات ميرون الثلاث: لوحة التدريب والتحليل وسباق الشبح،
       // وكل واحدة في ملفها داخل مجلد الميزة الخاص بها.
       GoRoute(
         path: AppRoutes.dashboard,
-        builder: (context, state) => const DashboardPage(),
+        pageBuilder: (context, state) =>
+            _fadePage(state, const DashboardPage()),
       ),
       GoRoute(
         path: AppRoutes.analysis,
-        builder: (context, state) => const AnalysisPage(),
+        pageBuilder: (context, state) => _fadePage(state, const AnalysisPage()),
       ),
       GoRoute(
         path: AppRoutes.race,
-        builder: (context, state) => const RacePage(),
+        pageBuilder: (context, state) => _fadePage(state, const RacePage()),
       ),
       GoRoute(
         path: AppRoutes.problems,
-        builder: (context, state) => const ProblemsPage(),
+        pageBuilder: (context, state) => _fadePage(state, const ProblemsPage()),
       ),
       GoRoute(
         path: AppRoutes.problemStatement,
-        builder: (context, state) => const ProblemStatementPage(),
+        pageBuilder: (context, state) => _fadePage(
+          state,
+          ProblemStatementPage(
+            problemCode: state.uri.queryParameters['code'] ?? '1730C',
+          ),
+        ),
       ),
       GoRoute(
         path: AppRoutes.workspace,
-        builder: (context, state) => const WorkspacePage(),
+        pageBuilder: (context, state) => _fadePage(
+          state,
+          WorkspacePage(
+            problemCode: state.uri.queryParameters['code'] ?? '1730C',
+          ),
+        ),
       ),
       GoRoute(
         path: AppRoutes.onboarding,
-        builder: (context, state) => const OnboardingPage(),
+        pageBuilder: (context, state) =>
+            _fadePage(state, const OnboardingPage()),
       ),
       GoRoute(
         path: AppRoutes.training,
-        builder: (context, state) => const TrainingPage(),
+        pageBuilder: (context, state) => _fadePage(state, const TrainingPage()),
+      ),
+      GoRoute(
+        path: AppRoutes.joinTeam,
+        pageBuilder: (context, state) => _fadePage(
+          state,
+          JoinTeamPage(code: state.uri.queryParameters['code'] ?? ''),
+        ),
       ),
       GoRoute(
         path: AppRoutes.team,
-        builder: (context, state) => const TeamPage(),
+        pageBuilder: (context, state) => _fadePage(state, const TeamPage()),
       ),
     ],
+  );
+}
+
+/// صفحة انتقال بلا حركة جانبية: fade خفيف جدًا فقط، بناء على طلب
+/// صهيب إن الانتقال بين الشاشات يبقى فوريًا ومريحًا من غير slide.
+CustomTransitionPage<void> _fadePage(GoRouterState state, Widget child) {
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: const Duration(milliseconds: 120),
+    reverseTransitionDuration: const Duration(milliseconds: 80),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      return FadeTransition(opacity: animation, child: child);
+    },
   );
 }

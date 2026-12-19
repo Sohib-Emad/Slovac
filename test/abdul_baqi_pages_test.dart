@@ -11,6 +11,8 @@ import 'package:slovac/core/theme/slovac_theme.dart';
 import 'package:slovac/features/problem_statement/presentation/pages/problem_statement_page.dart';
 import 'package:slovac/features/problems/presentation/pages/problems_page.dart';
 import 'package:slovac/features/workspace/presentation/pages/workspace_page.dart';
+import 'package:slovac/features/problems/data/repositories/mock_problems_repository.dart';
+import 'package:slovac/features/problem_statement/data/repositories/mock_problem_statement_repository.dart';
 
 /// يبني تطبيق اختبار عربي RTL بثيم Slovac حول الشاشة المطلوبة.
 Widget _app(Widget page) {
@@ -53,7 +55,11 @@ void main() {
   const phone = Size(390, 844);
 
   testWidgets('شاشة المسائل تعرض الجدول على الديسكتوب', (tester) async {
-    await _pumpAt(tester, const ProblemsPage(), desktop);
+    await _pumpAt(
+      tester,
+      const ProblemsPage(repository: MockProblemsRepository()),
+      desktop,
+    );
     expect(find.text('المسائل'), findsWidgets);
     expect(find.text('أقصر طريق في الشبكة'), findsOneWidget);
     expect(find.text('تقسيم المصفوفة'), findsOneWidget);
@@ -62,23 +68,39 @@ void main() {
   });
 
   testWidgets('شاشة المسائل تعمل على الهاتف دون فيض', (tester) async {
-    await _pumpAt(tester, const ProblemsPage(), phone);
+    await _pumpAt(
+      tester,
+      const ProblemsPage(repository: MockProblemsRepository()),
+      phone,
+    );
     expect(find.text('أقصر طريق في الشبكة'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('شاشة نص المسألة تعرض الخطوات والمسرح', (tester) async {
-    await _pumpAt(tester, const ProblemStatementPage(), desktop);
+    await _pumpAt(
+      tester,
+      const ProblemStatementPage(
+        repository: MockProblemStatementRepository(),
+      ),
+      desktop,
+    );
     expect(find.text('شرح المسألة'), findsWidgets);
     expect(find.text('الشرح البصري'), findsWidgets);
     expect(find.text('معنى النص'), findsWidgets);
-    expect(find.text('خطوة 3 من 4'), findsOneWidget);
+    expect(find.text('خطوة 1 من 4'), findsOneWidget);
     expect(find.text('أخطاء شائعة'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('شاشة نص المسألة تعمل على الهاتف دون فيض', (tester) async {
-    await _pumpAt(tester, const ProblemStatementPage(), phone);
+    await _pumpAt(
+      tester,
+      const ProblemStatementPage(
+        repository: MockProblemStatementRepository(),
+      ),
+      phone,
+    );
     expect(find.text('الشرح البصري'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
@@ -86,9 +108,9 @@ void main() {
   testWidgets('مساحة الكود تعرض الأعمدة الثلاثة على الديسكتوب', (tester) async {
     await _pumpAt(tester, const WorkspacePage(), desktop);
     expect(find.text('التلميحات'), findsOneWidget);
-    expect(find.text('حالة الجاج'), findsOneWidget);
-    expect(find.text('Accepted'), findsOneWidget);
-    expect(find.text('2 من 4'), findsOneWidget);
+    expect(find.text('حالة الحكم (محاكاة محلية)'), findsOneWidget);
+    expect(find.text('Ready'), findsOneWidget);
+    expect(find.text('0 من 4'), findsOneWidget);
     expect(find.text('الأمثلة'), findsOneWidget);
     expect(find.text('Submit'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -96,7 +118,7 @@ void main() {
 
   testWidgets('مساحة الكود تعمل على الهاتف دون فيض', (tester) async {
     await _pumpAt(tester, const WorkspacePage(), phone);
-    expect(find.text('حالة الجاج'), findsOneWidget);
+    expect(find.text('حالة الحكم (محاكاة محلية)'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

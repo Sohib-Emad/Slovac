@@ -20,7 +20,7 @@ class ProblemStatementState extends Equatable {
   /// فريم Figma (خطوة 3 من 4)، والتشغيل التلقائي متوقف، وبلا خطأ.
   const ProblemStatementState({
     this.statement,
-    this.step = 2,
+    this.step = 0,
     this.frame = 0,
     this.playing = false,
     this.loading = false,
@@ -92,6 +92,7 @@ class ProblemStatementCubit extends Cubit<ProblemStatementState> {
   ProblemStatementCubit([
     ProblemStatementRepository repository =
         const SupabaseProblemStatementRepository(),
+    this.problemCode = '1730C',
   ])  : _repository = repository,
         super(const ProblemStatementState()) {
     load();
@@ -99,6 +100,9 @@ class ProblemStatementCubit extends Cubit<ProblemStatementState> {
 
   /// مصدر جلب محتوى المسألة عبر العقد فقط.
   final ProblemStatementRepository _repository;
+
+  /// كود المسألة المطلوب شرحها، يصل من قائمة المسائل.
+  final String problemCode;
 
   /// مؤقّت التقدّم التلقائي أثناء التشغيل، أو null عند الإيقاف.
   Timer? _timer;
@@ -113,7 +117,7 @@ class ProblemStatementCubit extends Cubit<ProblemStatementState> {
     _stopTimer();
     emit(const ProblemStatementState(loading: true));
     try {
-      final statement = await _repository.getStatement('1730C');
+      final statement = await _repository.getStatement(problemCode);
       if (isClosed) return;
       emit(ProblemStatementState(statement: statement));
     } catch (_) {

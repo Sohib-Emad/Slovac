@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:slovac/core/theme/slovac_theme.dart';
 import 'package:slovac/features/training/presentation/pages/training_page.dart';
+import 'package:slovac/features/training/data/repositories/mock_training_repository.dart';
 
 void main() {
   testWidgets('shows week plan, simulation and stats from the Figma frame',
@@ -13,7 +14,10 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      MaterialApp(theme: SlovacTheme.light, home: const TrainingPage()),
+      MaterialApp(
+        theme: SlovacTheme.light,
+        home: const TrainingPage(repository: MockTrainingRepository()),
+      ),
     );
     await tester.pumpAndSettle();
     // انتظار اكتمال تحميل خطوط Google Fonts ثم رسم إطار أخير؛ بدون ذلك

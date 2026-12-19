@@ -11,13 +11,26 @@ abstract interface class WorkspaceRepository {
   /// يشغّل الحل على أمثلة المسألة ويعيد نتيجته.
   ///
   /// [code] نص الحل الحالي و[language] اسم لغة البرمجة المختارة.
-  Future<WorkspaceResult> runSamples(String code, String language);
+  Future<WorkspaceResult> runSamples(
+    String code,
+    String language, {
+    String problemCode = '1730C',
+  });
 
   /// يشغّل الحل على إدخال مخصص كتبه المستخدم بنفسه.
   ///
   /// [input] نص الإدخال بصيغة المسألة نفسها: n m ثم الطرق ثم s t.
-  Future<WorkspaceResult> runCustom(String code, String language, String input);
+  Future<WorkspaceResult> runCustom(
+    String code,
+    String language,
+    String input, {
+    String problemCode = '1730C',
+  });
 
   /// يرسل الحل للتحكيم الكامل ويعيد الحكم النهائي.
-  Future<WorkspaceResult> submit(String code, String language);
+  Future<WorkspaceResult> submit(
+    String code,
+    String language, {
+    String problemCode = '1730C',
+  });
 }

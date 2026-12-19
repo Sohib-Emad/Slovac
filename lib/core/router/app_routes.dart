@@ -25,5 +25,6 @@ abstract final class AppRoutes {
   static const race = '/race';
   static const training = '/training';
   static const team = '/team';
+  static const joinTeam = '/join';
   static const onboarding = '/onboarding';
 }

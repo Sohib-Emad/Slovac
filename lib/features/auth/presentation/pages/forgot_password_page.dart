@@ -63,8 +63,8 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _errorMessage = null);
     context.read<AuthCubit>().sendPasswordReset(
-      email: _emailController.text.trim(),
-    );
+          email: _emailController.text.trim(),
+        );
   }
 
   @override
@@ -234,8 +234,7 @@ class _SentCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _InfoCard(
-          text:
-              'لو البريد $email مسجّل عندنا، هتلاقي كود من 6 أرقام في '
+          text: 'لو البريد $email مسجّل عندنا، هتلاقي كود من 6 أرقام في '
               'الإنبوكس. في النسخة التجريبية الكود هو 123456.',
         ),
         const SizedBox(height: 24),

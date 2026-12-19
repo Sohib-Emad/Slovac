@@ -6,10 +6,10 @@ import 'package:slovac/features/onboarding/presentation/cubit/onboarding_cubit.d
 
 void main() {
   group('OnboardingCubit', () {
-    test('defaults match the Figma frame', () {
+    test('defaults: level and hours from Figma, handle left for the user', () {
       final cubit = OnboardingCubit(const MockOnboardingRepository());
       expect(cubit.state.level, 'متوسط');
-      expect(cubit.state.handle, 'sohib_cf');
+      expect(cubit.state.handle, '');
       expect(cubit.state.weeklyHours, 8);
     });
 
@@ -23,6 +23,7 @@ void main() {
 
     test('creates the first plan from the chosen options', () async {
       final cubit = OnboardingCubit(const MockOnboardingRepository());
+      cubit.setHandle('trainee_cf');
       cubit.setLevel('متقدم');
       cubit.setWeeklyHours(24);
       expect(cubit.state.weeklyHours, 20);

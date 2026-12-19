@@ -65,9 +65,9 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _errorMessage = null);
     context.read<AuthCubit>().resetPassword(
-      code: _codeController.text.trim(),
-      newPassword: _passwordController.text,
-    );
+          code: _codeController.text.trim(),
+          newPassword: _passwordController.text,
+        );
   }
 
   @override
@@ -166,8 +166,7 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
                   builder: (context, value, _) {
                     final password = value.text;
                     final longEnough = password.length >= 8;
-                    final digitAndUpper =
-                        RegExp(r'\d').hasMatch(password) &&
+                    final digitAndUpper = RegExp(r'\d').hasMatch(password) &&
                         RegExp(r'[A-Z]').hasMatch(password);
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,

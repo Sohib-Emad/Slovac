@@ -5,15 +5,14 @@ import 'package:slovac/features/workspace/presentation/cubit/workspace_cubit.dar
 
 void main() {
   group('WorkspaceCubit', () {
-    test('يبدأ بـ C++17 وحل Figma وتلميحين مفتوحين ونتيجة مقبولة', () {
+    test('يبدأ بـ C++17 وقالب البداية وبلا تلميحات أو نتيجة وهمية', () {
       final cubit = WorkspaceCubit();
       addTearDown(cubit.close);
       expect(cubit.state.language, CodeLanguage.cpp17);
       expect(cubit.state.code, WorkspaceCubit.cppStarter);
       expect(cubit.state.code.split('\n'), hasLength(20));
-      expect(cubit.state.hints, 2);
-      expect(cubit.state.result?.accepted, isTrue);
-      expect(cubit.state.result?.output, '12');
+      expect(cubit.state.hints, 0);
+      expect(cubit.state.result, isNull);
     });
 
     test('تبديل اللغة يستبدل القالب غير المعدّل فقط', () {
@@ -43,7 +42,9 @@ void main() {
     test('التلميح الرابع ينزّل الحل الكامل في المحرر', () {
       final cubit = WorkspaceCubit();
       addTearDown(cubit.close);
-      // يبدأ بتلميحين مفتوحين كما في Figma.
+      // يبدأ بلا تلميحات مفتوحة، ويكشفها واحدًا واحدًا.
+      cubit.revealHint();
+      cubit.revealHint();
       cubit.revealHint();
       expect(cubit.state.hints, 3);
       expect(cubit.state.code, WorkspaceCubit.cppStarter);

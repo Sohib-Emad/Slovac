@@ -7,7 +7,7 @@ import 'package:slovac/features/team/presentation/cubit/team_cubit.dart';
 void main() {
   group('TeamCubit', () {
     test('loads the five members from the Figma frame', () async {
-      final cubit = TeamCubit();
+      final cubit = TeamCubit(repository: const MockTeamRepository());
       await cubit.load();
       expect(cubit.state.loading, isFalse);
       expect(cubit.state.students, hasLength(5));
@@ -18,7 +18,7 @@ void main() {
     });
 
     test('copy and schedule actions confirm with a message', () async {
-      final cubit = TeamCubit();
+      final cubit = TeamCubit(repository: const MockTeamRepository());
       cubit.inviteLinkCopied();
       expect(cubit.state.message, contains('نسخ'));
       cubit.scheduleReviewSession();

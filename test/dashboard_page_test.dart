@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:slovac/core/theme/slovac_theme.dart';
 import 'package:slovac/features/dashboard/presentation/pages/dashboard_page.dart';
+import 'package:slovac/features/dashboard/data/repositories/mock_dashboard_repository.dart';
 
 void main() {
   setUpAll(() {
@@ -23,7 +24,7 @@ void main() {
           theme: SlovacTheme.light,
           home: const Directionality(
             textDirection: TextDirection.rtl,
-            child: DashboardPage(),
+            child: DashboardPage(repository: MockDashboardRepository()),
           ),
         ),
       );

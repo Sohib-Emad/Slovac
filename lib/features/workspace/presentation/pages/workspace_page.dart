@@ -12,19 +12,29 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:go_router/go_router.dart';
+import 'package:slovac/core/l10n/app_locale.dart';
+import 'package:slovac/core/router/app_routes.dart';
 import 'package:slovac/core/theme/app_colors.dart';
 
+import '../../data/repositories/supabase_workspace_repository.dart';
 import '../cubit/workspace_cubit.dart';
 
 /// شاشة مساحة الكود: محرر وتلميحات وحالة محكّم لمسألة 1730C.
 class WorkspacePage extends StatelessWidget {
-  const WorkspacePage({super.key});
+  const WorkspacePage({super.key, this.problemCode = '1730C'});
+
+  /// كود المسألة الحالية في المحرر.
+  final String problemCode;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => WorkspaceCubit(),
-      child: const _WorkspaceView(),
+      create: (_) => WorkspaceCubit(
+        const SupabaseWorkspaceRepository(),
+        problemCode,
+      ),
+      child: _WorkspaceView(problemCode: problemCode),
     );
   }
 }
@@ -32,7 +42,10 @@ class WorkspacePage extends StatelessWidget {
 /// جسم الشاشة بعد إنشاء الـ Cubit؛ يحتفظ بمتحكم نص المحرر ويزامنه
 /// مع كود الحالة عند استبداله من الخارج (تبديل لغة أو تلميح رابع).
 class _WorkspaceView extends StatefulWidget {
-  const _WorkspaceView();
+  const _WorkspaceView({required this.problemCode});
+
+  /// كود المسألة الحالية.
+  final String problemCode;
 
   @override
   State<_WorkspaceView> createState() => _WorkspaceViewState();
@@ -76,13 +89,16 @@ class _WorkspaceViewState extends State<_WorkspaceView> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _TopBar(
+                    problemCode: widget.problemCode,
                     language: state.language,
                     busy: busy,
                     onLanguage: cubit.setLanguage,
                     onRun: cubit.runSamples,
                     onSubmit: cubit.submit,
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 14),
+                  _EditorGuide(problemCode: widget.problemCode),
+                  const SizedBox(height: 14),
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, constraints) {
@@ -92,7 +108,8 @@ class _WorkspaceViewState extends State<_WorkspaceView> {
                           controller: _codeController,
                           onChanged: cubit.setCode,
                         );
-                        const problem = _ProblemColumn();
+                        final problem =
+                            _ProblemColumn(problemCode: widget.problemCode);
                         // على الشاشات الضيقة الأعمدة تحت بعضها قابلة
                         // للتمرير، وعلى الواسعة ثلاثة أعمدة كما في Figma:
                         // التلميحات يمينًا والمحرر نصًّا والمسألة شمالًا
@@ -118,7 +135,7 @@ class _WorkspaceViewState extends State<_WorkspaceView> {
                             const SizedBox(width: 18),
                             Expanded(flex: 42, child: editor),
                             const SizedBox(width: 18),
-                            const Expanded(flex: 28, child: problem),
+                            Expanded(flex: 28, child: problem),
                           ],
                         );
                       },
@@ -138,6 +155,7 @@ class _WorkspaceViewState extends State<_WorkspaceView> {
 /// اللغات وRun وSubmit شمالًا كما في Figma.
 class _TopBar extends StatelessWidget {
   const _TopBar({
+    required this.problemCode,
     required this.language,
     required this.busy,
     required this.onLanguage,
@@ -145,6 +163,7 @@ class _TopBar extends StatelessWidget {
     required this.onSubmit,
   });
 
+  final String problemCode;
   final CodeLanguage language;
   final bool busy;
   final ValueChanged<CodeLanguage> onLanguage;
@@ -190,7 +209,10 @@ class _TopBar extends StatelessWidget {
             const SizedBox(width: 28),
             Flexible(
               child: Text(
-                'أكبر مجموع من غير تجاور — 1730C',
+                context.t(
+                  'مساحة الكود — $problemCode',
+                  'Code Workspace — $problemCode',
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: GoogleFonts.ibmPlexSansArabic(
@@ -202,6 +224,10 @@ class _TopBar extends StatelessWidget {
             ),
           ],
           const Spacer(),
+          if (!narrow) ...[
+            const LanguageToggle(dark: true),
+            const SizedBox(width: 12),
+          ],
           // أزرار اللغات: النشطة بيضاء بنص أسود، وغيرها داكنة.
           _PillButton(
             label: 'C++17',
@@ -318,7 +344,7 @@ class _HintsColumn extends StatelessWidget {
               children: [
                 Flexible(
                   child: Text(
-                    'التلميحات',
+                    context.t('التلميحات', 'Hints'),
                     style: GoogleFonts.cairo(
                       color: context.text,
                       fontSize: 22,
@@ -335,7 +361,7 @@ class _HintsColumn extends StatelessWidget {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
-                    '${state.hints} من 4',
+                    context.t('${state.hints} من 4', '${state.hints} of 4'),
                     style: GoogleFonts.ibmPlexSansArabic(
                       color: AppColors.onLime,
                       fontSize: 14,
@@ -358,7 +384,42 @@ class _HintsColumn extends StatelessWidget {
               ),
               const SizedBox(height: 14),
             ],
+            // إدخال مخصص: الطالب يجرب حله على بيانات من عنده.
+            Text(
+              context.t('إدخال مخصص للتجربة', 'Custom test input'),
+              style: GoogleFonts.ibmPlexSansArabic(
+                color: context.text,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 8),
+            TextField(
+              controller: TextEditingController(text: state.customInput),
+              onChanged: cubit.setInput,
+              maxLines: 3,
+              textDirection: TextDirection.ltr,
+              decoration: InputDecoration(
+                hintText: context.t(
+                  'اكتب الإدخال هنا وبعدين دوس تشغيل مخصص',
+                  'Type input here, then run custom test',
+                ),
+                filled: true,
+                fillColor: context.bg,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
             const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed:
+                  state.action == WorkspaceAction.idle ? cubit.runCustom : null,
+              icon: const Icon(Icons.play_circle_outline_rounded),
+              label: Text(context.t('تشغيل مخصص', 'Run custom')),
+            ),
+            const SizedBox(height: 16),
             // كارت حالة الجاج الأسود: Accepted ليموني ووقت وذاكرة واختبارات.
             Container(
               padding: const EdgeInsets.all(24),
@@ -370,7 +431,10 @@ class _HintsColumn extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'حالة الجاج',
+                    context.t(
+                      'حالة الحكم (محاكاة محلية)',
+                      'Judge Status (local simulation)',
+                    ),
                     style: GoogleFonts.ibmPlexSansArabic(
                       color: Colors.white,
                       fontSize: 16,
@@ -400,7 +464,7 @@ class _HintsColumn extends StatelessWidget {
                     child: Text(
                       'Time    ${result?.time ?? '—'}\n'
                       'Memory  ${result?.memory ?? '—'}\n'
-                      'Tests   24 / 24',
+                      'Tests   ${result == null ? '—' : result.accepted ? '24 / 24' : '—'}',
                       style: const TextStyle(
                         color: Colors.white70,
                         fontFamily: 'monospace',
@@ -639,7 +703,10 @@ class _Editor extends StatelessWidget {
 /// عمود المسألة الأيسر: نصها وشارتا القيود والأمثلة والشرح البصري
 /// بأعمدة صغيرة كما في Figma.
 class _ProblemColumn extends StatelessWidget {
-  const _ProblemColumn();
+  const _ProblemColumn({required this.problemCode});
+
+  /// كود المسألة الحالية.
+  final String problemCode;
 
   @override
   Widget build(BuildContext context) {
@@ -654,7 +721,7 @@ class _ProblemColumn extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'المسألة',
+              context.t('المسألة $problemCode', 'Problem $problemCode'),
               style: GoogleFonts.cairo(
                 color: context.text,
                 fontSize: 22,
@@ -663,8 +730,15 @@ class _ProblemColumn extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'عندك مصفوفة من n عنصر، وممنوع تاخد عنصرين متجاورين. '
-              'هات أكبر مجموع ممكن.',
+              problemCode == '1730C'
+                  ? context.t(
+                      'عندك مصفوفة من n عنصر، وممنوع تاخد عنصرين متجاورين. هات أكبر مجموع ممكن.',
+                      'Given an array, pick non-adjacent elements with maximum sum.',
+                    )
+                  : context.t(
+                      'ارجع للشرح البصري لو نسيت الفكرة، واكتب الحل خطوة خطوة زي ما اتشرحت.',
+                      'Revisit the visual explanation if you forget the idea, then implement it step by step.',
+                    ),
               style: GoogleFonts.ibmPlexSansArabic(
                 color: context.text,
                 fontSize: 15.5,
@@ -718,7 +792,7 @@ class _ProblemColumn extends StatelessWidget {
             ),
             const SizedBox(height: 28),
             Text(
-              'الأمثلة',
+              context.t('الأمثلة', 'Examples'),
               style: GoogleFonts.ibmPlexSansArabic(
                 color: context.text,
                 fontSize: 16,
@@ -746,7 +820,7 @@ class _ProblemColumn extends StatelessWidget {
             ),
             const SizedBox(height: 28),
             Text(
-              'الشرح البصري',
+              context.t('الشرح البصري', 'Visual Explanation'),
               style: GoogleFonts.ibmPlexSansArabic(
                 color: context.text,
                 fontSize: 16,
@@ -796,6 +870,92 @@ class _MiniBars extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// دليل سريع مشروح لكل حاجة في مساحة الكود: الأزرار والتلميحات
+/// والتيستات والحكم، حتى لا يتوه الطالب أول مرة.
+class _EditorGuide extends StatelessWidget {
+  const _EditorGuide({required this.problemCode});
+
+  /// كود المسألة الحالية لزر الرجوع لشرحها.
+  final String problemCode;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = <(IconData, String, String)>[
+      (
+        Icons.play_arrow_rounded,
+        context.t('Run: جرّب على الأمثلة', 'Run: test on samples'),
+        context.t('من غير ما يتسجل تسليم', 'No submission recorded'),
+      ),
+      (
+        Icons.send_rounded,
+        context.t('Submit: سلّم للحكم', 'Submit for judging'),
+        context.t('بيتسجل في حسابك وتحليلك', 'Saved to your account'),
+      ),
+      (
+        Icons.lightbulb_outline_rounded,
+        context.t('التلميحات بالتدريج', 'Gradual hints'),
+        context.t('افتح واحد واحد عند الحاجة', 'Reveal only when stuck'),
+      ),
+      (
+        Icons.gavel_rounded,
+        context.t('الحكم محاكاة محلية حاليًا', 'Judge is a local simulation'),
+        context.t(
+          'النتيجة والتسليم حقيقيان في حسابك',
+          'Result is saved for real',
+        ),
+      ),
+    ];
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.lavender.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Wrap(
+        spacing: 18,
+        runSpacing: 10,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          for (final item in items)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(item.$1, size: 20, color: AppColors.ink),
+                const SizedBox(width: 8),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.$2,
+                      style: GoogleFonts.ibmPlexSansArabic(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      item.$3,
+                      style: GoogleFonts.ibmPlexSansArabic(
+                        fontSize: 12,
+                        color: context.subText,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          TextButton.icon(
+            onPressed: () => context.go(
+              '${AppRoutes.problemStatement}?code=$problemCode',
+            ),
+            icon: const Icon(Icons.visibility_rounded),
+            label: Text(context.t('ارجع للشرح البصري', 'Back to explanation')),
+          ),
+        ],
       ),
     );
   }

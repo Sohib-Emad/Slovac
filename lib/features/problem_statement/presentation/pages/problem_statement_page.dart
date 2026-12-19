@@ -12,29 +12,52 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'package:go_router/go_router.dart';
+import 'package:slovac/core/l10n/app_locale.dart';
 import 'package:slovac/core/router/app_routes.dart';
 import 'package:slovac/core/theme/app_colors.dart';
 import 'package:slovac/core/widgets/app_shell.dart';
 
 import '../../domain/entities/problem_statement.dart';
 import '../cubit/problem_statement_cubit.dart';
+import '../../data/repositories/supabase_problem_statement_repository.dart';
+import '../../domain/repositories/problem_statement_repository.dart';
 
 /// شاشة نص المسألة وشرحها البصري في أربع خطوات.
 class ProblemStatementPage extends StatelessWidget {
-  const ProblemStatementPage({super.key});
+  const ProblemStatementPage({
+    super.key,
+    this.repository,
+    this.problemCode = '1730C',
+  });
+
+  /// كود المسألة التي اختارها الطالب من قائمة المسائل.
+  final String problemCode;
+
+  /// مصدر البيانات؛ null يعني مستودع Supabase الحقيقي،
+  /// والتيستات تمرّر مستودعها التجريبي هنا.
+  final ProblemStatementRepository? repository;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ProblemStatementCubit(),
-      child: const _StatementView(),
+      create: (_) => repository == null
+          ? ProblemStatementCubit(
+              const SupabaseProblemStatementRepository(),
+              problemCode,
+            )
+          : ProblemStatementCubit(repository!, problemCode),
+      child: _StatementView(problemCode: problemCode),
     );
   }
 }
 
 /// جسم الشاشة بعد إنشاء الـ Cubit.
 class _StatementView extends StatelessWidget {
-  const _StatementView();
+  const _StatementView({required this.problemCode});
+
+  /// كود المسألة الحالية لزر الانتقال للمحرر.
+  final String problemCode;
 
   @override
   Widget build(BuildContext context) {
@@ -43,8 +66,11 @@ class _StatementView extends StatelessWidget {
         final statement = state.statement;
         return AppShell(
           activeRoute: AppRoutes.problemStatement,
-          title: 'شرح المسألة',
-          subtitle: 'الشرح البصري في أربع خطوات قبل ما تكتب أي كود — 1730C',
+          title: context.t('شرح المسألة', 'Problem Explanation'),
+          subtitle: context.t(
+            'اتفرج على الشرح البصري خطوة خطوة الأول، وبعدين روح اكتب الحل — $problemCode',
+            'Watch the visual explanation first, then write your solution — $problemCode',
+          ),
           child: state.loading || statement == null
               ? Padding(
                   padding: const EdgeInsets.symmetric(vertical: 64),
@@ -60,63 +86,94 @@ class _StatementView extends StatelessWidget {
                         : const CircularProgressIndicator(),
                   ),
                 )
-              : LayoutBuilder(
-                  builder: (context, constraints) {
-                    // على الشاشات الواسعة صفّان كما في Figma، وعلى
-                    // الضيقة الكروت تحت بعضها حتى لا تنضغط.
-                    final wide = constraints.maxWidth >= 900;
-                    final textCard = _ProblemTextCard(statement: statement);
-                    final visualCard = _VisualCard(
-                      statement: statement,
-                      step: state.step,
-                      onSelectStep:
-                          context.read<ProblemStatementCubit>().selectStep,
-                    );
-                    final mistakesCard =
-                        _MistakesCard(mistakes: statement.mistakes);
-                    final codeCard =
-                        _ReferenceCodeCard(code: statement.referenceCode);
-                    if (!wide) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          textCard,
-                          const SizedBox(height: 20),
-                          visualCard,
-                          const SizedBox(height: 20),
-                          mistakesCard,
-                          const SizedBox(height: 20),
-                          codeCard,
-                        ],
-                      );
-                    }
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        IntrinsicHeight(
-                          child: Row(
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        // على الشاشات الواسعة صفّان كما في Figma، وعلى
+                        // الضيقة الكروت تحت بعضها حتى لا تنضغط.
+                        final wide = constraints.maxWidth >= 900;
+                        final textCard = _ProblemTextCard(statement: statement);
+                        final visualCard = _VisualCard(
+                          statement: statement,
+                          step: state.step,
+                          onSelectStep:
+                              context.read<ProblemStatementCubit>().selectStep,
+                        );
+                        final mistakesCard =
+                            _MistakesCard(mistakes: statement.mistakes);
+                        final codeCard =
+                            _ReferenceCodeCard(code: statement.referenceCode);
+                        if (!wide) {
+                          return Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Expanded(flex: 38, child: textCard),
-                              const SizedBox(width: 24),
-                              Expanded(flex: 62, child: visualCard),
+                              textCard,
+                              const SizedBox(height: 20),
+                              visualCard,
+                              const SizedBox(height: 20),
+                              mistakesCard,
+                              const SizedBox(height: 20),
+                              codeCard,
                             ],
-                          ),
+                          );
+                        }
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            IntrinsicHeight(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(flex: 38, child: textCard),
+                                  const SizedBox(width: 24),
+                                  Expanded(flex: 62, child: visualCard),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                            IntrinsicHeight(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(flex: 38, child: mistakesCard),
+                                  const SizedBox(width: 24),
+                                  Expanded(flex: 62, child: codeCard),
+                                ],
+                              ),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 24),
+                    // بعد فهم الشرح ينتقل الطالب لنفس المسألة في المحرر.
+                    FilledButton.icon(
+                      onPressed: () => context.go(
+                        '${AppRoutes.workspace}?code=$problemCode',
+                      ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.ink,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 20),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(999),
                         ),
-                        const SizedBox(height: 24),
-                        IntrinsicHeight(
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              Expanded(flex: 38, child: mistakesCard),
-                              const SizedBox(width: 24),
-                              Expanded(flex: 62, child: codeCard),
-                            ],
-                          ),
+                        textStyle: GoogleFonts.cairo(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
                         ),
-                      ],
-                    );
-                  },
+                      ),
+                      icon: const Icon(Icons.code_rounded),
+                      label: Text(
+                        context.t(
+                          'فهمت الفكرة — افتح مساحة الكود',
+                          'Got it — open the code workspace',
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
         );
       },
@@ -176,7 +233,7 @@ class _ProblemTextCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _CardTitle('نص المسألة'),
+          _CardTitle(context.t('نص المسألة', 'Problem Statement')),
           const SizedBox(height: 18),
           Text(
             statement.description,
@@ -292,7 +349,11 @@ class _VisualCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Flexible(child: _CardTitle('الشرح البصري')),
+              Flexible(
+                child: _CardTitle(
+                  context.t('الشرح البصري', 'Visual Explanation'),
+                ),
+              ),
               const Spacer(),
               // شارة ليموني بعدد الخطوة الحالية كما في Figma.
               Container(
@@ -303,7 +364,10 @@ class _VisualCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  'خطوة ${step + 1} من ${statement.steps.length}',
+                  context.t(
+                    'خطوة ${step + 1} من ${statement.steps.length}',
+                    'Step ${step + 1} of ${statement.steps.length}',
+                  ),
                   style: GoogleFonts.ibmPlexSansArabic(
                     color: AppColors.onLime,
                     fontSize: 14,
@@ -330,7 +394,7 @@ class _VisualCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 36),
-          const _Bars(),
+          _Bars(step: step),
           const SizedBox(height: 22),
           // شرح الخطوة الحالية من بياناتها، فيتغيّر مع اختيار الخطوة.
           Text(
@@ -341,6 +405,47 @@ class _VisualCard extends StatelessWidget {
               fontSize: 15.5,
               height: 1.7,
             ),
+          ),
+          const SizedBox(height: 22),
+          // تحكم الشرح: سابق، تشغيل تلقائي، تالي — كأنه فيديو قصير.
+          BlocBuilder<ProblemStatementCubit, ProblemStatementState>(
+            builder: (context, state) {
+              final cubit = context.read<ProblemStatementCubit>();
+              return Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 12,
+                runSpacing: 10,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: state.isFirst ? null : cubit.previous,
+                    icon: const Icon(Icons.skip_previous_rounded),
+                    label: Text(context.t('السابق', 'Previous')),
+                  ),
+                  FilledButton.icon(
+                    onPressed: cubit.togglePlay,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.lime,
+                      foregroundColor: AppColors.onLime,
+                    ),
+                    icon: Icon(
+                      state.playing
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded,
+                    ),
+                    label: Text(
+                      state.playing
+                          ? context.t('إيقاف', 'Pause')
+                          : context.t('شغّل الشرح', 'Play explanation'),
+                    ),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: state.isLast ? null : cubit.next,
+                    icon: const Icon(Icons.skip_next_rounded),
+                    label: Text(context.t('التالي', 'Next')),
+                  ),
+                ],
+              );
+            },
           ),
         ],
       ),
@@ -405,20 +510,54 @@ class _StepDot extends StatelessWidget {
 /// الأعمدة البيانية السبعة كما في Figma: رمادية غامقة، ورابعها
 /// ليموني وخامسها لافندر، متراصة على خط أساس واحد.
 class _Bars extends StatelessWidget {
-  const _Bars();
+  const _Bars({required this.step});
+
+  /// الخطوة الحالية؛ ارتفاعات الأعمدة تتغير معها كرسم متحرك.
+  final int step;
 
   @override
   Widget build(BuildContext context) {
     // (الارتفاع، اللون) من الشمال إلى اليمين؛ null يعني الرمادي الغامق.
-    const bars = <(double, Color?)>[
-      (52, null),
-      (88, null),
-      (128, null),
-      (76, AppColors.lime),
-      (104, AppColors.lavender),
-      (64, null),
-      (96, null),
+    // كل خطوة لها مشهد أعمدة مختلف: المطلوب، الموديل، الفكرة، التنفيذ.
+    const scenes = <List<(double, Color?)>>[
+      [
+        (52, null),
+        (88, null),
+        (128, AppColors.lime),
+        (76, null),
+        (104, null),
+        (64, null),
+        (96, null),
+      ],
+      [
+        (70, AppColors.lavender),
+        (70, null),
+        (110, null),
+        (110, AppColors.lime),
+        (70, null),
+        (130, null),
+        (70, null),
+      ],
+      [
+        (45, null),
+        (95, AppColors.lime),
+        (60, null),
+        (125, AppColors.lavender),
+        (80, null),
+        (140, AppColors.lime),
+        (90, null),
+      ],
+      [
+        (60, null),
+        (85, null),
+        (105, null),
+        (125, AppColors.lime),
+        (145, AppColors.lavender),
+        (160, AppColors.lime),
+        (175, null),
+      ],
     ];
+    final bars = scenes[step.clamp(0, scenes.length - 1)];
     // FittedBox يصغّر الأعمدة على الشاشات الضيقة بدل أن تفيض.
     return FittedBox(
       fit: BoxFit.scaleDown,
@@ -429,7 +568,9 @@ class _Bars extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             for (var i = 0; i < bars.length; i++) ...[
-              Container(
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 650),
+                curve: Curves.easeOutCubic,
                 width: 62,
                 height: bars[i].$1,
                 decoration: BoxDecoration(
@@ -459,7 +600,10 @@ class _MistakesCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _CardTitle('أخطاء شائعة', color: AppColors.onLime),
+          _CardTitle(
+            context.t('أخطاء شائعة', 'Common Mistakes'),
+            color: AppColors.onLime,
+          ),
           const SizedBox(height: 20),
           for (final mistake in mistakes) ...[
             Row(
@@ -507,7 +651,10 @@ class _ReferenceCodeCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _CardTitle('الكود المرجعي', color: Colors.white),
+          _CardTitle(
+            context.t('قبل ما تكتب الكود', 'Before You Code'),
+            color: Colors.white,
+          ),
           const SizedBox(height: 20),
           Directionality(
             textDirection: TextDirection.ltr,

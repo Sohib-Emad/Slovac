@@ -18,15 +18,21 @@ import 'package:slovac/core/widgets/app_shell.dart';
 
 import '../../domain/entities/problem.dart';
 import '../cubit/problems_cubit.dart';
+import '../../domain/repositories/problems_repository.dart';
 
 /// شاشة قائمة مسائل التدريب مع البحث والفلترة بالموضوع.
 class ProblemsPage extends StatelessWidget {
-  const ProblemsPage({super.key});
+  const ProblemsPage({super.key, this.repository});
+
+  /// مصدر البيانات؛ null يعني مستودع Supabase الحقيقي،
+  /// والتيستات تمرّر مستودعها التجريبي هنا.
+  final ProblemsRepository? repository;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) => ProblemsCubit(),
+      create: (_) =>
+          repository == null ? ProblemsCubit() : ProblemsCubit(repository!),
       child: const _ProblemsView(),
     );
   }
@@ -82,7 +88,7 @@ class _ProblemsView extends StatelessWidget {
               else
                 _ProblemsTable(problems: state.visible),
               const SizedBox(height: 22),
-              const _TodaySuggestion(),
+              _TodaySuggestion(state: state),
             ],
           ),
         );
@@ -207,7 +213,9 @@ class _ProblemRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: () => context.go(AppRoutes.problemStatement),
+      // الضغط يفتح الشرح البصري لنفس المسألة أولًا، لا المحرر مباشرة.
+      onTap: () =>
+          context.go('${AppRoutes.problemStatement}?code=${problem.code}'),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 17),
         child: Row(
@@ -322,7 +330,10 @@ class _StatusBadge extends StatelessWidget {
 /// كارت «مقترح لك اليوم» الأسود أسفل الجدول كما في Figma: عنوان
 /// ووصف على اليمين، وزر ليموني «ابدأ الخطة» على الشمال يفتح التدريب.
 class _TodaySuggestion extends StatelessWidget {
-  const _TodaySuggestion();
+  const _TodaySuggestion({required this.state});
+
+  /// حالة المسائل لحساب المقترح من بيانات المستخدم.
+  final ProblemsState state;
 
   @override
   Widget build(BuildContext context) {
@@ -348,7 +359,9 @@ class _TodaySuggestion extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'مسألتان DP بمستوى متوسط + مراجعة خطأ Greedy الأخير',
+                  state.suggested == null
+                      ? state.suggestedReason
+                      : '${state.suggested!.title} — ${state.suggested!.code} · ${state.suggested!.topic}\n${state.suggestedReason}',
                   style: GoogleFonts.ibmPlexSansArabic(
                     color: Colors.white70,
                     fontSize: 15,
@@ -362,7 +375,11 @@ class _TodaySuggestion extends StatelessWidget {
           SizedBox(
             height: 54,
             child: FilledButton(
-              onPressed: () => context.go(AppRoutes.training),
+              onPressed: state.suggested == null
+                  ? () => context.go(AppRoutes.training)
+                  : () => context.go(
+                        '${AppRoutes.problemStatement}?code=${state.suggested!.code}',
+                      ),
               style: FilledButton.styleFrom(
                 backgroundColor: AppColors.lime,
                 foregroundColor: AppColors.onLime,
@@ -373,7 +390,9 @@ class _TodaySuggestion extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              child: const Text('ابدأ الخطة'),
+              child: Text(
+                state.suggested == null ? 'شوف خطتك' : 'افتح شرحها البصري',
+              ),
             ),
           ),
         ],

@@ -1,0 +1,163 @@
+// اختبارات الحالة الفاضية الحقيقية: مستخدم جديد بلا أي نشاط
+// يجب أن يرى أصفارًا وحالات فارغة، لا أرقامًا أو أسماء تجريبية
+// من فريمات Figma. المستودعات الوهمية هنا تحاكي ما يرجعه
+// Supabase لمستخدم جديد، والشاشات تُرسم بها مباشرة.
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:slovac/core/theme/slovac_theme.dart';
+import 'package:slovac/features/analysis/domain/entities/analysis_report.dart';
+import 'package:slovac/features/analysis/domain/repositories/analysis_repository.dart';
+import 'package:slovac/features/analysis/presentation/pages/analysis_page.dart';
+import 'package:slovac/features/dashboard/domain/entities/dashboard_snapshot.dart';
+import 'package:slovac/features/dashboard/domain/repositories/dashboard_repository.dart';
+import 'package:slovac/features/dashboard/presentation/pages/dashboard_page.dart';
+import 'package:slovac/features/race/presentation/cubit/race_cubit.dart';
+import 'package:slovac/features/team/domain/entities/team_student.dart';
+import 'package:slovac/features/team/domain/repositories/team_repository.dart';
+import 'package:slovac/features/team/presentation/pages/team_page.dart';
+import 'package:slovac/core/theme/app_colors.dart';
+
+/// مستودع لوحة تدريب لمستخدم جديد: كل الأرقام أصفار حقيقية.
+class _EmptyDashboardRepository implements DashboardRepository {
+  @override
+  Future<DashboardSnapshot> loadSnapshot() async => const DashboardSnapshot(
+        solved: 0,
+        solvedDeltaPercent: 0,
+        accuracy: 0,
+        accuracyDeltaPercent: 0,
+        fastestSeconds: 0,
+        solutionStrength: 0,
+        weeklyMinutes: 0,
+        activity: [0, 0, 0, 0, 0, 0],
+        topics: [
+          TopicProgress(name: 'DP', solvedCount: 0, percent: 0),
+          TopicProgress(name: 'Graphs', solvedCount: 0, percent: 0),
+          TopicProgress(name: 'Greedy', solvedCount: 0, percent: 0),
+        ],
+        nextSessionDescription: 'ابدأ أول جلسة تدريب',
+        nextSessionWhen: 'اليوم',
+      );
+}
+
+/// مستودع تحليل لمستخدم جديد بلا تسليمات.
+class _EmptyAnalysisRepository implements AnalysisRepository {
+  @override
+  Future<AnalysisReport> loadReport(AnalysisPeriod period) async =>
+      AnalysisReport(
+        attemptsCount: 0,
+        strongestTopic: '—',
+        strongestScore: 0,
+        averageMinutes: 0,
+        averageAttempts: 0,
+        acceptanceRate: 0,
+        acceptanceDeltaPercent: 0,
+        streakDays: 0,
+        // 56 يومًا كلها صفر كما يرجعها المستودع الحقيقي.
+        activityLevels: List.filled(56, 0),
+        topics: const [],
+        summary: 'لسه مفيش تسليمات — حل أول مسألة وهنبني لك تحليلًا حقيقيًا.',
+      );
+}
+
+/// مستودع فريق فيه المستخدم وحده بتقدم صفر.
+class _SoloTeamRepository implements TeamRepository {
+  @override
+  String get inviteLink => 'slovac.app/t/real-code';
+
+  @override
+  Future<List<TeamStudent>> loadStudents() async => const [
+        TeamStudent(
+          name: 'متدرب جديد',
+          progress: 0,
+          lateTopic: null,
+          lastActivity: 'لسه مبدأش',
+          avatarColor: AppColors.lime,
+          progressTone: TeamProgressTone.amber,
+        ),
+      ];
+
+  @override
+  Future<String> createTeam(String name) async => 'real-code';
+
+  @override
+  Future<void> joinTeamByCode(String code) async {}
+
+  @override
+  Future<void> addMemberByHandle(String handle) async {}
+}
+
+/// يرسم شاشة بمقاس الفريم وينتظر اكتمال التحميل والخطوط.
+Future<void> _pump(WidgetTester tester, Widget page) async {
+  tester.view.physicalSize = const Size(1440, 1024);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    MaterialApp(
+      theme: SlovacTheme.light,
+      home: Directionality(textDirection: TextDirection.rtl, child: page),
+    ),
+  );
+  await tester.pump(const Duration(milliseconds: 500));
+  await tester.pump();
+  await tester.runAsync(() => GoogleFonts.pendingFonts());
+  await tester.pump();
+}
+
+void main() {
+  setUpAll(() {
+    GoogleFonts.config.allowRuntimeFetching = false;
+  });
+
+  testWidgets('لوحة التدريب للمستخدم الجديد أصفار بلا أرقام تجريبية',
+      (tester) async {
+    await _pump(
+      tester,
+      DashboardPage(repository: _EmptyDashboardRepository()),
+    );
+    // الرقم الضخم صفر، ولا أثر لأرقام الفريم التجريبية.
+    expect(find.text('128'), findsNothing);
+    expect(find.text('64'), findsNothing);
+    expect(find.text('78%'), findsNothing);
+    expect(find.text('0.42s'), findsNothing);
+    expect(find.text('ابدأ أول جلسة تدريب'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('التحليل للمستخدم الجديد بلا محاولات وهمية', (tester) async {
+    await _pump(
+      tester,
+      AnalysisPage(repository: _EmptyAnalysisRepository()),
+    );
+    expect(find.textContaining('آخر 0 محاولة'), findsOneWidget);
+    expect(find.text('سلسلة 12 يوم'), findsNothing);
+    expect(find.textContaining('لسه مفيش تسليمات'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('الفريق يعرض المستخدم وحده بلا أسماء تجريبية', (tester) async {
+    await _pump(tester, TeamPage(repository: _SoloTeamRepository()));
+    expect(find.text('متدرب جديد'), findsOneWidget);
+    expect(find.text('0%'), findsOneWidget);
+    expect(find.text('لسه مبدأش'), findsOneWidget);
+    // أسماء أعضاء الفريم التجريبيين لا تظهر أبدًا.
+    expect(find.text('عبد الباقي'), findsNothing);
+    expect(find.text('ميرون'), findsNothing);
+    expect(find.text('حنين'), findsNothing);
+    expect(find.text('slovac.app/t/icpc-26'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  test('حالة السباق الابتدائية أصفار لا حالة عرض', () {
+    const state = RaceState();
+    expect(state.playerSolved, 0);
+    expect(state.ghostSolved, 0);
+    expect(state.playerPoints, 0);
+    expect(state.ghostPoints, 0);
+    expect(state.playerProgress, 0);
+    expect(state.ghostProgress, 0);
+    expect(state.remainingSeconds, RaceState.raceDurationSeconds);
+    expect(state.report, isNull);
+  });
+}

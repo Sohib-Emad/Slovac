@@ -23,15 +23,22 @@ import '../../../../core/widgets/app_shell.dart';
 import '../../../../core/widgets/bento_card.dart';
 import '../../domain/entities/analysis_report.dart';
 import '../cubit/analysis_cubit.dart';
+import '../../domain/repositories/analysis_repository.dart';
 
 /// نقطة دخول شاشة التحليل: تنشئ الـ Cubit الذي يبدأ تحميل تقرير
 /// فترة «شهر» فور فتح الشاشة، وتعرض جسم الشاشة بداخله.
 class AnalysisPage extends StatelessWidget {
-  const AnalysisPage({super.key});
+  const AnalysisPage({super.key, this.repository});
+
+  /// مصدر البيانات؛ null يعني مستودع Supabase الحقيقي،
+  /// والتيستات تمرّر مستودعها التجريبي هنا.
+  final AnalysisRepository? repository;
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-        create: (_) => AnalysisCubit(),
+        create: (_) => repository == null
+            ? AnalysisCubit()
+            : AnalysisCubit(repository: repository!),
         child: const _AnalysisView(),
       );
 }
@@ -93,7 +100,7 @@ class _AnalysisView extends StatelessWidget {
           // الوصف يذكر عدد محاولات التقرير الحالي، وقبل وصوله يعرض
           // رقم فترة «شهر» الافتراضية كما في الفريم.
           subtitle:
-              'تقرير مبني على آخر ${state.report?.attemptsCount ?? 42} محاولة — قوي في إيه وضعيف في إيه',
+              'تقرير مبني على آخر ${state.report?.attemptsCount ?? 0} محاولة — قوي في إيه وضعيف في إيه',
           meta: wide ? periodSelector : null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -520,6 +527,17 @@ class _TopicStrengthCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 22),
+          // حالة فارغة حقيقية قبل أول تسليم بدل أشرطة وهمية.
+          if (report.topics.isEmpty)
+            Text(
+              'لسه مفيش مواضيع اتدربت عليها — أول مسألة تحلها '
+              'هتظهر قوتك هنا.',
+              style: GoogleFonts.ibmPlexSansArabic(
+                color: context.subText,
+                fontSize: 15,
+                height: 1.7,
+              ),
+            ),
           // شريط لكل موضوع بمسافة ثابتة بينها.
           for (var i = 0; i < report.topics.length; i++) ...[
             if (i > 0) const SizedBox(height: 20),

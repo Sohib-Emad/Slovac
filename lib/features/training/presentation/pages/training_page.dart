@@ -17,16 +17,22 @@ import '../../../../core/widgets/bento_card.dart';
 import '../../data/repositories/supabase_training_repository.dart';
 import '../../domain/entities/training_data.dart';
 import '../cubit/training_cubit.dart';
+import '../../domain/repositories/training_repository.dart';
 
 /// نقطة دخول شاشة التدريب: تنشئ الـ Cubit بالمستودع التجريبي
 /// وتبدأ تحميل خطة الأسبوع فور فتح الشاشة.
 class TrainingPage extends StatelessWidget {
-  const TrainingPage({super.key});
+  const TrainingPage({super.key, this.repository});
+
+  /// مصدر البيانات؛ null يعني مستودع Supabase الحقيقي،
+  /// والتيستات تمرّر مستودعها التجريبي هنا.
+  final TrainingRepository? repository;
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-        create: (_) =>
-            TrainingCubit(repository: const SupabaseTrainingRepository())..load(),
+        create: (_) => TrainingCubit(
+          repository: repository ?? const SupabaseTrainingRepository(),
+        )..load(),
         child: const _TrainingView(),
       );
 }
@@ -280,40 +286,40 @@ class _SessionRow extends StatelessWidget {
       onTap: () => context.read<TrainingCubit>().completeSession(session),
       borderRadius: BorderRadius.circular(18),
       child: Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      decoration: BoxDecoration(
-        color: isToday ? context.limePale : Colors.transparent,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: context.borderColor),
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 76,
-            child: Text(
-              session.day,
-              style: const TextStyle(fontWeight: FontWeight.w800),
-            ),
-          ),
-          Expanded(child: Text(session.task)),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(
-              color: pillColor,
-              borderRadius: BorderRadius.circular(999),
-            ),
-            child: Text(
-              label,
-              style: TextStyle(
-                color: labelColor,
-                fontWeight: FontWeight.w800,
-                fontSize: 13,
+        margin: const EdgeInsets.only(bottom: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: isToday ? context.limePale : Colors.transparent,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: context.borderColor),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 76,
+              child: Text(
+                session.day,
+                style: const TextStyle(fontWeight: FontWeight.w800),
               ),
             ),
-          ),
-        ],
-      ),
+            Expanded(child: Text(session.task)),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: pillColor,
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: labelColor,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

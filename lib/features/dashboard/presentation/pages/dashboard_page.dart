@@ -16,21 +16,29 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../../core/l10n/app_locale.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_shell.dart';
 import '../../../../core/widgets/bento_card.dart';
 import '../../domain/entities/dashboard_snapshot.dart';
+import '../../domain/repositories/dashboard_repository.dart';
 import '../cubit/dashboard_cubit.dart';
 
 /// نقطة دخول شاشة لوحة التدريب: تنشئ الـ Cubit الذي يبدأ تحميل
 /// لقطة الملخّص فور فتح الشاشة، وتعرض جسم الشاشة بداخله.
 class DashboardPage extends StatelessWidget {
-  const DashboardPage({super.key});
+  const DashboardPage({super.key, this.repository});
+
+  /// مصدر البيانات؛ null يعني مستودع Supabase الحقيقي،
+  /// والتيستات تمرّر مستودعها التجريبي هنا.
+  final DashboardRepository? repository;
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-        create: (_) => DashboardCubit(),
+        create: (_) => repository == null
+            ? DashboardCubit()
+            : DashboardCubit(repository: repository!),
         child: const _DashboardView(),
       );
 }
@@ -67,7 +75,7 @@ class _DashboardView extends StatelessWidget {
                 const SizedBox(height: 16),
                 TextButton(
                   onPressed: context.read<DashboardCubit>().load,
-                  child: const Text('إعادة المحاولة'),
+                  child: Text(context.t('إعادة المحاولة', 'Retry')),
                 ),
               ],
             ),
@@ -78,8 +86,11 @@ class _DashboardView extends StatelessWidget {
 
         return AppShell(
           activeRoute: AppRoutes.dashboard,
-          title: 'نظرة على تدريبك',
-          subtitle: 'افهم المسألة بصرياً، وبعدين اكتب الحل بثقة',
+          title: context.t('نظرة على تدريبك', 'Your Training Overview'),
+          subtitle: context.t(
+            'افهم المسألة بصرياً، وبعدين اكتب الحل بثقة',
+            'Understand visually, then code with confidence',
+          ),
           child: body,
         );
       },
@@ -181,14 +192,14 @@ class _SmallStatsRow extends StatelessWidget {
     // في RTL أول كارت يظهر يمينًا: «أسرع حل» ثم «الدقة» كما في الفريم.
     final cards = <Widget>[
       _StatCard(
-        label: 'أسرع حل',
+        label: context.t('أسرع حل', 'Fastest Solve'),
         // زمن أسرع حل برقمين عشريين ووحدة ثانية لاتينية كما في الفريم.
         value: '${data.fastestSeconds.toStringAsFixed(2)}s',
         badge: 'AC',
         badgeColor: AppColors.lavender,
       ),
       _StatCard(
-        label: 'الدقة',
+        label: context.t('الدقة', 'Accuracy'),
         value: '${data.accuracy}%',
         badge: '+${data.accuracyDeltaPercent}%',
         badgeColor: AppColors.lime,
@@ -312,7 +323,7 @@ class _PerformanceCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'تحليل الأداء',
+                  context.t('تحليل الأداء', 'Performance Analysis'),
                   style: GoogleFonts.cairo(
                     color: Colors.white,
                     fontSize: 24,
@@ -328,7 +339,7 @@ class _PerformanceCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  'أسبوعي',
+                  context.t('أسبوعي', 'Weekly'),
                   style: GoogleFonts.ibmPlexSansArabic(
                     color: Colors.white70,
                     fontSize: 13,
@@ -346,13 +357,13 @@ class _PerformanceCard extends StatelessWidget {
               Expanded(
                 child: _DarkNumber(
                   value: '${data.solutionStrength}%',
-                  label: 'قوة الحل',
+                  label: context.t('قوة الحل', 'Solve Strength'),
                 ),
               ),
               Expanded(
                 child: _DarkNumber(
                   value: '${hours}h ${minutes}m',
-                  label: 'تدريب الأسبوع',
+                  label: context.t('تدريب الأسبوع', 'Weekly Training'),
                 ),
               ),
             ],
@@ -431,11 +442,16 @@ class _ActivityChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // تحديد أطول عمود لتلوينه بالليموني، والذي يليه باللافندر.
-    var tallest = 0;
-    for (var i = 1; i < values.length; i++) {
-      if (values[i] > values[tallest]) tallest = i;
+    // بلا أي نشاط (كل القيم صفر) لا يُلوَّن أي عمود حتى لا يبدو
+    // وكأن هناك نشاطًا وهميًا.
+    var tallest = -1;
+    for (var i = 0; i < values.length; i++) {
+      if (values[i] > 0 && (tallest < 0 || values[i] > values[tallest])) {
+        tallest = i;
+      }
     }
-    final lavenderIndex = tallest + 1 < values.length ? tallest + 1 : -1;
+    final lavenderIndex =
+        tallest >= 0 && tallest + 1 < values.length ? tallest + 1 : -1;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -503,7 +519,7 @@ class _SolvedCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'مسائل اتحلت',
+                  context.t('مسائل اتحلت', 'Problems Solved'),
                   style: GoogleFonts.cairo(
                     color: context.text,
                     fontSize: 24,
@@ -774,7 +790,7 @@ class _NextSessionBanner extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'جلستك الجاية',
+          context.t('جلستك الجاية', 'Your Next Session'),
           style: GoogleFonts.cairo(
             color: AppColors.onLime,
             fontSize: 26,
@@ -823,7 +839,7 @@ class _NextSessionBanner extends StatelessWidget {
           fontWeight: FontWeight.w700,
         ),
       ),
-      child: const Text('ابدأ المحاكاة'),
+      child: Text(context.t('ابدأ المحاكاة', 'Start Simulation')),
     );
 
     return BentoCard(

@@ -17,11 +17,12 @@ abstract final class SupabaseConfig {
       'sb_publishable_tj-b-Cfbbg8SlI7KxRZKtQ_IzF_4tKN';
 
   /// هل تمت التهيئة بنجاح؟ في التيستات لا تُستدعى التهيئة،
-  /// فتقع المستودعات على البيانات التجريبية بدل أن تنهار.
+  /// فترمي المستودعات خطأً تعرضه الشاشات مع إعادة محاولة.
   static bool _ready = false;
 
   /// تهيئة Supabase مرة واحدة عند بدء التطبيق (من main).
-  /// أي فشل هنا لا يوقف التطبيق: يبقى يعمل بالبيانات التجريبية.
+  /// أي فشل هنا لا يوقف التطبيق، لكن الشاشات الداخلية تعرض
+  /// حالة خطأ بدل أي بيانات تجريبية.
   static Future<void> init() async {
     try {
       await Supabase.initialize(url: url, anonKey: publishableKey);

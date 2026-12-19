@@ -15,26 +15,35 @@ class SupabaseWorkspaceRepository implements WorkspaceRepository {
   static const _judge = MockWorkspaceRepository();
 
   /// كود مسألة مساحة الكود الحالية كما في الشاشة.
-  static const _problemCode = '1730C';
 
   @override
-  Future<WorkspaceResult> runSamples(String code, String language) =>
-      _judge.runSamples(code, language);
+  Future<WorkspaceResult> runSamples(
+    String code,
+    String language, {
+    String problemCode = '1730C',
+  }) =>
+      _judge.runSamples(code, language, problemCode: problemCode);
 
   @override
   Future<WorkspaceResult> runCustom(
     String code,
     String language,
-    String input,
-  ) =>
-      _judge.runCustom(code, language, input);
+    String input, {
+    String problemCode = '1730C',
+  }) =>
+      _judge.runCustom(code, language, input, problemCode: problemCode);
 
   @override
-  Future<WorkspaceResult> submit(String code, String language) async {
-    final result = await _judge.submit(code, language);
+  Future<WorkspaceResult> submit(
+    String code,
+    String language, {
+    String problemCode = '1730C',
+  }) async {
+    final result =
+        await _judge.submit(code, language, problemCode: problemCode);
     // التسجيل لا يعطّل عرض النتيجة أبدًا: إن فشل (شبكة أو بلا
     // جلسة) تظهر نتيجة المحكّم كما هي.
-    await _recordSubmission(code, language, result);
+    await _recordSubmission(code, language, result, problemCode);
     return result;
   }
 
@@ -43,6 +52,7 @@ class SupabaseWorkspaceRepository implements WorkspaceRepository {
     String code,
     String language,
     WorkspaceResult result,
+    String problemCode,
   ) async {
     if (!SupabaseConfig.isSignedIn) return;
     try {
@@ -50,7 +60,7 @@ class SupabaseWorkspaceRepository implements WorkspaceRepository {
       final problem = await client
           .from('problems')
           .select('id')
-          .eq('code', _problemCode)
+          .eq('code', problemCode)
           .maybeSingle();
       await client.from('submissions').insert({
         'user_id': SupabaseConfig.currentUser!.id,

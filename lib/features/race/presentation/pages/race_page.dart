@@ -19,6 +19,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../../core/l10n/app_locale.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_shell.dart';
@@ -45,7 +46,31 @@ class _RaceView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<RaceCubit, RaceState>(
+    return BlocConsumer<RaceCubit, RaceState>(
+      // تنبيهات لحظات التحدي: الشبح خلص مسألة أو تقدم عليك.
+      listenWhen: (previous, current) =>
+          current.ghostSolved > previous.ghostSolved ||
+          (current.phase == RacePhase.finished &&
+              previous.phase != RacePhase.finished),
+      listener: (context, state) {
+        final message = state.phase == RacePhase.finished
+            ? (state.report?.playerWon == true
+                ? context.t(
+                    'خلصت الأول وكسبت الشبح!',
+                    'You finished first and beat the ghost!',
+                  )
+                : context.t(
+                    'الشبح خلص الأول المرة دي. شوف التقرير وارجع أقوى.',
+                    'The ghost finished first. Check the report and come back stronger.',
+                  ))
+            : context.t(
+                'الشبح خلص مسألة وتقدم! نقاطه ${state.ghostPoints} مقابل ${state.playerPoints}',
+                'Ghost solved a problem! ${state.ghostPoints} vs your ${state.playerPoints}',
+              );
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message)),
+        );
+      },
       builder: (context, state) {
         // على الشاشات الواسعة تقف كبسولات الصعوبة وزر البدء بجانب
         // العنوان عبر meta، وعلى الضيقة تنتقل إلى أعلى المحتوى حتى
@@ -55,9 +80,11 @@ class _RaceView extends StatelessWidget {
 
         return AppShell(
           activeRoute: AppRoutes.race,
-          title: 'سباق الشبح',
-          subtitle:
-              'اتسابق مع شبح ذكاء اصطناعي بنفس مستواك، وخد تقرير بعد السباق',
+          title: context.t('سباق الشبح', 'Ghost Race'),
+          subtitle: context.t(
+            'الشبح بيكتب لايف على مسألة تانية بسرعة مستواك — اكتب وسلّم قبله',
+            'The ghost types live on another problem at your level speed — beat it',
+          ),
           meta: wide ? controls : null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -76,6 +103,9 @@ class _RaceView extends StatelessWidget {
               ],
               // الكارت الأسود الضخم بالعداد وشريطي السباق.
               _RaceBoard(state: state),
+              const SizedBox(height: 20),
+              // محررا المنافسة: أنت تكتب، والشبح يكتب لايف قدامك.
+              _DuelEditors(state: state),
               const SizedBox(height: 20),
               // كارتا التقرير والمسائل: التقرير يمينًا وهو الأضيق،
               // والقائمة شمالًا وهي الأوسع، ويترتبان عموديًّا على
@@ -139,10 +169,10 @@ class _RaceControls extends StatelessWidget {
     final canStart = canChoose;
 
     // تسميات مستويات الصعوبة بترتيب ظهورها من اليمين.
-    const labels = <RaceDifficulty, String>{
-      RaceDifficulty.easy: 'سهل',
-      RaceDifficulty.medium: 'متوسط',
-      RaceDifficulty.fast: 'سريع',
+    final labels = <RaceDifficulty, String>{
+      RaceDifficulty.easy: context.t('مبتدئ', 'Beginner'),
+      RaceDifficulty.medium: context.t('متوسط', 'Intermediate'),
+      RaceDifficulty.fast: context.t('متقدم', 'Advanced'),
     };
 
     return Container(
@@ -497,8 +527,8 @@ class _RaceTrack extends StatelessWidget {
 }
 
 /// كارت «تقرير السباق» الليموني الأضيق يمينًا: ثلاثة أسطر تلخّص
-/// الأداء وزر أسود يفتح شاشة التحليل. قبل أي سباق يعرض أسطر
-/// الفريم، وبعد الانتهاء تُبنى الأسطر من نتيجة السباق الفعلية.
+/// الأداء وزر أسود يفتح شاشة التحليل. قبل أي سباق يعرض دعوة
+/// لبدء أول سباق، وبعد الانتهاء تُبنى الأسطر من النتيجة الفعلية.
 class _ReportCard extends StatelessWidget {
   const _ReportCard({required this.state, required this.fill});
 
@@ -513,13 +543,13 @@ class _ReportCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final report = state.report;
 
-    // أسطر التقرير: أسطر الفريم قبل أي سباق، وأسطر مبنية من
-    // النتيجة الفعلية بعد انتهاء سباق.
+    // أسطر التقرير: دعوة لبدء أول سباق قبل أي سباق، وأسطر مبنية
+    // من النتيجة الفعلية بعد انتهاء سباق.
     final lines = report == null
         ? const [
-            'أسرع من الشبح في DP',
-            'أبطأ في قراءة مسائل Graphs',
-            'متوسط أول حل: 18 دقيقة',
+            'لسه مفيش سباق خلص — ابدأ أول سباق شبح',
+            'هتشوف هنا نتيجتك مقابل الشبح بعد الانتهاء',
+            'كل سباق بيتسجل في حسابك تلقائيًا',
           ]
         : [
             report.playerWon
@@ -745,6 +775,291 @@ class _ProblemRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// محررا المنافسة المتوازية: محرر اللاعب القابل للكتابة والتسليم،
+/// ومحرر الشبح الذي يظهر كوده حرفًا حرفًا على مسألة مختلفة.
+class _DuelEditors extends StatelessWidget {
+  const _DuelEditors({required this.state});
+
+  /// حالة السباق الحالية.
+  final RaceState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<RaceCubit>();
+    final playerProblem = cubit.problems.isEmpty
+        ? null
+        : cubit.problems[state.currentProblemIndex];
+    final ghostProblem = state.ghostCurrentProblem;
+    final player = Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: AppColors.ink,
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            context.t(
+              'محررك — مسألتك ${playerProblem?.code ?? ''} ${playerProblem?.title ?? ''}',
+              'Your editor — ${playerProblem?.code ?? ''}',
+            ),
+            style: GoogleFonts.cairo(
+              color: Colors.white,
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            context.t(
+              'اكتب الحل هنا ودوس تسليم المسألة عشان تتقدم. الشبح مش هيستناك.',
+              'Write your solution and submit to advance. The ghost will not wait.',
+            ),
+            style: GoogleFonts.ibmPlexSansArabic(
+              color: Colors.white70,
+              fontSize: 13.5,
+              height: 1.6,
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 230,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: TextField(
+                key: ValueKey('player-${state.playerSolved}'),
+                onChanged: cubit.setPlayerCode,
+                maxLines: null,
+                expands: true,
+                enabled: state.phase == RacePhase.running,
+                style: const TextStyle(
+                  color: Color(0xFFF2F2EC),
+                  fontFamily: 'monospace',
+                  fontSize: 14,
+                  height: 1.6,
+                ),
+                decoration: InputDecoration(
+                  hintText: '// write your solution here\n// cout << answer;',
+                  hintStyle: const TextStyle(color: Colors.white38),
+                  filled: true,
+                  fillColor: Colors.white.withValues(alpha: 0.06),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: state.phase == RacePhase.running
+                      ? () {
+                          final ok = state.playerCode.contains('cout') ||
+                              state.playerCode.contains('print');
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                ok
+                                    ? context.t(
+                                        'تشغيل محاكاة: الكود فيه طباعة ناتج، جاهز للتسليم.',
+                                        'Simulation run: output found, ready to submit.',
+                                      )
+                                    : context.t(
+                                        'تشغيل محاكاة: لسه مفيش طباعة ناتج في الكود.',
+                                        'Simulation run: no output statement yet.',
+                                      ),
+                              ),
+                            ),
+                          );
+                        }
+                      : null,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    side: const BorderSide(color: Colors.white38),
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                  ),
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: Text(context.t('تشغيل', 'Run')),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: FilledButton.icon(
+                  onPressed: state.phase == RacePhase.running
+                      ? () {
+                          final ok = cubit.submitPlayerProblem();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                ok
+                                    ? context.t(
+                                        'برافو! تقدمت مسألة. كمل قبل الشبح.',
+                                        'Great! You advanced. Keep going.',
+                                      )
+                                    : context.t(
+                                        'اكتب حلًا فيه طباعة ناتج الأول وبعدين سلّم.',
+                                        'Write a solution that prints an answer first.',
+                                      ),
+                              ),
+                            ),
+                          );
+                        }
+                      : null,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.lime,
+                    foregroundColor: AppColors.onLime,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                  ),
+                  icon: const Icon(Icons.rocket_launch_rounded),
+                  label: Text(
+                    context.t('تسليم المسألة والتقدم', 'Submit & advance'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+    final ghost = Container(
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: const Color(0xFF242424),
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: AppColors.lavender, width: 2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.visibility_rounded, color: AppColors.lavender),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  context.t(
+                    'محرر الشبح لايف — مسألته ${ghostProblem?.code ?? ''} ${ghostProblem?.title ?? ''}',
+                    'Ghost editor live — ${ghostProblem?.code ?? ''}',
+                  ),
+                  style: GoogleFonts.cairo(
+                    color: Colors.white,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.lavender,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  state.phase == RacePhase.running
+                      ? context.t('بيكتب الآن', 'Typing now')
+                      : context.t('جاهز', 'Ready'),
+                  style: GoogleFonts.ibmPlexSansArabic(
+                    color: AppColors.ink,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            context.t(
+              'سرعة كتابته على حسب مستواك المختار: مبتدئ بالراحة، متوسط أسرع، متقدم سريع جدًا.',
+              'Typing speed matches your level: beginner slow, intermediate faster, advanced very fast.',
+            ),
+            style: GoogleFonts.ibmPlexSansArabic(
+              color: Colors.white70,
+              fontSize: 13.5,
+              height: 1.6,
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 230,
+            child: Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: Colors.black.withValues(alpha: 0.35),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: SingleChildScrollView(
+                  reverse: true,
+                  child: SelectableText(
+                    state.phase == RacePhase.ready
+                        ? '// ghost is waiting for the race to start...'
+                        : state.ghostVisibleCode,
+                    style: const TextStyle(
+                      color: Color(0xFFD9F24F),
+                      fontFamily: 'monospace',
+                      fontSize: 14,
+                      height: 1.6,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          LinearProgressIndicator(
+            value: state.ghostCodeProgress,
+            minHeight: 10,
+            borderRadius: BorderRadius.circular(999),
+            backgroundColor: Colors.white12,
+            color: AppColors.lavender,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            context.t(
+              'اكتمال كود الشبح الحالي ${(state.ghostCodeProgress * 100).round()}٪ — نقاطك ${state.playerPoints} مقابل نقاطه ${state.ghostPoints}',
+              'Ghost code ${(state.ghostCodeProgress * 100).round()}% — your points ${state.playerPoints} vs ghost ${state.ghostPoints}',
+            ),
+            style: GoogleFonts.ibmPlexSansArabic(
+              color: Colors.white70,
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 900) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [player, const SizedBox(height: 20), ghost],
+          );
+        }
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: player),
+              const SizedBox(width: 20),
+              Expanded(child: ghost),
+            ],
+          ),
+        );
+      },
     );
   }
 }

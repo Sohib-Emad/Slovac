@@ -42,7 +42,8 @@ class UserStats {
   /// كل تسليمات المستخدم مرتبة من الأحدث للأقدم.
   final List<SubmissionRow> rows;
 
-  /// هل توجد أي تسليمات أصلًا؟ بدونها تعرض الشاشات بيانات تجريبية.
+  /// هل توجد أي تسليمات أصلًا؟ بدونها تعرض الشاشات حالة فارغة
+  /// حقيقية بأصفار، لا أرقامًا تجريبية.
   bool get hasData => rows.isNotEmpty;
 
   /// عدد المسائل المختلفة المحلولة (AC مرة واحدة على الأقل).
@@ -55,8 +56,7 @@ class UserStats {
   /// نسبة القبول من كل التسليمات.
   int get acceptanceRate => rows.isEmpty
       ? 0
-      : (rows.where((row) => row.accepted).length * 100 / rows.length)
-          .round();
+      : (rows.where((row) => row.accepted).length * 100 / rows.length).round();
 
   /// أسرع زمن حل مقبول بالثواني.
   double get fastestSeconds {
@@ -105,14 +105,18 @@ class UserStats {
     for (final row in rows) {
       final age = DateTime(today.year, today.month, today.day)
           .difference(
-            DateTime(row.createdAt.year, row.createdAt.month, row.createdAt.day),
+            DateTime(
+              row.createdAt.year,
+              row.createdAt.month,
+              row.createdAt.day,
+            ),
           )
           .inDays;
       if (age >= 0 && age < 6) counts[5 - age]++;
     }
     final max = counts.fold(0, (a, b) => a > b ? a : b);
-    if (max == 0) return List.filled(6, 0.08);
-    return [for (final count in counts) count == 0 ? 0.08 : count / max];
+    if (max == 0) return List.filled(6, 0);
+    return [for (final count in counts) count / max];
   }
 
   /// مستويات نشاط آخر 8 أسابيع (56 يومًا) من 0 إلى 3 لشبكة النقاط.
@@ -122,7 +126,11 @@ class UserStats {
     for (final row in rows) {
       final age = DateTime(today.year, today.month, today.day)
           .difference(
-            DateTime(row.createdAt.year, row.createdAt.month, row.createdAt.day),
+            DateTime(
+              row.createdAt.year,
+              row.createdAt.month,
+              row.createdAt.day,
+            ),
           )
           .inDays;
       if (age >= 0 && age < 56) counts[55 - age]++;
@@ -136,8 +144,13 @@ class UserStats {
   /// سلسلة أيام التدريب المتواصلة حتى اليوم أو أمس.
   int get streakDays {
     final days = rows
-        .map((row) =>
-            DateTime(row.createdAt.year, row.createdAt.month, row.createdAt.day))
+        .map(
+          (row) => DateTime(
+            row.createdAt.year,
+            row.createdAt.month,
+            row.createdAt.day,
+          ),
+        )
         .toSet();
     var cursor = DateTime.now();
     cursor = DateTime(cursor.year, cursor.month, cursor.day);
@@ -154,11 +167,12 @@ class UserStats {
 }
 
 /// يجلب تسليمات المستخدم الحالي مع موضوع كل مسألة.
-/// يرجع null عند عدم تسجيل الدخول أو فشل الشبكة، فتقع الشاشات
-/// على البيانات التجريبية بدل أن تتعطل.
+/// يرجع null عند عدم تسجيل الدخول فقط، ويرمي استثناءً عند فشل
+/// الشبكة حتى تعرض الشاشات حالة خطأ مع إعادة محاولة بدل أي
+/// بيانات تجريبية.
 Future<UserStats?> loadUserStats() async {
   if (!SupabaseConfig.isSignedIn) return null;
-  try {
+  {
     final client = SupabaseConfig.client;
     final submissions = await client
         .from('submissions')
@@ -178,12 +192,9 @@ Future<UserStats?> loadUserStats() async {
           topic: topicById[(row['problem_id'] as num?)?.toInt()] ?? '',
           verdict: (row['verdict'] as String?) ?? '',
           runtimeMs: (row['runtime_ms'] as num?)?.toInt(),
-          createdAt:
-              DateTime.tryParse(row['created_at'] as String? ?? '') ??
-                  DateTime.now(),
+          createdAt: DateTime.tryParse(row['created_at'] as String? ?? '') ??
+              DateTime.now(),
         ),
     ]);
-  } catch (_) {
-    return null;
   }
 }

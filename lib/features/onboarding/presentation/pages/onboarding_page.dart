@@ -17,7 +17,7 @@ import '../../../../core/widgets/bento_card.dart';
 import '../../data/repositories/supabase_onboarding_repository.dart';
 import '../cubit/onboarding_cubit.dart';
 
-/// نقطة دخول شاشة الإعداد: تنشئ الـ Cubit مع المستودع التجريبي.
+/// نقطة دخول شاشة الإعداد: تنشئ الـ Cubit مع مستودع Supabase.
 class OnboardingPage extends StatelessWidget {
   const OnboardingPage({super.key});
 
@@ -38,8 +38,8 @@ class _OnboardingView extends StatefulWidget {
 }
 
 class _OnboardingViewState extends State<_OnboardingView> {
-  /// متحكم حقل الهاندل، يبدأ بالقيمة الظاهرة في الفريم.
-  final _handleController = TextEditingController(text: 'sohib_cf');
+  /// متحكم حقل الهاندل، يبدأ فارغًا ليكتب المتدرب هاندله هو.
+  final _handleController = TextEditingController();
 
   @override
   void dispose() {
@@ -170,7 +170,7 @@ class _HandleAndHoursCard extends StatelessWidget {
               controller: controller,
               onChanged: cubit.setHandle,
               decoration: InputDecoration(
-                hintText: 'sohib_cf',
+                hintText: 'your_handle',
                 filled: true,
                 fillColor: context.bg,
                 border: OutlineInputBorder(
@@ -401,7 +401,10 @@ class _FirstPlanCard extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(999),
         ),
-        textStyle: GoogleFonts.ibmPlexSansArabic(fontSize: 16, fontWeight: FontWeight.w800),
+        textStyle: GoogleFonts.ibmPlexSansArabic(
+          fontSize: 16,
+          fontWeight: FontWeight.w800,
+        ),
       ),
       child: Text(isLoading ? 'جارٍ إنشاء الخطة...' : 'ابدأ الخطة'),
     );

@@ -20,6 +20,34 @@ class SupabaseRaceRepository implements RaceRepository {
   @override
   List<RaceProblem> get problems => _simulation.problems;
 
+  /// عناوين مسائل السباق ومواضيعها من جدول problems بأكوادها،
+  /// والنقاط من تعريف السباق. عند فشل الجلب يبقى التعريف المحلي
+  /// بعناوينه المطابقة للجدول.
+  @override
+  Future<List<RaceProblem>> loadProblems() async {
+    if (!SupabaseConfig.isReady) return problems;
+    try {
+      final rows = await SupabaseConfig.client
+          .from('problems')
+          .select('code, title, topic')
+          .inFilter('code', [for (final problem in problems) problem.code]);
+      final byCode = {
+        for (final row in rows) row['code'] as String: row,
+      };
+      return [
+        for (final problem in problems)
+          RaceProblem(
+            code: problem.code,
+            title: (byCode[problem.code]?['title'] as String?) ?? problem.title,
+            topic: (byCode[problem.code]?['topic'] as String?) ?? problem.topic,
+            points: problem.points,
+          ),
+      ];
+    } catch (_) {
+      return problems;
+    }
+  }
+
   @override
   double ghostSpeed(RaceDifficulty difficulty) =>
       _simulation.ghostSpeed(difficulty);

@@ -125,8 +125,9 @@ class TrainingCubit extends Cubit<TrainingState> {
         plan: TrainingPlanData(
           weekLabel: plan.weekLabel,
           sessions: sessions,
-          commitmentPercent:
-              sessions.isEmpty ? 0 : (doneCount * 100 / sessions.length).round(),
+          commitmentPercent: sessions.isEmpty
+              ? 0
+              : (doneCount * 100 / sessions.length).round(),
           commitmentDeltaPercent: plan.commitmentDeltaPercent,
           hoursDone: doneCount * 1.5,
           hoursGoal: plan.hoursGoal,

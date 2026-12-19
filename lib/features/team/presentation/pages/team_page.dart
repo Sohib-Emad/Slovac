@@ -17,16 +17,22 @@ import '../../../../core/widgets/bento_card.dart';
 import '../../data/repositories/supabase_team_repository.dart';
 import '../../domain/entities/team_student.dart';
 import '../cubit/team_cubit.dart';
+import '../../domain/repositories/team_repository.dart';
 
 /// نقطة دخول شاشة الفريق: تنشئ الـ Cubit بالمستودع التجريبي
 /// وتبدأ تحميل الأعضاء فور فتح الشاشة.
 class TeamPage extends StatelessWidget {
-  const TeamPage({super.key});
+  const TeamPage({super.key, this.repository});
+
+  /// مصدر البيانات؛ null يعني مستودع Supabase الحقيقي،
+  /// والتيستات تمرّر مستودعها التجريبي هنا.
+  final TeamRepository? repository;
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-        create: (_) =>
-            TeamCubit(repository: const SupabaseTeamRepository())..load(),
+        create: (_) => TeamCubit(
+          repository: repository ?? const SupabaseTeamRepository(),
+        )..load(),
         child: const _TeamView(),
       );
 }
@@ -378,12 +384,13 @@ class _CoachAlert extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<TeamCubit>();
+    final lateCount = cubit.state.lateCount;
     return BentoCard(
       color: AppColors.lime,
       padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 22),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final text = const Column(
+          final text = Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
@@ -396,8 +403,10 @@ class _CoachAlert extends StatelessWidget {
               ),
               SizedBox(height: 4),
               Text(
-                'طالبان متأخران في Graphs هذا الأسبوع — جلسة مراجعة جماعية مقترحة يوم الأربعاء.',
-                style: TextStyle(color: AppColors.ink, height: 1.5),
+                lateCount == 0
+                    ? 'مفيش أعضاء متأخرين في موضوع معين لحد دلوقتي — كمّلوا بنفس الإيقاع.'
+                    : '$lateCount من أعضاء الفريق متأخرين في موضوعات محتاجة مراجعة — جلسة مراجعة جماعية مقترحة.',
+                style: const TextStyle(color: AppColors.ink, height: 1.5),
               ),
             ],
           );

@@ -1,0 +1,96 @@
+// تيستات تطويرات صهيب: لغة الواجهة، سرعة كتابة الشبح،
+// ومسألة الشبح المختلفة عن مسألة اللاعب، ومحرر كل مسألة.
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:slovac/core/l10n/app_locale.dart';
+import 'package:slovac/features/race/domain/entities/race.dart';
+import 'package:slovac/features/race/presentation/cubit/race_cubit.dart';
+import 'package:slovac/features/workspace/domain/entities/workspace_result.dart';
+import 'package:slovac/features/workspace/domain/repositories/workspace_repository.dart';
+import 'package:slovac/features/workspace/presentation/cubit/workspace_cubit.dart';
+
+void main() {
+  test('تبديل اللغة عربي إنجليزي يشتغل ويرجع', () {
+    AppLocale.set('ar');
+    expect(AppLocale.isEnglish, isFalse);
+    AppLocale.toggle();
+    expect(AppLocale.isEnglish, isTrue);
+    AppLocale.toggle();
+    expect(AppLocale.isEnglish, isFalse);
+  });
+
+  testWidgets('زرار اللغة ظاهر وقابل للضغط', (tester) async {
+    AppLocale.set('ar');
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: LanguageToggle())),
+    );
+    expect(find.text('AR'), findsOneWidget);
+    expect(find.text('EN'), findsOneWidget);
+    await tester.tap(find.text('EN'));
+    expect(AppLocale.isEnglish, isTrue);
+    AppLocale.set('ar');
+  });
+
+  test('سرعة كتابة الشبح تزيد مع مستوى الطالب', () {
+    expect(
+      RaceCubit.ghostCharsPerTick(RaceDifficulty.easy),
+      lessThan(RaceCubit.ghostCharsPerTick(RaceDifficulty.medium)),
+    );
+    expect(
+      RaceCubit.ghostCharsPerTick(RaceDifficulty.medium),
+      lessThan(RaceCubit.ghostCharsPerTick(RaceDifficulty.fast)),
+    );
+  });
+
+  test('الشبح على مسألة مختلفة عن اللاعب وكوده يظهر تدريجيًا', () {
+    const problems = [
+      RaceProblem(code: '1730C', title: 'أ', topic: 'DP', points: 100),
+      RaceProblem(code: '1791F', title: 'ب', topic: 'Graphs', points: 100),
+    ];
+    const state = RaceState(problems: problems, ghostTypedChars: 10);
+    expect(state.ghostCurrentProblem!.code, isNot('1730C'));
+    expect(state.ghostVisibleCode.length, greaterThan(10));
+    expect(state.ghostCodeProgress, greaterThan(0));
+  });
+
+  test('محرر مسألة غير 1730C يبدأ بقالب عام لا حل DP جاهز', () {
+    final cubit = WorkspaceCubit(
+      const _FakeWorkspaceRepository(),
+      '1791F',
+    );
+    expect(cubit.problemCode, '1791F');
+    expect(cubit.state.code, contains('TODO'));
+    expect(cubit.state.code, isNot(contains('dp[i]')));
+    cubit.close();
+  });
+}
+
+/// مستودع وهمي للتيست فقط.
+class _FakeWorkspaceRepository implements WorkspaceRepository {
+  const _FakeWorkspaceRepository();
+
+  @override
+  Future<WorkspaceResult> runSamples(
+    String code,
+    String language, {
+    String problemCode = '1730C',
+  }) async =>
+      const WorkspaceResult(output: '', accepted: true, time: '0', memory: '0');
+
+  @override
+  Future<WorkspaceResult> runCustom(
+    String code,
+    String language,
+    String input, {
+    String problemCode = '1730C',
+  }) async =>
+      const WorkspaceResult(output: '', accepted: true, time: '0', memory: '0');
+
+  @override
+  Future<WorkspaceResult> submit(
+    String code,
+    String language, {
+    String problemCode = '1730C',
+  }) async =>
+      const WorkspaceResult(output: '', accepted: true, time: '0', memory: '0');
+}

@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:slovac/core/theme/slovac_theme.dart';
 import 'package:slovac/features/analysis/presentation/pages/analysis_page.dart';
+import 'package:slovac/features/analysis/data/repositories/mock_analysis_repository.dart';
 
 void main() {
   setUpAll(() {
@@ -25,7 +26,7 @@ void main() {
           theme: SlovacTheme.light,
           home: const Directionality(
             textDirection: TextDirection.rtl,
-            child: AnalysisPage(),
+            child: AnalysisPage(repository: MockAnalysisRepository()),
           ),
         ),
       );

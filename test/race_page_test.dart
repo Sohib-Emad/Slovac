@@ -36,30 +36,33 @@ void main() {
       expect(find.text('سباق الشبح'), findsWidgets);
       expect(
         find.text(
-          'اتسابق مع شبح ذكاء اصطناعي بنفس مستواك، وخد تقرير بعد السباق',
+          'الشبح بيكتب لايف على مسألة تانية بسرعة مستواك — اكتب وسلّم قبله',
         ),
         findsOneWidget,
       );
       // الكارت الأسود: العداد الضخم وكبسولة LIVE وشريطا السباق.
       expect(find.text('الوقت المتبقي'), findsOneWidget);
-      expect(find.text('04:12:38'), findsOneWidget);
+      expect(find.text('02:00:00'), findsOneWidget);
       expect(find.text('LIVE'), findsOneWidget);
       expect(find.text('أنت'), findsOneWidget);
-      expect(find.text('3 / 5'), findsOneWidget);
+      // قبل أي سباق: اللاعب والشبح عند المسألة الأولى.
       expect(find.text('الشبح'), findsOneWidget);
-      expect(find.text('2 / 5'), findsOneWidget);
-      expect(find.text('المسألة الحالية: Graphs — 1791F'), findsOneWidget);
+      expect(find.text('1 / 5'), findsNWidgets(2));
+      expect(find.text('المسألة الحالية: DP — 1730C'), findsOneWidget);
       expect(find.text('إنهاء السباق'), findsOneWidget);
       // كارتا التقرير والمسائل بشارات الفريم.
       expect(find.text('تقرير السباق'), findsOneWidget);
-      expect(find.text('أسرع من الشبح في DP'), findsOneWidget);
+      expect(
+        find.text('لسه مفيش سباق خلص — ابدأ أول سباق شبح'),
+        findsOneWidget,
+      );
       expect(find.text('التقرير الكامل'), findsOneWidget);
       expect(find.text('مسائل السباق'), findsOneWidget);
       expect(find.text('1730C'), findsOneWidget);
       expect(find.text('1791F'), findsOneWidget);
-      expect(find.text('اتحلت'), findsNWidgets(2));
+      expect(find.text('اتحلت'), findsNothing);
       expect(find.text('جارية'), findsOneWidget);
-      expect(find.text('التالي'), findsNWidgets(2));
+      expect(find.text('التالي'), findsNWidgets(4));
       // اختيار الصعوبة وزر البدء متاحان قبل الانطلاق.
       expect(find.text('متوسط'), findsOneWidget);
       // زر البدء يظهر أيضًا في كارت الشريط الجانبي على الواسعة.
@@ -102,7 +105,7 @@ void main() {
     // بعد الانطلاق يتحرك العداد من مدة السباق (ساعتين) نزولًا.
     expect(find.text('السباق جارٍ'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
-    expect(find.text('04:12:38'), findsNothing);
+    expect(find.text('02:00:00'), findsNothing);
     expect(tester.takeException(), isNull);
 
     // إنهاء السباق يعرض تقريرًا مبنيًّا من النتيجة ويوقف المؤقّت.
@@ -113,11 +116,14 @@ void main() {
     expect(find.text('سباق جديد'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    // «سباق جديد» يعيد حالة الفريم الافتراضية ويمسح التقرير.
+    // «سباق جديد» يعيد حالة الاستعداد بأصفار ويمسح التقرير.
     await tester.tap(find.text('سباق جديد'));
     await tester.pump();
-    expect(find.text('04:12:38'), findsOneWidget);
-    expect(find.text('أسرع من الشبح في DP'), findsOneWidget);
+    expect(find.text('02:00:00'), findsOneWidget);
+    expect(
+      find.text('لسه مفيش سباق خلص — ابدأ أول سباق شبح'),
+      findsOneWidget,
+    );
     expect(find.textContaining('حللت'), findsNothing);
     expect(tester.takeException(), isNull);
 

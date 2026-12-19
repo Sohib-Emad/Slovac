@@ -66,12 +66,12 @@ abstract final class SlovacTheme {
         bodyMedium: body.bodyMedium?.copyWith(color: ink, height: 1.6),
         bodySmall: body.bodySmall?.copyWith(color: ink2, height: 1.5),
       ),
-      // بطاقات مسطّحة بلا ظل وبزوايا كبيرة (28) — بصمة أسلوب Bento في Slovac.
+      // بطاقات مسطّحة بلا ظل وبزوايا كبيرة (24) — بصمة أسلوب Bento في Slovac.
       cardTheme: CardThemeData(
         color: card,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(24),
         ),
       ),
       // حقول إدخال على شكل كبسولة (نصف قطر 999 يعني استدارة كاملة) بلا حدود في
@@ -100,7 +100,32 @@ abstract final class SlovacTheme {
           borderSide: const BorderSide(color: AppColors.danger, width: 2),
         ),
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 22, vertical: 18),
+            const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      ),
+      // كثافة أخف: أزرار أصغر درجة وحشوة أقل، حتى لا تبدو الواجهة ضخمة
+      // على العين وتبقى متجاوبة على الشاشات الصغيرة والكبيرة.
+      visualDensity: VisualDensity.compact,
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, 42),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          textStyle:
+              const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, 42),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          textStyle:
+              const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(0, 38),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        ),
       ),
       // مؤشرات التقدّم بالليموني، ومسارها بلون الخلفية المناسب للوضع.
       progressIndicatorTheme: ProgressIndicatorThemeData(

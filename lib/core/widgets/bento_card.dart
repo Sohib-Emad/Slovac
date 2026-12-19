@@ -12,15 +12,15 @@ class BentoCard extends StatelessWidget {
     super.key,
     required this.child,
     this.color,
-    this.padding = const EdgeInsets.all(28),
-    this.radius = 28,
+    this.padding = const EdgeInsets.all(22),
+    this.radius = 24,
   });
 
   final Widget child;
   // لون اختياري؛ إن لم يُمرَّر تستخدم البطاقة لون السطح المناسب للوضع الحالي
   // (أبيض في الفاتح وداكن في الليلي) عبر context.card.
   final Color? color;
-  // الحشوة والزوايا الافتراضيتان كبيرتان عمدًا (28) وهما جزء من بصمة التصميم،
+  // الحشوة 22 والزوايا 24: كثافة أخف على العين مع الحفاظ على بصمة التصميم،
   // فلا تغيّرهما في الشاشات إلا لسبب واضح.
   final EdgeInsetsGeometry padding;
   final double radius;

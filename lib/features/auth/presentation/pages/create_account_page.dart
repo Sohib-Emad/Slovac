@@ -69,11 +69,11 @@ class _CreateAccountViewState extends State<_CreateAccountView> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _errorMessage = null);
     context.read<AuthCubit>().createAccount(
-      name: _nameController.text.trim(),
-      email: _emailController.text.trim(),
-      password: _passwordController.text,
-      codeforcesHandle: _handleController.text.trim(),
-    );
+          name: _nameController.text.trim(),
+          email: _emailController.text.trim(),
+          password: _passwordController.text,
+          codeforcesHandle: _handleController.text.trim(),
+        );
   }
 
   @override
@@ -149,7 +149,7 @@ class _CreateAccountViewState extends State<_CreateAccountView> {
                 const SizedBox(height: 18),
                 AuthTextField(
                   label: 'الهاندل على Codeforces',
-                  hint: 'sohib_cf',
+                  hint: 'your_handle',
                   controller: _handleController,
                   latin: true,
                   textInputAction: TextInputAction.next,

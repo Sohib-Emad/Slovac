@@ -1,16 +1,15 @@
 // الفريق الحقيقي من Supabase: إنشاء فريق، الانضمام بكود دعوة،
-// إضافة أعضاء بالهاندل، وتقدم الأعضاء محسوب من تسليماتهم عبر
-// دالة team_progress الآمنة (تجميعات فقط، للأعضاء والكوتش).
-// بلا جلسة أو بلا فريق أو عند فشل الشبكة نرجع لأعضاء فريم
-// Figma التجريبيين حتى يبقى العرض كاملًا.
+// إضافة أعضاء بالهاندل، وتقدم الأعضاء وأضعف موضوع لكل منهم
+// محسوب من تسليماتهم عبر دالة team_progress الآمنة (تجميعات
+// فقط، للأعضاء والكوتش). المستخدم الجديد يرى نفسه فقط بتقدم
+// صفر، وعند فشل الشبكة يصل الخطأ للشاشة مع إعادة محاولة.
 
 import '../../../../core/supabase/supabase_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/team_student.dart';
 import '../../domain/repositories/team_repository.dart';
-import 'mock_team_repository.dart';
 
-/// مصدر فريق حقيقي مع احتياطي تجريبي.
+/// مصدر فريق حقيقي من Supabase فقط.
 class SupabaseTeamRepository implements TeamRepository {
   const SupabaseTeamRepository();
 
@@ -21,25 +20,30 @@ class SupabaseTeamRepository implements TeamRepository {
   static int? _teamId;
 
   @override
-  String get inviteLink =>
-      'slovac.app/t/${_inviteCode ?? 'icpc-26'}';
+  String get inviteLink {
+    // الرابط الحقيقي من أصل الموقع الحالي (النفق أو أي دومين
+    // مستقبلي) + مسار الانضمام بكود الفريق من قاعدة البيانات.
+    final origin = Uri.base.origin;
+    final code = _inviteCode;
+    if (code == null || code.isEmpty) return '$origin/join';
+    return '$origin/join?code=$code';
+  }
 
   @override
   Future<List<TeamStudent>> loadStudents() async {
     if (!SupabaseConfig.isSignedIn) {
-      return await const MockTeamRepository().loadStudents();
+      throw StateError('لا توجد جلسة دخول');
     }
-    try {
+    {
       final teamId = await _ensureTeam();
       if (teamId == null) {
-        return await const MockTeamRepository().loadStudents();
+        throw StateError('تعذّر تجهيز الفريق');
       }
       final rows = await SupabaseConfig.client
           .rpc('team_progress', params: {'p_team_id': teamId});
       final students = <TeamStudent>[];
       for (final (index, row) in (rows as List).indexed) {
         final solved = (row['solved_count'] as num?)?.toInt() ?? 0;
-        final attempts = (row['attempts_count'] as num?)?.toInt() ?? 0;
         // التقدم: نسبة المحلول إلى هدف أسبوعي من 10 مسائل.
         final progress = (solved / 10).clamp(0.0, 1.0);
         students.add(
@@ -48,7 +52,7 @@ class SupabaseTeamRepository implements TeamRepository {
                 (row['codeforces_handle'] as String?) ??
                 'عضو الفريق',
             progress: progress,
-            lateTopic: attempts > 0 && solved == 0 ? 'DP' : null,
+            lateTopic: row['weakest_topic'] as String?,
             lastActivity: _lastActivityLabel(row['last_activity'] as String?),
             avatarColor: index.isEven ? AppColors.lime : AppColors.lavender,
             progressTone: progress >= 0.7
@@ -59,12 +63,7 @@ class SupabaseTeamRepository implements TeamRepository {
           ),
         );
       }
-      if (students.isEmpty) {
-        return await const MockTeamRepository().loadStudents();
-      }
       return students;
-    } catch (_) {
-      return await const MockTeamRepository().loadStudents();
     }
   }
 
@@ -108,8 +107,7 @@ class SupabaseTeamRepository implements TeamRepository {
         .maybeSingle();
     if (membership != null) {
       _teamId = (membership['team_id'] as num).toInt();
-      _inviteCode =
-          (membership['teams'] as Map?)?['invite_code'] as String?;
+      _inviteCode = (membership['teams'] as Map?)?['invite_code'] as String?;
       return _teamId;
     }
     await createTeam('فريق Slovac');

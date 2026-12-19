@@ -1,30 +1,26 @@
 // جلب المسائل الحقيقي من جدول problems في Supabase، مع حالة
-// المستخدم من تسليماته. عند فشل الشبكة نرجع للعيّنة التجريبية
-// حتى لا يتعطل العرض أمام الحكام.
+// المستخدم من تسليماته. عند فشل الشبكة يصل الخطأ للشاشة مع
+// إعادة محاولة، ولا تظهر أي مسائل تجريبية.
 
 import '../../../../core/supabase/supabase_config.dart';
 import '../../domain/entities/problem.dart';
 import '../../domain/repositories/problems_repository.dart';
-import 'mock_problems_repository.dart';
 
-/// مصدر مسائل حقيقي من قاعدة البيانات مع احتياطي تجريبي.
+/// مصدر مسائل حقيقي من قاعدة البيانات فقط.
 class SupabaseProblemsRepository implements ProblemsRepository {
   const SupabaseProblemsRepository();
 
   @override
   Future<List<Problem>> getProblems() async {
     if (!SupabaseConfig.isReady) {
-      return await const MockProblemsRepository().getProblems();
+      throw StateError('الباكاند غير مهيأ');
     }
-    try {
+    {
       final client = SupabaseConfig.client;
       final rows = await client
           .from('problems')
           .select('id, code, title, topic, difficulty, rating, acceptance')
           .order('rating', ascending: false);
-      if (rows.isEmpty) {
-        return await const MockProblemsRepository().getProblems();
-      }
       // حالة المستخدم مع كل مسألة من تسليماته (إن كان مسجلًا).
       final statusByProblem = await _userStatusByProblem();
       return [
@@ -39,12 +35,10 @@ class SupabaseProblemsRepository implements ProblemsRepository {
                 ProblemStatus.notTried,
             code: (row['code'] as String?) ?? '',
             level: (row['difficulty'] as String?) ?? '',
-            statusDetail:
-                statusByProblem[(row['id'] as num).toInt()]?.detail ?? 'لم تبدأ',
+            statusDetail: statusByProblem[(row['id'] as num).toInt()]?.detail ??
+                'لم تبدأ',
           ),
       ];
-    } catch (_) {
-      return await const MockProblemsRepository().getProblems();
     }
   }
 
@@ -53,7 +47,7 @@ class SupabaseProblemsRepository implements ProblemsRepository {
   Future<Map<int, ({ProblemStatus status, String detail})>>
       _userStatusByProblem() async {
     if (!SupabaseConfig.isSignedIn) return {};
-    try {
+    {
       final rows = await SupabaseConfig.client
           .from('submissions')
           .select('problem_id, verdict, runtime_ms')
@@ -71,7 +65,8 @@ class SupabaseProblemsRepository implements ProblemsRepository {
           final ms = (row['runtime_ms'] as num?)?.toInt();
           result[problemId] = (
             status: ProblemStatus.accepted,
-            detail: ms == null ? 'AC' : 'AC · ${(ms / 1000).toStringAsFixed(2)}s',
+            detail:
+                ms == null ? 'AC' : 'AC · ${(ms / 1000).toStringAsFixed(2)}s',
           );
         } else if (existing == null) {
           result[problemId] = (
@@ -83,8 +78,6 @@ class SupabaseProblemsRepository implements ProblemsRepository {
         }
       }
       return result;
-    } catch (_) {
-      return {};
     }
   }
 }

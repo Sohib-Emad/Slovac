@@ -29,9 +29,26 @@ class MockWorkspaceRepository implements WorkspaceRepository {
 
   /// يشغّل الأمثلة محاكاةً: حل مكتمل يعني ناتج المثال الصحيح 12.
   @override
-  Future<WorkspaceResult> runSamples(String code, String language) async {
+  Future<WorkspaceResult> runSamples(
+    String code,
+    String language, {
+    String problemCode = '1730C',
+  }) async {
     await Future<void>.delayed(const Duration(milliseconds: 450));
     if (_isIncomplete(code)) return _incompleteResult();
+    if (problemCode != '1730C') {
+      // لباقي المسائل المحاكاة تتحقق من اكتمال الحل وبنيته فقط،
+      // وتقول ذلك صراحة بدل ادعاء تنفيذ حقيقي.
+      final ok = _looksComplete(code, language);
+      return WorkspaceResult(
+        output: ok
+            ? 'محاكاة محلية: الحل مكتمل البنية. الحكم النهائي يحتاج خادم تحكيم حقيقي.'
+            : 'محاكاة محلية: الحل ناقص بنية أساسية (قراءة مدخلات أو طباعة ناتج).',
+        accepted: ok,
+        time: '0.01s',
+        memory: '4 MB',
+      );
+    }
     return const WorkspaceResult(
       output: '12',
       accepted: true,
@@ -48,10 +65,20 @@ class MockWorkspaceRepository implements WorkspaceRepository {
   Future<WorkspaceResult> runCustom(
     String code,
     String language,
-    String input,
-  ) async {
+    String input, {
+    String problemCode = '1730C',
+  }) async {
     await Future<void>.delayed(const Duration(milliseconds: 450));
     if (_isIncomplete(code)) return _incompleteResult();
+    if (problemCode != '1730C') {
+      return const WorkspaceResult(
+        output:
+            'الإدخال المخصص يُحسب فعليًا لمسألة 1730C فقط في المحاكاة الحالية. لباقي المسائل استخدم Run وSubmit كفحص بنية حتى يصل خادم التحكيم.',
+        accepted: false,
+        time: '0 ms',
+        memory: '0 MB',
+      );
+    }
     final answer = _maxNonAdjacentSum(input);
     if (answer == null) {
       return const WorkspaceResult(
@@ -73,14 +100,22 @@ class MockWorkspaceRepository implements WorkspaceRepository {
   ///
   /// الحل المتوقع يبني مصفوفة dp، فعلامته كلمة dp في اللغات الثلاث.
   @override
-  Future<WorkspaceResult> submit(String code, String language) async {
+  Future<WorkspaceResult> submit(
+    String code,
+    String language, {
+    String problemCode = '1730C',
+  }) async {
     await Future<void>.delayed(const Duration(milliseconds: 700));
     if (_isIncomplete(code)) return _incompleteResult();
-    final accepted = code.contains('dp');
+    final accepted = problemCode == '1730C'
+        ? code.contains('dp')
+        : _looksComplete(code, language);
     return WorkspaceResult(
       output: accepted
-          ? 'Accepted — جميع الاختبارات اجتازت الحل.'
-          : 'Wrong Answer — راجع علاقة DP: dp[i] = max(dp[i-1], dp[i-2] + a[i-1]).',
+          ? (problemCode == '1730C'
+              ? 'Accepted — جميع اختبارات المحاكاة اجتازت الحل.'
+              : 'Accepted (محاكاة محلية) — بنية الحل مكتملة، والتسليم اتسجل في حسابك.')
+          : 'Wrong Answer — الحل ناقص أو لا يطابق فكرة المسألة. راجع الشرح البصري والتلميحات.',
       accepted: accepted,
       time: '0.42s',
       memory: '18 MB',
@@ -109,5 +144,18 @@ class MockWorkspaceRepository implements WorkspaceRepository {
       dp[i] = dp[i - 1] > take ? dp[i - 1] : take;
     }
     return dp[n];
+  }
+
+  /// فحص بنية بسيط لباقي المسائل في المحاكاة المحلية.
+  bool _looksComplete(String code, String language) {
+    final hasInput = code.contains('cin') ||
+        code.contains('input') ||
+        code.contains('Scanner') ||
+        code.contains('readline') ||
+        code.contains('sys.stdin');
+    final hasOutput = code.contains('cout') ||
+        code.contains('print') ||
+        code.contains('System.out');
+    return hasInput && hasOutput && code.trim().length > 80;
   }
 }

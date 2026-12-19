@@ -1,23 +1,22 @@
 // خطة التدريب الحقيقية من training_plans وtraining_tasks.
 // إن لم تكن للمستخدم خطة بعد، ننشئ له خطة أسبوع أولى بمهامها
-// (نفس جلسات فريم Figma) حتى تبدأ الشاشة من بيانات حقيقية.
-// بلا جلسة أو عند فشل الشبكة نرجع للبيانات التجريبية.
+// في قاعدة البيانات حتى تبدأ الشاشة من بياناته هو. عند فشل
+// الشبكة يصل الخطأ للشاشة مع إعادة محاولة.
 
 import '../../../../core/supabase/supabase_config.dart';
 import '../../domain/entities/training_data.dart';
 import '../../domain/repositories/training_repository.dart';
-import 'mock_training_repository.dart';
 
-/// مصدر خطة تدريب حقيقي مع احتياطي تجريبي.
+/// مصدر خطة تدريب حقيقي من Supabase فقط.
 class SupabaseTrainingRepository implements TrainingRepository {
   const SupabaseTrainingRepository();
 
   @override
   Future<TrainingPlanData> loadPlan() async {
     if (!SupabaseConfig.isSignedIn) {
-      return const MockTrainingRepository().loadPlan();
+      throw StateError('لا توجد جلسة دخول');
     }
-    try {
+    {
       final client = SupabaseConfig.client;
       final userId = SupabaseConfig.currentUser!.id;
       var plan = await client
@@ -60,12 +59,9 @@ class SupabaseTrainingRepository implements TrainingRepository {
         // ساعات منجزة تقديرية: ساعة ونصف لكل جلسة مكتملة.
         hoursDone: doneCount * 1.5,
         hoursGoal: goal,
-        focusTopic: focusTopics.isEmpty ? 'Graphs' : focusTopics.first,
-        focusProgress:
-            sessions.isEmpty ? 0 : doneCount / sessions.length,
+        focusTopic: focusTopics.isEmpty ? '—' : focusTopics.first,
+        focusProgress: sessions.isEmpty ? 0 : doneCount / sessions.length,
       );
-    } catch (_) {
-      return const MockTrainingRepository().loadPlan();
     }
   }
 
