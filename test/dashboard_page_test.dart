@@ -1,8 +1,11 @@
+// اختبار واجهة شاشة لوحة التدريب: كروت فريم Figma
+// «04 Dashboard — Miron Amgad» على مقاس الفريم وعلى الهاتف دون فيض.
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:slovac/core/theme/slovac_theme.dart';
-import 'package:slovac/features/placeholders/presentation/pages/placeholder_page.dart';
+import 'package:slovac/features/dashboard/presentation/pages/dashboard_page.dart';
 
 void main() {
   setUpAll(() {
@@ -10,7 +13,7 @@ void main() {
   });
 
   for (final size in [const Size(390, 844), const Size(1440, 1024)]) {
-    testWidgets('لوحة التدريب تظهر دون أخطاء عند عرض ${size.width}px',
+    testWidgets('لوحة التدريب تعرض كروت الفريم عند عرض ${size.width}px',
         (tester) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
@@ -20,15 +23,44 @@ void main() {
           theme: SlovacTheme.light,
           home: const Directionality(
             textDirection: TextDirection.rtl,
-            child: PlaceholderPage(title: 'Dashboard', owner: 'Miron'),
+            child: DashboardPage(),
           ),
         ),
       );
+      // انتظار وصول بيانات المستودع التجريبي ثم رسم إطار أخير.
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pump();
-      expect(find.text('آخر المحاولات'), findsOneWidget);
-      expect(find.text('تقدمك في الموضوعات'), findsOneWidget);
-      expect(find.text('سباق شبح جديد'), findsWidgets);
+      // انتظار اكتمال تحميل خطوط Google Fonts ثم رسم إطار أخير؛ بدون
+      // ذلك تصل رسالة تغيّر خطوط النظام بعد إغلاق الشاشة فيفشل
+      // الاختبار بخطأ «animation still running after dispose».
+      await tester.runAsync(() => GoogleFonts.pendingFonts());
+      await tester.pump();
+
+      // عنوان الفريم ووصفه.
+      expect(find.text('نظرة على تدريبك'), findsOneWidget);
+      expect(
+        find.text('افهم المسألة بصرياً، وبعدين اكتب الحل بثقة'),
+        findsOneWidget,
+      );
+      // الكارت الأبيض الطويل: الرقم الضخم والدوائر وشريطا التقدم.
+      expect(find.text('مسائل اتحلت'), findsOneWidget);
+      expect(find.text('128'), findsOneWidget);
+      expect(find.text('+12%'), findsOneWidget);
+      expect(find.text('64'), findsOneWidget);
+      expect(find.text('41'), findsOneWidget);
+      expect(find.text('23'), findsOneWidget);
+      // الكارتان الصغيران والكارت الأسود.
+      expect(find.text('أسرع حل'), findsOneWidget);
+      expect(find.text('0.42s'), findsOneWidget);
+      expect(find.text('الدقة'), findsOneWidget);
+      expect(find.text('78%'), findsOneWidget);
+      expect(find.text('تحليل الأداء'), findsOneWidget);
+      expect(find.text('85%'), findsOneWidget);
+      expect(find.text('7h 15m'), findsOneWidget);
+      // بانر الجلسة القادمة وزر المحاكاة.
+      expect(find.text('جلستك الجاية'), findsOneWidget);
+      expect(find.text('اليوم 7 مساءً'), findsOneWidget);
+      expect(find.text('ابدأ المحاكاة'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

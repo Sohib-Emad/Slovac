@@ -1,7 +1,16 @@
-// شاشة تحليل الأداء: تقرير موضوعات، مخطط زمني، سجل المحاولات وتوصيات قابلة للتنفيذ.
-// جميع البيانات تأتي من AnalysisCubit خلف عقد المستودع، وتدعم الفلاتر الوضعين الفاتح والداكن.
-
-import 'dart:math' as math;
+// شاشة تحليل الأداء (Analysis)، منفَّذة على فريم Figma
+// «05 Analysis — Miron Amgad» (1440×1024).
+//
+// التخطيط كما في الفريم: هيكل التطبيق المشترك، ثم صف أربعة كروت
+// بيضاء صغيرة (أقوى موضوع، ومتوسط الوقت، ومتوسط المحاولات، ونسبة
+// القبول)، ثم كارتان كبيران: «نشاط آخر 8 أسابيع» يمينًا بشبكة نقاط
+// لافندر، و«قوتك حسب الموضوع» شمالًا وهو الأوسع بأشرطة تقدم، وأسفل
+// الكل بانر أسود للخلاصة مع زر ليموني يفتح شاشة التدريب.
+//
+// محدد الفترة (أسبوع/شهر/الكل) كبسولة صغيرة بجانب العنوان عبر
+// خاصية meta في الهيكل المشترك، حتى لا يزاحم كروت الفريم؛ وعلى
+// الشاشات الضيقة ينتقل إلى أعلى المحتوى. أرقام فترة «شهر» هي
+// أرقام الفريم، وتتغير الأرقام فعليًّا عند تبديل الفترة.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -12,941 +21,676 @@ import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_shell.dart';
 import '../../../../core/widgets/bento_card.dart';
-import '../../data/repositories/mock_analysis_repository.dart';
 import '../../domain/entities/analysis_report.dart';
 import '../cubit/analysis_cubit.dart';
 
-/// ينشئ حالة التحليل عند فتح المسار، مع إبقاء عقد الراوتر كما هو.
+/// نقطة دخول شاشة التحليل: تنشئ الـ Cubit الذي يبدأ تحميل تقرير
+/// فترة «شهر» فور فتح الشاشة، وتعرض جسم الشاشة بداخله.
 class AnalysisPage extends StatelessWidget {
   const AnalysisPage({super.key});
+
   @override
   Widget build(BuildContext context) => BlocProvider(
-        create: (_) =>
-            AnalysisCubit(repository: const MockAnalysisRepository()),
+        create: (_) => AnalysisCubit(),
         child: const _AnalysisView(),
       );
 }
 
+/// جسم الشاشة داخل هيكل التطبيق المشترك، ويعيد البناء مع كل حالة
+/// جديدة من الـ Cubit (تحميل أو خطأ أو تقرير جاهز).
 class _AnalysisView extends StatelessWidget {
   const _AnalysisView();
-  @override
-  Widget build(BuildContext context) =>
-      BlocBuilder<AnalysisCubit, AnalysisState>(
-        builder: (context, state) => AppShell(
-          activeRoute: AppRoutes.analysis,
-          title: 'تحليل الأداء',
-          subtitle: 'كل محاولة بتكشف نقطة قوة وفرصة جديدة للتطوّر.',
-          meta: _PeriodFilter(
-            selected: state.period,
-            onChanged: context.read<AnalysisCubit>().setPeriod,
-          ),
-          child: state.loading && state.report == null
-              ? const Padding(
-                  padding: EdgeInsets.all(60),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              : state.report == null
-                  ? _ErrorPanel(
-                      message: state.error ?? 'تعذر تحميل التقرير.',
-                      onRetry: context.read<AnalysisCubit>().load,
-                    )
-                  : _ReportContent(report: state.report!, period: state.period),
-        ),
-      );
-}
 
-class _PeriodFilter extends StatelessWidget {
-  const _PeriodFilter({required this.selected, required this.onChanged});
-  final AnalysisPeriod selected;
-  final ValueChanged<AnalysisPeriod> onChanged;
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(4),
-        decoration: BoxDecoration(
-          color: context.card,
-          borderRadius: BorderRadius.circular(99),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _PeriodChip(
-              label: 'أسبوع',
-              value: AnalysisPeriod.week,
-              selected: selected,
-              onChanged: onChanged,
-            ),
-            _PeriodChip(
-              label: 'شهر',
-              value: AnalysisPeriod.month,
-              selected: selected,
-              onChanged: onChanged,
-            ),
-            _PeriodChip(
-              label: 'الكل',
-              value: AnalysisPeriod.all,
-              selected: selected,
-              onChanged: onChanged,
-            ),
-          ],
-        ),
-      );
-}
-
-class _PeriodChip extends StatelessWidget {
-  const _PeriodChip({
-    required this.label,
-    required this.value,
-    required this.selected,
-    required this.onChanged,
-  });
-  final String label;
-  final AnalysisPeriod value, selected;
-  final ValueChanged<AnalysisPeriod> onChanged;
   @override
   Widget build(BuildContext context) {
-    final active = value == selected;
-    return InkWell(
-      borderRadius: BorderRadius.circular(99),
-      onTap: () => onChanged(value),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: active ? AppColors.ink : Colors.transparent,
-          borderRadius: BorderRadius.circular(99),
-        ),
-        child: Text(
-          label,
-          style: GoogleFonts.ibmPlexSansArabic(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: active ? Colors.white : context.subText,
+    return BlocBuilder<AnalysisCubit, AnalysisState>(
+      builder: (context, state) {
+        // على الشاشات الواسعة يقف محدد الفترة بجانب العنوان عبر
+        // meta، وعلى الضيقة ينتقل إلى أعلى المحتوى حتى لا يضغط
+        // العنوان أو يفيض خارج الشاشة.
+        final wide = MediaQuery.sizeOf(context).width >= 760;
+        final periodSelector = _PeriodSelector(
+          selected: state.period,
+          onSelected: context.read<AnalysisCubit>().setPeriod,
+        );
+
+        // اختيار المحتوى بحسب الحالة: مؤشر تحميل عند أول جلب، أو
+        // رسالة خطأ مع إعادة محاولة، أو كروت الفريم عند وصول التقرير.
+        // عند تبديل الفترة يبقى التقرير السابق ظاهرًا حتى يصل الجديد.
+        final Widget body;
+        if (state.report == null && state.loading) {
+          body = const Padding(
+            padding: EdgeInsets.all(64),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        } else if (state.report == null) {
+          body = Padding(
+            padding: const EdgeInsets.all(48),
+            child: Column(
+              children: [
+                Text(
+                  state.error ?? 'تعذّر تحميل التحليل. حاول مرة أخرى.',
+                  style: GoogleFonts.ibmPlexSansArabic(
+                    color: context.text,
+                    fontSize: 16,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextButton(
+                  onPressed: () => context.read<AnalysisCubit>().load(),
+                  child: const Text('إعادة المحاولة'),
+                ),
+              ],
+            ),
+          );
+        } else {
+          body = _AnalysisContent(report: state.report!);
+        }
+
+        return AppShell(
+          activeRoute: AppRoutes.analysis,
+          title: 'تحليل الأداء',
+          // الوصف يذكر عدد محاولات التقرير الحالي، وقبل وصوله يعرض
+          // رقم فترة «شهر» الافتراضية كما في الفريم.
+          subtitle:
+              'تقرير مبني على آخر ${state.report?.attemptsCount ?? 42} محاولة — قوي في إيه وضعيف في إيه',
+          meta: wide ? periodSelector : null,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!wide) ...[
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: periodSelector,
+                ),
+                const SizedBox(height: 18),
+              ],
+              body,
+            ],
           ),
-        ),
+        );
+      },
+    );
+  }
+}
+
+/// محدد فترة التقرير: كبسولة بيضاء فيها ثلاث كبسولات صغيرة
+/// (أسبوع/شهر/الكل)، والمختارة منها سوداء بنص أبيض.
+class _PeriodSelector extends StatelessWidget {
+  const _PeriodSelector({required this.selected, required this.onSelected});
+
+  /// الفترة المختارة حاليًّا.
+  final AnalysisPeriod selected;
+
+  /// يُستدعى عند اختيار فترة جديدة فيعيد الـ Cubit تحميل التقرير.
+  final ValueChanged<AnalysisPeriod> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    // تسميات الفترات بترتيب ظهورها من اليمين في RTL.
+    const labels = <AnalysisPeriod, String>{
+      AnalysisPeriod.week: 'أسبوع',
+      AnalysisPeriod.month: 'شهر',
+      AnalysisPeriod.all: 'الكل',
+    };
+
+    return Container(
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: context.card,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final entry in labels.entries)
+            Material(
+              color: entry.key == selected ? AppColors.ink : Colors.transparent,
+              borderRadius: BorderRadius.circular(999),
+              child: InkWell(
+                onTap: () => onSelected(entry.key),
+                borderRadius: BorderRadius.circular(999),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+                  child: Text(
+                    entry.value,
+                    style: GoogleFonts.ibmPlexSansArabic(
+                      color: entry.key == selected
+                          ? Colors.white
+                          : context.subText,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
 }
 
-class _ReportContent extends StatelessWidget {
-  const _ReportContent({required this.report, required this.period});
+/// محتوى الفريم نفسه: صف الكروت الأربعة، ثم كارتا النشاط والقوة،
+/// ثم بانر الخلاصة الأسود.
+class _AnalysisContent extends StatelessWidget {
+  const _AnalysisContent({required this.report});
+
+  /// التقرير الجاهز الذي تُرسم أرقامه في الكروت.
   final AnalysisReport report;
-  final AnalysisPeriod period;
+
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, box) {
-          final narrow = box.maxWidth < 560;
-          final medium = box.maxWidth < 920;
-          final gap = narrow ? 9.0 : 14.0;
-          final columns = narrow ? 2 : 4;
-          final statWidth = (box.maxWidth - gap * (columns - 1)) / columns;
-          final stats = <(String, String, Color)>[
-            ('${report.problems}', 'مسألة في الفترة', AppColors.ink),
-            ('${report.accuracy}٪', 'قبول من أول محاولة', AppColors.lime),
-            (
-              '${report.averageMinutes} د',
-              'متوسط وقت الحل',
-              AppColors.lavender
-            ),
-            (report.weakestTopic, 'أضعف موضوع', AppColors.ink),
-          ];
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Wrap(
-                spacing: gap,
-                runSpacing: gap,
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _StatCardsRow(report: report),
+        const SizedBox(height: 20),
+        // الكارتان الكبيران: النشاط يمينًا والقوة شمالًا وهي الأوسع
+        // كما في الفريم، ويترتبان عموديًّا على الشاشات الضيقة.
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final wideRow = constraints.maxWidth >= 900;
+            final activity = _ActivityCard(report: report, fill: wideRow);
+            final strength = _TopicStrengthCard(report: report, fill: wideRow);
+            if (constraints.maxWidth < 900) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (var i = 0; i < stats.length; i++)
-                    SizedBox(
-                      width: statWidth,
-                      child: _StatCard(
-                        value: stats[i].$1,
-                        label: stats[i].$2,
-                        accent: stats[i].$3,
-                        compact: narrow,
-                      ),
-                    ),
+                  activity,
+                  const SizedBox(height: 20),
+                  strength,
+                ],
+              );
+            }
+            // في RTL أول عنصر هو الأيمن: كارت النشاط أولًا بوزن أصغر،
+            // ثم كارت القوة الأوسع شمالًا. ارتفاع الصف ثابت محسوب
+            // من ارتفاع كارت القوة الطبيعي، وفراغ مرن داخل الكارتين
+            // يمتص فروق الارتفاع فيتساويان كما في الفريم.
+            return SizedBox(
+              height: 432,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(flex: 5, child: activity),
+                  const SizedBox(width: 20),
+                  Expanded(flex: 7, child: strength),
                 ],
               ),
-              SizedBox(height: gap),
-              if (medium) ...[
-                _TrendCard(points: report.trend),
-                SizedBox(height: gap),
-                _TopicReport(
-                  strengths: report.strengths,
-                  weaknesses: report.weaknesses,
-                ),
-              ] else
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(flex: 7, child: _TrendCard(points: report.trend)),
-                    SizedBox(width: gap),
-                    Expanded(
-                      flex: 4,
-                      child: _TopicReport(
-                        strengths: report.strengths,
-                        weaknesses: report.weaknesses,
-                      ),
-                    ),
-                  ],
-                ),
-              SizedBox(height: gap),
-              if (medium) ...[
-                _VerdictCard(counts: report.verdictCounts),
-                SizedBox(height: gap),
-                _RecommendationCard(),
-              ] else
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      flex: 4,
-                      child: _VerdictCard(counts: report.verdictCounts),
-                    ),
-                    SizedBox(width: gap),
-                    const Expanded(flex: 7, child: _RecommendationCard()),
-                  ],
-                ),
-              SizedBox(height: gap),
-              _AttemptsCard(attempts: report.attempts),
-            ],
-          );
-        },
-      );
-}
-
-class _StatCard extends StatelessWidget {
-  const _StatCard({
-    required this.value,
-    required this.label,
-    required this.accent,
-    required this.compact,
-  });
-  final String value, label;
-  final Color accent;
-  final bool compact;
-  @override
-  Widget build(BuildContext context) => BentoCard(
-        padding: EdgeInsets.all(compact ? 13 : 19),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
-            ),
-            const SizedBox(height: 7),
-            FittedBox(
-              alignment: AlignmentDirectional.centerStart,
-              fit: BoxFit.scaleDown,
-              child: Text(
-                value,
-                maxLines: 1,
-                style: GoogleFonts.cairo(
-                  fontSize: compact ? 23 : 32,
-                  height: 1.15,
-                  fontWeight: FontWeight.w900,
-                  color: context.text,
-                ),
-              ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.ibmPlexSansArabic(
-                fontSize: compact ? 10 : 11,
-                color: context.subText,
-              ),
-            ),
-          ],
+            );
+          },
         ),
-      );
-}
-
-class _TrendCard extends StatelessWidget {
-  const _TrendCard({required this.points});
-  final List<AnalysisPoint> points;
-  @override
-  Widget build(BuildContext context) => BentoCard(
-        color: AppColors.ink,
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'تطور الأداء',
-              style: GoogleFonts.cairo(
-                color: Colors.white,
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              'الدقة ترتفع ووقت الحل بالدقائق يتحسن',
-              style: GoogleFonts.ibmPlexSansArabic(
-                color: Colors.white60,
-                fontSize: 11,
-              ),
-            ),
-            const SizedBox(height: 18),
-            SizedBox(
-              height: 170,
-              child: CustomPaint(
-                painter: _TrendPainter(points, context.isDark),
-                child: const SizedBox.expand(),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 16,
-              runSpacing: 6,
-              children: const [
-                _Legend(color: AppColors.lime, label: 'الدقة ٪'),
-                _Legend(color: AppColors.lavender, label: 'وقت الحل بالدقائق'),
-              ],
-            ),
-          ],
-        ),
-      );
-}
-
-class _TrendPainter extends CustomPainter {
-  _TrendPainter(this.points, this.dark);
-  final List<AnalysisPoint> points;
-  final bool dark;
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (points.isEmpty) return;
-    const left = 26.0, top = 12.0, bottom = 25.0, right = 8.0;
-    final chart =
-        Rect.fromLTRB(left, top, size.width - right, size.height - bottom);
-    final grid = Paint()
-      ..color = Colors.white.withValues(alpha: .12)
-      ..strokeWidth = 1;
-    for (var i = 0; i < 4; i++) {
-      final y = chart.top + chart.height * i / 3;
-      canvas.drawLine(Offset(chart.left, y), Offset(chart.right, y), grid);
-    }
-    final accuracy = <Offset>[];
-    final speed = <Offset>[];
-    for (var i = 0; i < points.length; i++) {
-      final x = points.length == 1
-          ? chart.center.dx
-          : chart.left + chart.width * i / (points.length - 1);
-      accuracy.add(
-        Offset(
-          x,
-          chart.bottom -
-              chart.height * ((points[i].accuracy - 35) / 55).clamp(0, 1),
-        ),
-      );
-      speed.add(
-        Offset(
-          x,
-          chart.bottom -
-              chart.height * ((60 - points[i].minutes) / 50).clamp(0, 1),
-        ),
-      );
-    }
-    _drawLine(canvas, accuracy, AppColors.lime);
-    _drawLine(canvas, speed, AppColors.lavender);
-    for (final p in accuracy) {
-      canvas.drawCircle(p, 3.3, Paint()..color = AppColors.lime);
-    }
-    for (final p in speed) {
-      canvas.drawCircle(p, 3.3, Paint()..color = AppColors.lavender);
-    }
-    final labels = points.length <= 5
-        ? points
-        : [points.first, points[points.length ~/ 2], points.last];
-    for (var i = 0; i < labels.length; i++) {
-      final x = labels.length == 1
-          ? chart.center.dx
-          : chart.left + chart.width * i / (labels.length - 1);
-      final tp = TextPainter(
-        text: TextSpan(
-          text: labels[i].label.replaceAll('أسبوع ', 'أ'),
-          style: const TextStyle(color: Colors.white60, fontSize: 9),
-        ),
-        textDirection: TextDirection.rtl,
-      )..layout();
-      tp.paint(canvas, Offset(x - tp.width / 2, chart.bottom + 7));
-    }
-  }
-
-  void _drawLine(Canvas canvas, List<Offset> points, Color color) {
-    if (points.isEmpty) return;
-    final path = Path()..moveTo(points.first.dx, points.first.dy);
-    for (final point in points.skip(1)) {
-      path.lineTo(point.dx, point.dy);
-    }
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color
-        ..strokeWidth = 2.5
-        ..strokeCap = StrokeCap.round
-        ..style = PaintingStyle.stroke,
+        const SizedBox(height: 20),
+        _SummaryBanner(report: report),
+      ],
     );
   }
-
-  @override
-  bool shouldRepaint(covariant _TrendPainter old) =>
-      old.points != points || old.dark != dark;
 }
 
-class _Legend extends StatelessWidget {
-  const _Legend({required this.color, required this.label});
-  final Color color;
-  final String label;
+/// صف الكروت الإحصائية الأربعة أعلى الفريم، متساوية العرض على
+/// الشاشات الواسعة، وفي صفين على المتوسطة، وعموديًّا على أضيقها.
+class _StatCardsRow extends StatelessWidget {
+  const _StatCardsRow({required this.report});
+
+  /// التقرير الذي تُؤخذ منه قيم الكروت الأربعة وشاراتها.
+  final AnalysisReport report;
+
   @override
-  Widget build(BuildContext context) => Row(
-        mainAxisSize: MainAxisSize.min,
+  Widget build(BuildContext context) {
+    // الكروت بترتيب الفريم من اليمين: أقوى موضوع، ومتوسط الوقت،
+    // ومتوسط المحاولات، ونسبة القبول.
+    final cards = <Widget>[
+      _StatCard(
+        label: 'أقوى موضوع',
+        value: report.strongestTopic,
+        badge: '${report.strongestScore}%',
+        badgeColor: AppColors.lime,
+      ),
+      _StatCard(
+        label: 'متوسط الوقت',
+        value: '${report.averageMinutes}m',
+        badge: 'للمسألة',
+        badgeColor: context.surfaceAlt,
+      ),
+      _StatCard(
+        label: 'متوسط المحاولات',
+        // رقم عشري واحد دائمًا كما في الفريم (1.8).
+        value: report.averageAttempts.toStringAsFixed(1),
+        badge: 'لكل مسألة',
+        badgeColor: AppColors.lavender,
+      ),
+      _StatCard(
+        label: 'نسبة القبول',
+        value: '${report.acceptanceRate}%',
+        badge: '+${report.acceptanceDeltaPercent}%',
+        badgeColor: AppColors.lime,
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // عدد الأعمدة بحسب العرض المتاح: أربعة، فاثنان، فواحد.
+        final columns = constraints.maxWidth >= 900
+            ? 4
+            : constraints.maxWidth >= 340
+                ? 2
+                : 1;
+        const gap = 20.0;
+        final cardWidth =
+            (constraints.maxWidth - gap * (columns - 1)) / columns;
+        return Wrap(
+          spacing: gap,
+          runSpacing: gap,
+          children: [
+            for (final card in cards) SizedBox(width: cardWidth, child: card),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// كارت إحصائية صغير: عنوان رمادي، وقيمة ضخمة بخط Cairo، وشارة ملوّنة.
+class _StatCard extends StatelessWidget {
+  const _StatCard({
+    required this.label,
+    required this.value,
+    required this.badge,
+    required this.badgeColor,
+  });
+
+  /// عنوان الإحصائية (مثل «أقوى موضوع»).
+  final String label;
+
+  /// القيمة المعروضة بخط ضخم (مثل «DP» أو «24m» أو «68%»).
+  final String value;
+
+  /// نص الشارة الصغيرة أسفل القيمة.
+  final String badge;
+
+  /// لون خلفية الشارة.
+  final Color badgeColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return BentoCard(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 6),
           Text(
             label,
             style: GoogleFonts.ibmPlexSansArabic(
-              color: Colors.white70,
-              fontSize: 10,
+              color: context.subText,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 6),
+          // القيمة لاتينية الاتجاه دائمًا حتى لا تنعكس وحدتها أو علامتها.
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(
+              value,
+              style: GoogleFonts.cairo(
+                color: context.text,
+                fontSize: 46,
+                fontWeight: FontWeight.w900,
+                height: 1.1,
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5),
+            decoration: BoxDecoration(
+              color: badgeColor,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            // اتجاه لاتيني حتى لا تنعكس علامة النسبة مثل «+6%».
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text(
+                badge,
+                style: GoogleFonts.ibmPlexSansArabic(
+                  color: AppColors.onLime,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  height: 1.3,
+                ),
+              ),
             ),
           ),
         ],
-      );
+      ),
+    );
+  }
 }
 
-class _TopicReport extends StatelessWidget {
-  const _TopicReport({required this.strengths, required this.weaknesses});
-  final List<AnalysisTopic> strengths, weaknesses;
-  @override
-  Widget build(BuildContext context) => BentoCard(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'التقرير حسب الموضوع',
-              style: GoogleFonts.cairo(
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                color: context.text,
-              ),
-            ),
-            const SizedBox(height: 10),
-            _TopicGroup(
-              title: 'قوي في',
-              items: strengths,
-              color: AppColors.lavenderDeep,
-            ),
-            const SizedBox(height: 8),
-            _TopicGroup(
-              title: 'محتاج شغل',
-              items: weaknesses,
-              color: AppColors.ink,
-            ),
-          ],
-        ),
-      );
-}
+/// كارت «نشاط آخر 8 أسابيع»: شبكة نقاط بدرجات اللافندر، كل عمود
+/// أسبوع وكل نقطة يوم تدريب، وكبسولة ليمونية بسلسلة الأيام.
+class _ActivityCard extends StatelessWidget {
+  const _ActivityCard({required this.report, required this.fill});
 
-class _TopicGroup extends StatelessWidget {
-  const _TopicGroup({
-    required this.title,
-    required this.items,
-    required this.color,
-  });
-  final String title;
-  final List<AnalysisTopic> items;
-  final Color color;
+  /// التقرير الذي تُؤخذ منه مستويات النشاط وطول السلسلة.
+  final AnalysisReport report;
+
+  /// هل يملأ الكارت ارتفاع الصف الواسع؟ عندها فراغ مرن قبل سطر
+  /// الشرح الأسفل، وإلا مسافة ثابتة على الشاشات الضيقة.
+  final bool fill;
+
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) {
+    return BentoCard(
+      padding: const EdgeInsets.all(26),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // الترويسة: العنوان يمينًا وكبسولة السلسلة الليمونية مقابله.
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'نشاط آخر 8 أسابيع',
+                  style: GoogleFonts.cairo(
+                    color: context.text,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.lime,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  'سلسلة ${report.streakDays} يوم',
+                  style: GoogleFonts.ibmPlexSansArabic(
+                    color: AppColors.onLime,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    height: 1.3,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 22),
+          // شبكة النقاط تملأ عرض الكارت، وكل نقطة تكبر مع العرض.
+          _Heatmap(levels: report.activityLevels),
+          if (fill) const Spacer() else const SizedBox(height: 18),
+          if (fill) const SizedBox(height: 18),
           Text(
-            title,
+            'كل نقطة = يوم تدريب',
             style: GoogleFonts.ibmPlexSansArabic(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              color: color == AppColors.ink
-                  ? (context.isDark ? AppColors.limeDark : AppColors.ink)
-                  : color,
+              color: context.subText,
+              fontSize: 14,
             ),
           ),
-          const SizedBox(height: 5),
-          for (var i = 0; i < items.length; i++) ...[
-            Row(
-              children: [
-                SizedBox(
-                  width: 30,
-                  child: Text(
-                    '${items[i].score}',
-                    textDirection: TextDirection.ltr,
-                    style: GoogleFonts.cairo(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: context.text,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 7),
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(99),
-                    child: LinearProgressIndicator(
-                      value: items[i].score / 100,
-                      minHeight: 9,
-                      color: color == AppColors.ink && context.isDark
-                          ? AppColors.limeDark
-                          : color,
-                      backgroundColor: context.surfaceAlt,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 91,
-                  child: Text(
-                    items[i].name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.end,
-                    textDirection: TextDirection.ltr,
-                    style: GoogleFonts.ibmPlexSansArabic(
-                      fontSize: 10,
-                      color: context.text,
-                    ),
+        ],
+      ),
+    );
+  }
+}
+
+/// شبكة نقاط النشاط: 8 أعمدة (أسابيع) في 7 صفوف (أيام)، ولون كل
+/// نقطة درجة من اللافندر بحسب مستوى نشاط ذلك اليوم.
+class _Heatmap extends StatelessWidget {
+  const _Heatmap({required this.levels});
+
+  /// مستويات النشاط من صفر إلى ثلاثة، أسبوعًا بعد أسبوع (56 قيمة).
+  final List<int> levels;
+
+  /// لون نقطة بحسب مستواها: رمادي فاتح لليوم الخالي، ثم درجات
+  /// لافندر متزايدة حتى اللافندر العميق لأكثف أيام التدريب.
+  Color _dotColor(BuildContext context, int level) => switch (level) {
+        0 => context.surfaceAlt,
+        1 => AppColors.lavender.withValues(alpha: 0.38),
+        2 => AppColors.lavender.withValues(alpha: 0.72),
+        _ => AppColors.lavenderDeep,
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    // الأعمدة بترتيب الأسابيع من الأقدم يمينًا إلى الأحدث شمالًا،
+    // وهو ترتيب RTL الطبيعي لأول عنصر في الصف.
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        for (var week = 0; week < 8; week++)
+          Column(
+            children: [
+              for (var day = 0; day < 7; day++) ...[
+                if (day > 0) const SizedBox(height: 9),
+                Container(
+                  width: 24,
+                  height: 24,
+                  decoration: BoxDecoration(
+                    color: _dotColor(context, levels[week * 7 + day]),
+                    shape: BoxShape.circle,
                   ),
                 ),
               ],
-            ),
-            if (i < items.length - 1) const SizedBox(height: 7),
-          ],
-        ],
-      );
+            ],
+          ),
+      ],
+    );
+  }
 }
 
-class _VerdictCard extends StatelessWidget {
-  const _VerdictCard({required this.counts});
-  final Map<String, int> counts;
+/// كارت «قوتك حسب الموضوع» الأوسع شمال الفريم: خمسة أشرطة تقدم
+/// ملوّنة بنسب إتقان الموضوعات.
+class _TopicStrengthCard extends StatelessWidget {
+  const _TopicStrengthCard({required this.report, required this.fill});
+
+  /// التقرير الذي تُؤخذ منه موضوعات القوة ونسبها.
+  final AnalysisReport report;
+
+  /// هل يملأ الكارت ارتفاع الصف الواسع؟ عندها فراغ مرن أسفل
+  /// الأشرطة يمتص فروق الارتفاع، وإلا ارتفاع طبيعي على الضيقة.
+  final bool fill;
+
   @override
   Widget build(BuildContext context) {
-    final total = counts.values.fold<int>(0, (a, b) => a + b);
+    // ألوان الأشرطة بالترتيب كما في الفريم: لافندر، فليموني، فأسود،
+    // ثم رمادي للموضوعين الأخيرين.
+    final barColors = <Color>[
+      AppColors.lavender,
+      AppColors.lime,
+      AppColors.ink,
+      context.subText,
+      context.subText,
+    ];
+
     return BentoCard(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(26),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'توزيع النتائج',
+            'قوتك حسب الموضوع',
             style: GoogleFonts.cairo(
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
               color: context.text,
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
             ),
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              SizedBox(
-                width: 92,
-                height: 92,
-                child: CustomPaint(
-                  painter: _VerdictPainter(counts, total),
-                  child: Center(
-                    child: Text(
-                      '$total',
-                      textDirection: TextDirection.ltr,
-                      style: GoogleFonts.cairo(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 19,
-                        color: context.text,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 15),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _VerdictRow(
-                      label: 'مقبول AC',
-                      count: counts['AC'] ?? 0,
-                      color: AppColors.lime,
-                    ),
-                    const SizedBox(height: 8),
-                    _VerdictRow(
-                      label: 'خطأ WA',
-                      count: counts['WA'] ?? 0,
-                      color: AppColors.lavender,
-                    ),
-                    const SizedBox(height: 8),
-                    _VerdictRow(
-                      label: 'وقت TLE',
-                      count: counts['TLE'] ?? 0,
-                      color: AppColors.danger,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+          const SizedBox(height: 22),
+          // شريط لكل موضوع بمسافة ثابتة بينها.
+          for (var i = 0; i < report.topics.length; i++) ...[
+            if (i > 0) const SizedBox(height: 20),
+            _TopicBar(
+              topic: report.topics[i],
+              color: barColors[i % barColors.length],
+            ),
+          ],
+          if (fill) const Spacer(),
         ],
       ),
     );
   }
 }
 
-class _VerdictPainter extends CustomPainter {
-  _VerdictPainter(this.counts, this.total);
-  final Map<String, int> counts;
-  final int total;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final colors = {
-      'AC': AppColors.lime,
-      'WA': AppColors.lavender,
-      'TLE': AppColors.danger,
-    };
-    final rect = Offset.zero & size;
-    var start = -math.pi / 2;
-    for (final key in ['AC', 'WA', 'TLE']) {
-      final sweep = total == 0 ? 0.0 : 2 * math.pi * (counts[key] ?? 0) / total;
-      canvas.drawArc(
-        rect.deflate(5),
-        start,
-        sweep,
-        false,
-        Paint()
-          ..color = colors[key]!
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 12
-          ..strokeCap = StrokeCap.round,
-      );
-      start += sweep;
-    }
-  }
+/// شريط تقدم موضوع واحد: الاسم والنسبة فوق شريط ملوّن يمتلئ من
+/// جهة البداية (اليمين في RTL) بقدر نسبة الإتقان.
+class _TopicBar extends StatelessWidget {
+  const _TopicBar({required this.topic, required this.color});
 
-  @override
-  bool shouldRepaint(covariant _VerdictPainter old) =>
-      old.counts != counts || old.total != total;
-}
+  /// بيانات الموضوع: الاسم ونسبة الإتقان.
+  final AnalysisTopic topic;
 
-class _VerdictRow extends StatelessWidget {
-  const _VerdictRow({
-    required this.label,
-    required this.count,
-    required this.color,
-  });
-  final String label;
-  final int count;
+  /// لون الجزء الممتلئ من الشريط.
   final Color color;
-  @override
-  Widget build(BuildContext context) => Row(
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.ibmPlexSansArabic(
-                fontSize: 10,
-                color: context.subText,
-              ),
-            ),
-          ),
-          Text(
-            '$count',
-            textDirection: TextDirection.ltr,
-            style: GoogleFonts.cairo(
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-              color: context.text,
-            ),
-          ),
-        ],
-      );
-}
 
-class _RecommendationCard extends StatelessWidget {
-  const _RecommendationCard();
-  @override
-  Widget build(BuildContext context) => BentoCard(
-        color: context.limePale,
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.auto_awesome_rounded, size: 19),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'خطوة عملية جاية',
-                    style: GoogleFonts.cairo(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w800,
-                      color: context.text,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'ابدأ بـ DP على الحالات الأساسية، وبعدها جرّب حالة الانتقال قبل كتابة الكود.',
-              style: GoogleFonts.ibmPlexSansArabic(
-                fontSize: 11,
-                color: context.text,
-                height: 1.5,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'مسائل مقترحة: لعبة الأرقام · أطول سلسلة · تقسيم الأوزان',
-              style: GoogleFonts.ibmPlexSansArabic(
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                color: context.subText,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                FilledButton.icon(
-                  onPressed: () => context.go(AppRoutes.training),
-                  icon: const Icon(Icons.calendar_month_rounded, size: 16),
-                  label: const Text('ابدأ التدريب'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.ink,
-                    foregroundColor: Colors.white,
-                    textStyle: GoogleFonts.ibmPlexSansArabic(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                OutlinedButton.icon(
-                  onPressed: () => context.go(AppRoutes.problems),
-                  icon: const Icon(Icons.code_rounded, size: 16),
-                  label: const Text('كل المسائل'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: context.text,
-                    side: BorderSide(color: context.borderColor),
-                    textStyle: GoogleFonts.ibmPlexSansArabic(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      );
-}
-
-class _AttemptsCard extends StatelessWidget {
-  const _AttemptsCard({required this.attempts});
-  final List<AnalysisAttempt> attempts;
-  @override
-  Widget build(BuildContext context) => BentoCard(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'آخر المحاولات',
-                    style: GoogleFonts.cairo(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: context.text,
-                    ),
-                  ),
-                ),
-                Text(
-                  '${attempts.length} محاولات',
-                  style: GoogleFonts.ibmPlexSansArabic(
-                    fontSize: 10,
-                    color: context.subText,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            if (attempts.isEmpty)
-              Text(
-                'لا توجد محاولات في هذه الفترة.',
-                style: GoogleFonts.ibmPlexSansArabic(color: context.subText),
-              )
-            else
-              for (var i = 0; i < attempts.length; i++) ...[
-                _AttemptRow(attempt: attempts[i]),
-                if (i < attempts.length - 1)
-                  Divider(height: 1, color: context.borderColor),
-              ],
-          ],
-        ),
-      );
-}
-
-class _AttemptRow extends StatelessWidget {
-  const _AttemptRow({required this.attempt});
-  final AnalysisAttempt attempt;
   @override
   Widget build(BuildContext context) {
-    final color = attempt.verdict == 'AC'
-        ? const Color(0xFF728E17)
-        : attempt.verdict == 'WA'
-            ? AppColors.danger
-            : const Color(0xFF9B6A00);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 11),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 31,
-            height: 31,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: .12),
-              shape: BoxShape.circle,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            // اسم الموضوع عند جهة البداية (اليمين في RTL)، ويُكتب
+            // كفقرة عربية الاتجاه حتى يستقر عند البداية لا عند النسبة.
+            Expanded(
+              child: Text(
+                topic.name,
+                style: GoogleFonts.cairo(
+                  color: context.text,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
-            child: Icon(
-              attempt.verdict == 'AC'
-                  ? Icons.check_rounded
-                  : Icons.close_rounded,
-              color: color,
-              size: 17,
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text(
+                '${topic.score}%',
+                style: GoogleFonts.cairo(
+                  color: context.text,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          ],
+        ),
+        const SizedBox(height: 8),
+        // مسار رمادي فاتح وجزء ملوّن بعرض النسبة من جهة البداية.
+        LayoutBuilder(
+          builder: (context, constraints) {
+            return Stack(
               children: [
-                Text(
-                  attempt.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.ibmPlexSansArabic(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 12,
-                    color: context.text,
+                Container(
+                  height: 13,
+                  decoration: BoxDecoration(
+                    color: context.surfaceAlt,
+                    borderRadius: BorderRadius.circular(999),
                   ),
                 ),
-                const SizedBox(height: 3),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: [
-                    Text(
-                      attempt.code,
-                      textDirection: TextDirection.ltr,
-                      style: GoogleFonts.ibmPlexSansArabic(
-                        fontSize: 9,
-                        color: context.subText,
-                      ),
+                PositionedDirectional(
+                  start: 0,
+                  top: 0,
+                  bottom: 0,
+                  child: Container(
+                    width: constraints.maxWidth * topic.score / 100,
+                    decoration: BoxDecoration(
+                      color: color,
+                      borderRadius: BorderRadius.circular(999),
                     ),
-                    ...attempt.topics.map((topic) => _TopicPill(topic: topic)),
-                  ],
+                  ),
                 ),
               ],
-            ),
-          ),
-          const SizedBox(width: 6),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: .13),
-                  borderRadius: BorderRadius.circular(99),
-                ),
-                child: Text(
-                  attempt.verdict,
-                  textDirection: TextDirection.ltr,
-                  style: GoogleFonts.cairo(
-                    fontSize: 9,
-                    fontWeight: FontWeight.w800,
-                    color: color,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '${attempt.minutes} د · ${attempt.submissions} محاولات',
-                textAlign: TextAlign.end,
-                style: GoogleFonts.ibmPlexSansArabic(
-                  fontSize: 9,
-                  color: context.subText,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+            );
+          },
+        ),
+      ],
     );
   }
 }
 
-class _TopicPill extends StatelessWidget {
-  const _TopicPill({required this.topic});
-  final String topic;
+/// البانر الأسود أسفل الشاشة: «الخلاصة» ونصها الأبيض، وزر ليموني
+/// «شوف الخطة» ينقّل إلى شاشة التدريب.
+class _SummaryBanner extends StatelessWidget {
+  const _SummaryBanner({required this.report});
+
+  /// التقرير الذي يُؤخذ منه نص الخلاصة.
+  final AnalysisReport report;
+
   @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        decoration: BoxDecoration(
-          color: context.surfaceAlt,
-          borderRadius: BorderRadius.circular(99),
-        ),
-        child: Text(
-          topic,
-          textDirection: TextDirection.ltr,
-          style: GoogleFonts.ibmPlexSansArabic(
-            fontSize: 8,
-            color: context.subText,
+  Widget build(BuildContext context) {
+    // نصا البانر: العنوان الأبيض العريض والخلاصة تحته بلون أهدأ.
+    final texts = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'الخلاصة',
+          style: GoogleFonts.cairo(
+            color: Colors.white,
+            fontSize: 24,
+            fontWeight: FontWeight.w800,
           ),
         ),
-      );
-}
-
-class _ErrorPanel extends StatelessWidget {
-  const _ErrorPanel({required this.message, required this.onRetry});
-  final String message;
-  final VoidCallback onRetry;
-  @override
-  Widget build(BuildContext context) => BentoCard(
-        child: Column(
-          children: [
-            Text(message),
-            TextButton(onPressed: onRetry, child: const Text('إعادة المحاولة')),
-          ],
+        const SizedBox(height: 6),
+        Text(
+          report.summary,
+          style: GoogleFonts.ibmPlexSansArabic(
+            color: Colors.white70,
+            fontSize: 16,
+            height: 1.7,
+          ),
         ),
-      );
+      ],
+    );
+
+    // زر الخطة الليموني، وينقّل إلى شاشة التدريب.
+    final planButton = FilledButton(
+      onPressed: () => context.go(AppRoutes.training),
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.lime,
+        foregroundColor: AppColors.onLime,
+        padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 18),
+        shape: const StadiumBorder(),
+        textStyle: GoogleFonts.ibmPlexSansArabic(
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      child: const Text('شوف الخطة'),
+    );
+
+    return BentoCard(
+      color: AppColors.ink,
+      padding: const EdgeInsets.all(28),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // على العرض الواسع: النص يمينًا والزر في الطرف المقابل
+          // كما في الفريم؛ وعلى الضيق يترتب الزر تحت النص.
+          if (constraints.maxWidth >= 700) {
+            return Row(
+              children: [
+                Expanded(child: texts),
+                const SizedBox(width: 24),
+                planButton,
+              ],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              texts,
+              const SizedBox(height: 18),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: planButton,
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 }

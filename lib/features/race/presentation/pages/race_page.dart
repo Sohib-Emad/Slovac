@@ -1,19 +1,36 @@
-// شاشة سباق سلو: اختيار المستوى والمسألة، انطلاق متدرج، مسار حي وتقرير نهائي.
+// شاشة سباق الشبح (Race)، منفَّذة على فريم Figma
+// «06 Race — Miron Amgad» (1440×1024).
+//
+// التخطيط كما في الفريم: هيكل التطبيق المشترك، ثم كارت أسود ضخم
+// بعرض المحتوى فيه «الوقت المتبقي» وعداد ضخم وكبسولة LIVE وشريطا
+// تقدّم السباق (أنت بالليموني والشبح باللافندر) وسطر المسألة
+// الحالية وزر «إنهاء السباق» الأبيض. وتحت الكارت: كارت ليموني
+// أضيق يمينًا لتقرير السباق، وكارت أبيض أوسع شمالًا لقائمة مسائل
+// السباق الخمس بشارات حالتها.
+//
+// الحالة الافتراضية عند فتح الشاشة هي حالة الفريم نفسها، والسباق
+// قابل للعب فعليًّا: اختيار الصعوبة وزر البدء كبسولات بجانب العنوان
+// عبر خاصية meta (وتنتقل أعلى المحتوى على الشاشات الضيقة)، والعداد
+// والشريطان يتحركان من RaceCubit أثناء الجري، و«إنهاء السباق» ينهي
+// ويعرض التقرير، وبعد الانتهاء يتحدث التقرير والقائمة من النتيجة.
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_shell.dart';
 import '../../../../core/widgets/bento_card.dart';
-import '../../../../core/widgets/buttons.dart';
-import '../../../../core/widgets/slo_mascot.dart';
 import '../../domain/entities/race.dart';
 import '../cubit/race_cubit.dart';
 
+/// نقطة دخول شاشة سباق الشبح: تنشئ الـ Cubit بحالة الفريم
+/// الافتراضية، وتعرض جسم الشاشة بداخله.
 class RacePage extends StatelessWidget {
   const RacePage({super.key});
+
   @override
   Widget build(BuildContext context) => BlocProvider(
         create: (_) => RaceCubit(),
@@ -21,512 +38,713 @@ class RacePage extends StatelessWidget {
       );
 }
 
+/// جسم الشاشة داخل هيكل التطبيق المشترك، ويعيد البناء مع كل حالة
+/// جديدة من الـ Cubit أثناء مراحل السباق الأربع.
 class _RaceView extends StatelessWidget {
   const _RaceView();
-  @override
-  Widget build(BuildContext context) => BlocBuilder<RaceCubit, RaceState>(
-        builder: (context, state) => AppShell(
-          activeRoute: AppRoutes.race,
-          title: 'سباق الشبح',
-          subtitle: 'تسابق مع سلو، وتابع تقدمك مسألة بمسألة.',
-          meta: const _RatingPill(),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(4, 8, 4, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (state.phase == RacePhase.ready) _SetupPanel(state: state),
-                if (state.phase == RacePhase.countdown)
-                  _CountdownPanel(count: state.countdown),
-                if (state.phase == RacePhase.running) _LivePanel(state: state),
-                if (state.phase == RacePhase.finished && state.report != null)
-                  _ReportPanel(report: state.report!),
-              ],
-            ),
-          ),
-        ),
-      );
-}
 
-class _RatingPill extends StatelessWidget {
-  const _RatingPill();
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-        decoration: BoxDecoration(
-          color: context.card,
-          borderRadius: BorderRadius.circular(99),
-        ),
-        child: Text(
-          'GHOST RATING 1520  ·  YOU 1485',
-          textDirection: TextDirection.ltr,
-          style: GoogleFonts.ibmPlexMono(fontSize: 10, color: context.text),
-        ),
-      );
-}
-
-class _SetupPanel extends StatelessWidget {
-  const _SetupPanel({required this.state});
-  final RaceState state;
   @override
   Widget build(BuildContext context) {
-    final cubit = context.read<RaceCubit>();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        BentoCard(
-          padding: const EdgeInsets.all(18),
+    return BlocBuilder<RaceCubit, RaceState>(
+      builder: (context, state) {
+        // على الشاشات الواسعة تقف كبسولات الصعوبة وزر البدء بجانب
+        // العنوان عبر meta، وعلى الضيقة تنتقل إلى أعلى المحتوى حتى
+        // لا تضغط العنوان أو تفيض خارج الشاشة.
+        final wide = MediaQuery.sizeOf(context).width >= 900;
+        final controls = _RaceControls(state: state);
+
+        return AppShell(
+          activeRoute: AppRoutes.race,
+          title: 'سباق الشبح',
+          subtitle:
+              'اتسابق مع شبح ذكاء اصطناعي بنفس مستواك، وخد تقرير بعد السباق',
+          meta: wide ? controls : null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('اختار منافسك', style: _heading(context, 19)),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final item in RaceDifficulty.values)
-                    _SelectChip(
-                      label: _difficultyName(item),
-                      selected: item == state.difficulty,
-                      onTap: () => cubit.chooseDifficulty(item),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 18),
-              Text('مسألة السباق', style: _heading(context, 16)),
-              const SizedBox(height: 8),
-              ...List.generate(cubit.problems.length, (i) {
-                final p = cubit.problems[i];
-                return InkWell(
-                  onTap: () => cubit.chooseProblem(i),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 11,
-                      horizontal: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: i == state.selectedProblem
-                          ? context.limePale
-                          : Colors.transparent,
-                      border: Border(
-                        bottom: BorderSide(color: context.borderColor),
-                      ),
-                    ),
-                    child: Row(
+              if (!wide) ...[
+                // كبسولات التحكم أعرض من شاشة الهاتف، فتُصغَّر
+                // تناسبيًّا لتناسب العرض بدل أن تفيض خارجه.
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: controls,
+                  ),
+                ),
+                const SizedBox(height: 18),
+              ],
+              // الكارت الأسود الضخم بالعداد وشريطي السباق.
+              _RaceBoard(state: state),
+              const SizedBox(height: 20),
+              // كارتا التقرير والمسائل: التقرير يمينًا وهو الأضيق،
+              // والقائمة شمالًا وهي الأوسع، ويترتبان عموديًّا على
+              // الشاشات الضيقة.
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final report = _ReportCard(
+                    state: state,
+                    fill: constraints.maxWidth >= 900,
+                  );
+                  final problems = _ProblemsCard(state: state);
+                  if (constraints.maxWidth < 900) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          p.code,
-                          textDirection: TextDirection.ltr,
-                          style: _number(context, 14),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            p.title,
-                            style: _body(context, 13, bold: true),
-                          ),
-                        ),
-                        Text('${p.points} نقطة', style: _body(context, 11)),
-                        const SizedBox(width: 8),
-                        Icon(
-                          i == state.selectedProblem
-                              ? Icons.check_circle
-                              : Icons.circle_outlined,
-                          size: 18,
-                          color: i == state.selectedProblem
-                              ? AppColors.lavenderDeep
-                              : context.subText,
-                        ),
+                        report,
+                        const SizedBox(height: 20),
+                        problems,
+                      ],
+                    );
+                  }
+                  // في RTL أول عنصر هو الأيمن: التقرير أولًا بوزن
+                  // أصغر، ثم قائمة المسائل الأوسع شمالًا، وارتفاعهما
+                  // متساوٍ كما في الفريم.
+                  return IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(flex: 5, child: report),
+                        const SizedBox(width: 20),
+                        Expanded(flex: 7, child: problems),
                       ],
                     ),
-                  ),
-                );
-              }),
+                  );
+                },
+              ),
             ],
           ),
-        ),
-        const SizedBox(height: 14),
-        BentoCard(
-          color: AppColors.ink,
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              const SloMascot(size: 54, bodyColor: Colors.white),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'سلو جاهز. سرعته تتغير حسب المستوى، وكل مسألة تقرّبكما من خط النهاية.',
-                  style: _bodyLight(12),
+        );
+      },
+    );
+  }
+}
+
+/// كبسولات التحكم في السباق: اختيار صعوبة الشبح (سهل/متوسط/سريع)
+/// وزر البدء أو إعادة البدء، في كبسولة بيضاء واحدة بجانب العنوان.
+class _RaceControls extends StatelessWidget {
+  const _RaceControls({required this.state});
+
+  /// حالة السباق الحالية لمعرفة الصعوبة المختارة ومرحلة السباق.
+  final RaceState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<RaceCubit>();
+    // الصعوبة تُختار قبل البدء أو بعد الانتهاء فقط، لا أثناء الجري.
+    final canChoose =
+        state.phase == RacePhase.ready || state.phase == RacePhase.finished;
+    // زر البدء يعمل قبل السباق وبعد انتهائه، ويتعطل أثناء العد
+    // التنازلي والجري حتى لا يبدأ سباقان فوق بعضهما.
+    final canStart = canChoose;
+
+    // تسميات مستويات الصعوبة بترتيب ظهورها من اليمين.
+    const labels = <RaceDifficulty, String>{
+      RaceDifficulty.easy: 'سهل',
+      RaceDifficulty.medium: 'متوسط',
+      RaceDifficulty.fast: 'سريع',
+    };
+
+    return Container(
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: context.card,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // كبسولات الصعوبة: المختارة سوداء بنص أبيض.
+          for (final entry in labels.entries)
+            Material(
+              color: entry.key == state.difficulty
+                  ? AppColors.ink
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(999),
+              child: InkWell(
+                onTap:
+                    canChoose ? () => cubit.chooseDifficulty(entry.key) : null,
+                borderRadius: BorderRadius.circular(999),
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                  child: Text(
+                    entry.value,
+                    style: GoogleFonts.ibmPlexSansArabic(
+                      color: entry.key == state.difficulty
+                          ? Colors.white
+                          : context.subText,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ),
-              const Icon(Icons.flag_rounded, color: AppColors.lime),
+            ),
+          const SizedBox(width: 6),
+          // زر البدء الليموني، وتتغير تسميته بحسب مرحلة السباق.
+          FilledButton(
+            onPressed: canStart ? cubit.start : null,
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.lime,
+              foregroundColor: AppColors.onLime,
+              disabledBackgroundColor: AppColors.lime.withValues(alpha: 0.45),
+              disabledForegroundColor: AppColors.onLime,
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
+              shape: const StadiumBorder(),
+              textStyle: GoogleFonts.ibmPlexSansArabic(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            child: Text(
+              switch (state.phase) {
+                RacePhase.ready => 'ابدأ السباق',
+                RacePhase.countdown => 'استعد…',
+                RacePhase.running => 'السباق جارٍ',
+                RacePhase.finished => 'ابدأ من جديد',
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// الكارت الأسود الضخم أعلى الفريم: الوقت المتبقي والعداد الضخم
+/// وكبسولة الحالة، وشريطا تقدّم اللاعب والشبح، وسطر المسألة
+/// الحالية وزر إنهاء السباق الأبيض.
+class _RaceBoard extends StatelessWidget {
+  const _RaceBoard({required this.state});
+
+  /// حالة السباق الحالية التي يُرسم العداد والشريطان منها.
+  final RaceState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<RaceCubit>();
+    final problems = cubit.problems;
+    final current = problems[state.currentProblemIndex];
+    final counting = state.phase == RacePhase.countdown;
+
+    // كبسولة حالة السباق في الطرف المقابل لعنوان الوقت: LIVE
+    // الليمونية كما في الفريم، وتتغير تسميتها مع المرحلة.
+    final (pillLabel, pillColor) = switch (state.phase) {
+      RacePhase.ready || RacePhase.running => ('LIVE', AppColors.lime),
+      RacePhase.countdown => ('استعد', AppColors.lavender),
+      RacePhase.finished => ('انتهى', AppColors.lavender),
+    };
+
+    return BentoCard(
+      color: AppColors.ink,
+      padding: const EdgeInsets.all(30),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // الترويسة: «الوقت المتبقي» يمينًا وكبسولة الحالة مقابله.
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'الوقت المتبقي',
+                  style: GoogleFonts.ibmPlexSansArabic(
+                    color: Colors.white70,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                decoration: BoxDecoration(
+                  color: pillColor,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(
+                    pillLabel,
+                    style: GoogleFonts.cairo(
+                      color: AppColors.onLime,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      height: 1.3,
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
+          const SizedBox(height: 10),
+          // العداد الضخم الأبيض بصيغة «04:12:38»، وأثناء العد
+          // التنازلي يعرض رقم الانطلاق بدلًا منه. حجم الخط يتجاوب
+          // مع عرض الشاشة حتى لا يلف العداد سطرين على الهاتف.
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(
+              counting
+                  ? '${state.countdown}'
+                  : _formatClock(state.remainingSeconds),
+              style: GoogleFonts.cairo(
+                color: Colors.white,
+                fontSize: MediaQuery.sizeOf(context).width < 640
+                    ? 54
+                    : MediaQuery.sizeOf(context).width < 900
+                        ? 72
+                        : 88,
+                fontWeight: FontWeight.w900,
+                height: 1.05,
+              ),
+            ),
+          ),
+          const SizedBox(height: 26),
+          // شريط تقدّم اللاعب الليموني ثم شريط الشبح اللافندر.
+          _RaceTrack(
+            label: 'أنت',
+            problemNumber: state.playerProblem,
+            progress: state.playerProgress,
+            color: AppColors.lime,
+          ),
+          const SizedBox(height: 22),
+          _RaceTrack(
+            label: 'الشبح',
+            problemNumber: state.ghostProblem,
+            progress: state.ghostProgress,
+            color: AppColors.lavender,
+          ),
+          const SizedBox(height: 28),
+          // السطر الأسفل: المسألة الحالية يمينًا وزر الإنهاء الأبيض
+          // في الطرف المقابل، ويتحول بعد الانتهاء إلى «سباق جديد»
+          // يعيد الشاشة لحالة الفريم الافتراضية.
+          Wrap(
+            spacing: 16,
+            runSpacing: 14,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            alignment: WrapAlignment.spaceBetween,
+            children: [
+              Text(
+                'المسألة الحالية: ${current.topic} — ${current.code}',
+                style: GoogleFonts.ibmPlexSansArabic(
+                  color: Colors.white,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (state.phase == RacePhase.finished)
+                FilledButton(
+                  onPressed: cubit.reset,
+                  style: _whiteButtonStyle(),
+                  child: const Text('سباق جديد'),
+                )
+              else
+                FilledButton(
+                  // الزر يعمل أثناء العد التنازلي والجري فقط؛ في حالة
+                  // الفريم الافتراضية يظهر كما هو لكنه معطّل حتى يبدأ
+                  // سباق فعلي.
+                  onPressed:
+                      state.phase == RacePhase.ready ? null : cubit.finish,
+                  style: _whiteButtonStyle(),
+                  child: const Text('إنهاء السباق'),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// تنسيق الثواني بصيغة العداد «04:12:38» (ساعات:دقائق:ثوانٍ).
+  String _formatClock(int totalSeconds) {
+    final hours = totalSeconds ~/ 3600;
+    final minutes = (totalSeconds % 3600) ~/ 60;
+    final seconds = totalSeconds % 60;
+    String two(int value) => value.toString().padLeft(2, '0');
+    return '${two(hours)}:${two(minutes)}:${two(seconds)}';
+  }
+
+  /// نمط الزر الأبيض الكبسولة داخل الكارت الأسود، ويبقى أبيض حتى
+  /// وهو معطّل في حالة الفريم الافتراضية.
+  ButtonStyle _whiteButtonStyle() => FilledButton.styleFrom(
+        backgroundColor: Colors.white,
+        foregroundColor: AppColors.ink,
+        disabledBackgroundColor: Colors.white,
+        disabledForegroundColor: AppColors.ink,
+        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+        shape: const StadiumBorder(),
+        textStyle: GoogleFonts.ibmPlexSansArabic(
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
         ),
-        const SizedBox(height: 14),
-        PrimaryButton(
-          label: 'ابدأ السباق',
-          icon: Icons.play_arrow_rounded,
-          expanded: true,
-          onPressed: cubit.start,
+      );
+}
+
+/// شريط تقدّم طرف واحد في السباق: التسمية ورقم المسألة فوق مسار
+/// رمادي غامق، وجزء ملوّن يمتلئ من جهة البداية بمقبض دائري في طرفه.
+class _RaceTrack extends StatelessWidget {
+  const _RaceTrack({
+    required this.label,
+    required this.problemNumber,
+    required this.progress,
+    required this.color,
+  });
+
+  /// اسم الطرف: «أنت» أو «الشبح».
+  final String label;
+
+  /// رقم مسألته الحالية كما في «3 / 5».
+  final int problemNumber;
+
+  /// تقدّمه على المسار كنسبة بين صفر وواحد.
+  final double progress;
+
+  /// لون الجزء الممتلئ والمقبض (ليموني للاعب ولافندر للشبح).
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: GoogleFonts.cairo(
+                  color: Colors.white,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text(
+                '$problemNumber / 5',
+                style: GoogleFonts.cairo(
+                  color: Colors.white70,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        // المسار والمقبض: يُحسب موضع المقبض من عرض المسار الفعلي
+        // حتى يقف دائمًا في طرف الجزء الممتلئ مهما كان العرض.
+        LayoutBuilder(
+          builder: (context, constraints) {
+            const knobSize = 26.0;
+            final fillWidth = constraints.maxWidth * progress.clamp(0.0, 1.0);
+            return SizedBox(
+              height: knobSize,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  // المسار الرمادي الغامق بعرض الكارت كله.
+                  PositionedDirectional(
+                    start: 0,
+                    end: 0,
+                    top: (knobSize - 14) / 2,
+                    child: Container(
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  // الجزء الممتلئ الملوّن من جهة البداية.
+                  PositionedDirectional(
+                    start: 0,
+                    top: (knobSize - 14) / 2,
+                    child: Container(
+                      width: fillWidth,
+                      height: 14,
+                      decoration: BoxDecoration(
+                        color: color,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                    ),
+                  ),
+                  // المقبض الدائري في طرف الجزء الممتلئ، بإطار أبيض
+                  // يفصله عن المسار كما في الفريم.
+                  PositionedDirectional(
+                    start: (fillWidth - knobSize / 2)
+                        .clamp(0.0, constraints.maxWidth - knobSize),
+                    top: 0,
+                    child: Container(
+                      width: knobSize,
+                      height: knobSize,
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 3),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
         ),
       ],
     );
   }
 }
 
-class _SelectChip extends StatelessWidget {
-  const _SelectChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  @override
-  Widget build(BuildContext context) => ChoiceChip(
-        label: Text(label),
-        selected: selected,
-        onSelected: (_) => onTap(),
-        selectedColor: AppColors.lime,
-        backgroundColor: context.surfaceAlt,
-        labelStyle: _body(context, 12, bold: true),
-      );
-}
+/// كارت «تقرير السباق» الليموني الأضيق يمينًا: ثلاثة أسطر تلخّص
+/// الأداء وزر أسود يفتح شاشة التحليل. قبل أي سباق يعرض أسطر
+/// الفريم، وبعد الانتهاء تُبنى الأسطر من نتيجة السباق الفعلية.
+class _ReportCard extends StatelessWidget {
+  const _ReportCard({required this.state, required this.fill});
 
-class _CountdownPanel extends StatelessWidget {
-  const _CountdownPanel({required this.count});
-  final int count;
-  @override
-  Widget build(BuildContext context) => BentoCard(
-        color: AppColors.ink,
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            const SloMascot(size: 80, bodyColor: Colors.white),
-            const SizedBox(height: 8),
-            Text(
-              '$count',
-              textDirection: TextDirection.ltr,
-              style: GoogleFonts.cairo(
-                fontSize: 72,
-                fontWeight: FontWeight.w900,
-                color: AppColors.lime,
-              ),
-            ),
-            Text('استعد للانطلاق', style: _bodyLight(16)),
-          ],
-        ),
-      );
-}
-
-class _LivePanel extends StatelessWidget {
-  const _LivePanel({required this.state});
+  /// حالة السباق الحالية، وتقريرها إن انتهى سباق.
   final RaceState state;
+
+  /// هل يملأ الكارت ارتفاع الصف الواسع بجانب قائمة المسائل؟ عندها
+  /// فراغ مرن قبل الزر، وإلا ارتفاع طبيعي على الشاشات الضيقة.
+  final bool fill;
+
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) {
+    final report = state.report;
+
+    // أسطر التقرير: أسطر الفريم قبل أي سباق، وأسطر مبنية من
+    // النتيجة الفعلية بعد انتهاء سباق.
+    final lines = report == null
+        ? const [
+            'أسرع من الشبح في DP',
+            'أبطأ في قراءة مسائل Graphs',
+            'متوسط أول حل: 18 دقيقة',
+          ]
+        : [
+            report.playerWon
+                ? 'كسبت السباق: حللت ${report.playerSolvedCount} من 5 مسائل'
+                : 'الشبح سبقك: حللت ${report.playerSolvedCount} من 5 مسائل',
+            'نقاطك ${report.playerPoints} مقابل ${report.ghostPoints} للشبح',
+            'متوسط أول حل: ${report.averageFirstSolveMinutes} دقيقة',
+          ];
+
+    return BentoCard(
+      color: AppColors.lime,
+      padding: const EdgeInsets.all(26),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          BentoCard(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'المسألة ${state.playerSolved + 1} من 4',
-                    style: _heading(context, 16),
-                  ),
-                ),
-                Text(
-                  _clock(state.seconds),
-                  textDirection: TextDirection.ltr,
-                  style: GoogleFonts.cairo(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w900,
-                    color: context.text,
-                  ),
-                ),
-              ],
+          Text(
+            'تقرير السباق',
+            style: GoogleFonts.cairo(
+              color: AppColors.onLime,
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
             ),
           ),
-          const SizedBox(height: 12),
-          _TrackCard(
-            label: 'أنت — ${state.playerSolved} / 4',
-            progress: state.playerProgress,
-            isPlayer: true,
-            points: state.playerPoints,
-          ),
-          const SizedBox(height: 10),
-          _TrackCard(
-            label: 'سلو — ${state.ghostSolved} / 4',
-            progress: state.ghostProgress,
-            isPlayer: false,
-            points: state.ghostPoints,
-          ),
-          const SizedBox(height: 12),
-          BentoCard(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                const Icon(Icons.bolt_rounded, color: AppColors.lavenderDeep),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'كمّل حل المسائل لتحريك متسابقك على المسار.',
-                    style: _body(context, 12),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      );
-}
-
-class _TrackCard extends StatelessWidget {
-  const _TrackCard({
-    required this.label,
-    required this.progress,
-    required this.isPlayer,
-    required this.points,
-  });
-  final String label;
-  final double progress;
-  final bool isPlayer;
-  final int points;
-  @override
-  Widget build(BuildContext context) => BentoCard(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+          const SizedBox(height: 16),
+          // أسطر التقرير، وكل سطر تسبقه نقطة سوداء صغيرة.
+          for (final line in lines) ...[
             Row(
-              children: [
-                Expanded(child: Text(label, style: _heading(context, 13))),
-                Text('$points نقطة', style: _body(context, 11)),
-              ],
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 56,
-              child: LayoutBuilder(
-                builder: (context, box) {
-                  final x = (box.maxWidth - 38) * progress;
-                  return Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        top: 28,
-                        child: Container(height: 2, color: context.borderColor),
-                      ),
-                      AnimatedPositioned(
-                        duration: const Duration(milliseconds: 500),
-                        curve: Curves.easeOutCubic,
-                        left: x,
-                        top: 1,
-                        child: isPlayer
-                            ? Container(
-                                width: 34,
-                                height: 34,
-                                alignment: Alignment.center,
-                                decoration: const BoxDecoration(
-                                  color: AppColors.lime,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Text(
-                                  'أنت',
-                                  style: GoogleFonts.ibmPlexSansArabic(
-                                    fontSize: 9,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              )
-                            : const SizedBox(
-                                width: 36,
-                                height: 36,
-                                child: SloMascot(
-                                  size: 36,
-                                  bodyColor: AppColors.lavender,
-                                ),
-                              ),
-                      ),
-                      PositionedDirectional(
-                        end: 0,
-                        top: 4,
-                        child: Text(
-                          'FINISH',
-                          textDirection: TextDirection.ltr,
-                          style: GoogleFonts.ibmPlexMono(
-                            fontSize: 9,
-                            color: isPlayer
-                                ? AppColors.lime
-                                : AppColors.lavenderDeep,
-                          ),
-                        ),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      );
-}
-
-class _ReportPanel extends StatelessWidget {
-  const _ReportPanel({required this.report});
-  final RaceReport report;
-  @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          BentoCard(
-            color: AppColors.ink,
-            padding: const EdgeInsets.all(18),
-            child: Row(
-              children: [
-                const SloMascot(size: 60, bodyColor: Colors.white),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        report.playerWon
-                            ? 'أحسنت، كسبت السباق!'
-                            : 'سلو سبقك هذه المرة',
-                        style: GoogleFonts.cairo(
-                          color: AppColors.lime,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      Text(
-                        'الفرق ${(_clock((report.playerSeconds - report.ghostSeconds).abs()))} دقيقة وثانية',
-                        style: _bodyLight(12),
-                      ),
-                      Text(
-                        'أنت: ${report.playerPoints} نقطة  ·  سلو: ${report.ghostPoints} نقطة',
-                        style: _bodyLight(11),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          BentoCard(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('أداؤك في المسائل', style: _heading(context, 17)),
-                const SizedBox(height: 8),
-                for (final result in report.results)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 7),
-                    child: Row(
-                      children: [
-                        Icon(
-                          result.solved ? Icons.check_circle : Icons.schedule,
-                          color: result.solved
-                              ? AppColors.lime
-                              : AppColors.lavenderDeep,
-                          size: 18,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            '${result.problem.code} · ${result.problem.title}',
-                            style: _body(context, 12, bold: true),
-                          ),
-                        ),
-                        Text(
-                          result.solved ? '${result.seconds} ث' : 'لم تُحل',
-                          style: _body(context, 11),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
-          BentoCard(
-            color: context.limePale,
-            padding: const EdgeInsets.all(16),
-            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('قراءة سريعة لأدائك', style: _heading(context, 16)),
-                const SizedBox(height: 6),
-                Text(
-                  report.playerPoints >= 1500
-                      ? 'قوتك: ثبات جيد في المسائل الأولى. ركّز على مراجعة المسألة الأخيرة لرفع نقاطك.'
-                      : 'قوتك: بدأت بسرعة. للتحسن، خصص وقتًا أقل للمسائل السهلة وانتقل للأصعب بثقة.',
-                  style: _body(context, 12),
+                Container(
+                  width: 8,
+                  height: 8,
+                  margin: const EdgeInsets.only(top: 9),
+                  decoration: const BoxDecoration(
+                    color: AppColors.onLime,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    line,
+                    style: GoogleFonts.ibmPlexSansArabic(
+                      color: AppColors.onLime,
+                      fontSize: 16,
+                      height: 1.6,
+                    ),
+                  ),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            alignment: WrapAlignment.center,
-            children: [
-              PrimaryButton(
-                label: 'سباق تاني',
-                icon: Icons.replay_rounded,
-                onPressed: context.read<RaceCubit>().reset,
+            const SizedBox(height: 10),
+          ],
+          // فراغ مرن يدفع الزر إلى أسفل الكارت عندما يتساوى ارتفاعه
+          // مع كارت قائمة المسائل بجانبه في الصف الواسع.
+          if (fill) const Spacer(),
+          const SizedBox(height: 8),
+          // زر التقرير الكامل الأسود، وينقّل إلى شاشة التحليل.
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FilledButton(
+              onPressed: () => context.go(AppRoutes.analysis),
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.ink,
+                foregroundColor: Colors.white,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+                shape: const StadiumBorder(),
+                textStyle: GoogleFonts.ibmPlexSansArabic(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-              SecondaryButton(
-                label: 'تحليلي',
-                icon: Icons.insights_rounded,
-                onPressed: () => context.go(AppRoutes.analysis),
-              ),
-              SecondaryButton(
-                label: 'Dashboard',
-                icon: Icons.dashboard_rounded,
-                onPressed: () => context.go(AppRoutes.dashboard),
-              ),
-            ],
+              child: const Text('التقرير الكامل'),
+            ),
           ),
         ],
-      );
+      ),
+    );
+  }
 }
 
-String _difficultyName(RaceDifficulty value) => switch (value) {
-      RaceDifficulty.easy => 'سهل',
-      RaceDifficulty.medium => 'متوسط',
-      RaceDifficulty.fast => 'سريع'
+/// كارت «مسائل السباق» الأبيض الأوسع شمالًا: خمسة صفوف، في كل صف
+/// رقم المسألة وكودها وموضوعها وشارة حالتها.
+class _ProblemsCard extends StatelessWidget {
+  const _ProblemsCard({required this.state});
+
+  /// حالة السباق الحالية التي تُبنى منها شارات حالة المسائل.
+  final RaceState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final problems = context.read<RaceCubit>().problems;
+
+    return BentoCard(
+      padding: const EdgeInsets.all(26),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'مسائل السباق',
+            style: GoogleFonts.cairo(
+              color: context.text,
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 10),
+          // صف لكل مسألة، وبين الصفوف فواصل رفيعة.
+          for (var i = 0; i < problems.length; i++) ...[
+            if (i > 0) Divider(height: 1, color: context.borderColor),
+            _ProblemRow(
+              index: i,
+              problem: problems[i],
+              state: state,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// صف مسألة واحدة في قائمة مسائل السباق: دائرة الرقم، والكود،
+/// والموضوع، وشارة الحالة (اتحلت ليمونية، أو جارية لافندر، أو
+/// التالي رمادية، أو لم تُحل بعد انتهاء السباق).
+class _ProblemRow extends StatelessWidget {
+  const _ProblemRow({
+    required this.index,
+    required this.problem,
+    required this.state,
+  });
+
+  /// ترتيب المسألة في القائمة بدءًا من صفر.
+  final int index;
+
+  /// بيانات المسألة: الكود والموضوع.
+  final RaceProblem problem;
+
+  /// حالة السباق الحالية لتحديد شارة هذه المسألة.
+  final RaceState state;
+
+  @override
+  Widget build(BuildContext context) {
+    // تحديد شارة الحالة من تقدّم اللاعب ومرحلة السباق: ما قبل
+    // المسألة الحالية محلول، والحالية جارية، وما بعدها تالٍ،
+    // وبعد انتهاء السباق تصبح غير المحلولة «لم تُحل».
+    final (badgeLabel, badgeColor) = switch (state.phase) {
+      RacePhase.finished => index < state.playerSolved
+          ? ('اتحلت', AppColors.lime)
+          : ('لم تُحل', context.surfaceAlt),
+      _ => index < state.playerSolved
+          ? ('اتحلت', AppColors.lime)
+          : index == state.currentProblemIndex
+              ? ('جارية', AppColors.lavender)
+              : ('التالي', context.surfaceAlt),
     };
-String _clock(int seconds) =>
-    '${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}';
-TextStyle _heading(BuildContext c, double size) => GoogleFonts.cairo(
-      fontSize: size,
-      fontWeight: FontWeight.w800,
-      color: c.text,
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 13),
+      child: Row(
+        children: [
+          // دائرة رقم المسألة.
+          Container(
+            width: 38,
+            height: 38,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: context.surfaceAlt,
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              '${index + 1}',
+              style: GoogleFonts.cairo(
+                color: context.text,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          // كود المسألة بخط Cairo العريض وباتجاه لاتيني.
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(
+              problem.code,
+              style: GoogleFonts.cairo(
+                color: context.text,
+                fontSize: 19,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          // موضوع المسألة بلون ثانوي بجانب الكود، ويُكتب كفقرة
+          // عربية الاتجاه حتى يستقر عند جهة البداية بجوار الكود.
+          Expanded(
+            child: Text(
+              problem.topic,
+              style: GoogleFonts.cairo(
+                color: context.subText,
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          // شارة حالة المسألة.
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              color: badgeColor,
+              borderRadius: BorderRadius.circular(999),
+            ),
+            child: Text(
+              badgeLabel,
+              style: GoogleFonts.ibmPlexSansArabic(
+                color: AppColors.onLime,
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                height: 1.3,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
-TextStyle _body(BuildContext c, double size, {bool bold = false}) =>
-    GoogleFonts.ibmPlexSansArabic(
-      fontSize: size,
-      fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
-      color: c.text,
-    );
-TextStyle _bodyLight(double size) => GoogleFonts.ibmPlexSansArabic(
-      fontSize: size,
-      color: Colors.white70,
-      height: 1.5,
-    );
-TextStyle _number(BuildContext c, double size) => GoogleFonts.ibmPlexMono(
-      fontSize: size,
-      fontWeight: FontWeight.w700,
-      color: c.text,
-    );
+  }
+}

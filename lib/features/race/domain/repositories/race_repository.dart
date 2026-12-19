@@ -1,12 +1,26 @@
+// عقد مصدر بيانات سباق الشبح.
+//
+// الشاشة والـ Cubit يتعاملان مع هذه الواجهة فقط، فلا يعرفان إن كان
+// الشبح محاكاة محلية أم خدمة حقيقية لاحقًا؛ يكفي استبدال التنفيذ.
+
 import '../entities/race.dart';
 
-/// واجهة بيانات السباق؛ يمكن استبدال المحاكي بخادم دون تغيير الواجهة.
+/// مصدر بيانات السباق: المسائل، وسرعة الشبح، وبناء تقرير النهاية.
 abstract class RaceRepository {
+  /// مسائل السباق الخمس بترتيب ظهورها في قائمة «مسائل السباق».
   List<RaceProblem> get problems;
+
+  /// مقدار تقدّم الشبح في الثانية الواحدة (نسبة من طول المسار)
+  /// بحسب مستوى الصعوبة المختار.
   double ghostSpeed(RaceDifficulty difficulty);
+
+  /// يبني تقرير ما بعد السباق من زمني اللاعب والشبح وعدد المسائل
+  /// التي حلّها كل منهما فعليًّا عند لحظة الانتهاء.
   RaceReport buildReport({
     required int playerSeconds,
     required int ghostSeconds,
     required RaceDifficulty difficulty,
+    required int playerSolved,
+    required int ghostSolved,
   });
 }

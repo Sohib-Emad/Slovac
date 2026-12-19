@@ -8,12 +8,12 @@ import '../../features/auth/presentation/pages/forgot_password_page.dart';
 import '../../features/auth/presentation/pages/reset_password_page.dart';
 import '../../features/auth/presentation/pages/sign_in_page.dart';
 import '../../features/analysis/presentation/pages/analysis_page.dart';
+import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../../features/design_rules/presentation/pages/design_rules_page.dart';
 import '../../features/team/presentation/pages/team_page.dart';
 import '../../features/landing/presentation/pages/landing_page.dart';
 import '../../features/not_found/presentation/pages/not_found_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
-import '../../features/placeholders/presentation/pages/placeholder_page.dart';
 import '../../features/problem_statement/presentation/pages/problem_statement_page.dart';
 import '../../features/problems/presentation/pages/problems_page.dart';
 import '../../features/race/presentation/pages/race_page.dart';
@@ -24,8 +24,8 @@ import 'app_routes.dart';
 
 /// Single route table mirroring the 16 screens + splash.
 /// جدول مسارات واحد يطابق الشاشات الست عشرة إضافة إلى شاشة البداية.
-/// شاشات صهيب وعبد الباقي جاهزة، وشاشات ميرون وحنين ما تزال
-/// placeholders مؤقتة حتى تجهز فروعهم.
+/// كل الشاشات الست عشرة مبنية بمساراتها، بما فيها شاشات ميرون
+/// الثلاث (لوحة التدريب والتحليل وسباق الشبح).
 /// ملاحظة: لا توجد حاليًّا إعادة توجيه أو حماية للمسارات (redirect/guard)؛
 /// كل مسار يُفتح مباشرة، وستُضاف الحماية عند ربط المصادقة الحقيقية.
 abstract final class AppRouter {
@@ -65,14 +65,11 @@ abstract final class AppRouter {
         path: AppRoutes.designRules,
         builder: (context, state) => const DesignRulesPage(),
       ),
-      // شاشات ميرون وحنين: placeholders مؤقتة تحمل اسم صاحب كل شاشة،
-      // وشاشات عبد الباقي الثلاث جاهزة بمساراتها نفسها. عند جاهزية أي
-      // شاشة متبقية يُستبدل الـ builder الخاص بها فقط ويبقى المسار كما هو
-      // فلا تتأثر أي روابط أو أزرار تنقّل موجودة.
+      // شاشات ميرون الثلاث: لوحة التدريب والتحليل وسباق الشبح،
+      // وكل واحدة في ملفها داخل مجلد الميزة الخاص بها.
       GoRoute(
         path: AppRoutes.dashboard,
-        builder: (context, state) =>
-            const PlaceholderPage(title: 'Dashboard', owner: 'ميرون'),
+        builder: (context, state) => const DashboardPage(),
       ),
       GoRoute(
         path: AppRoutes.analysis,
