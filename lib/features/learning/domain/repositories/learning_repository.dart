@@ -13,4 +13,10 @@ abstract class LearningRepository {
 
   /// حفظ إكمال درس مع نتيجة سؤاله التفاعلي.
   Future<void> markCompleted(String slug, {required bool correct});
+
+  /// لغة البرمجة المختارة في بروفايل المستخدم، والافتراضي C++.
+  Future<ProgrammingLanguage> getPreferredLanguage();
+
+  /// حفظ لغة البرمجة المختارة في بروفايل المستخدم.
+  Future<void> setPreferredLanguage(ProgrammingLanguage language);
 }

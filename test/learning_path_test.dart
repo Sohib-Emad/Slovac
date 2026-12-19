@@ -23,6 +23,7 @@ class FixtureLearningRepository implements LearningRepository {
 
   final Set<String> completed;
   final Map<String, bool> saved = {};
+  ProgrammingLanguage language = ProgrammingLanguage.cpp;
 
   @override
   Future<List<LearningLesson>> getLessons() async {
@@ -38,9 +39,20 @@ class FixtureLearningRepository implements LearningRepository {
   LearningLesson _parse(Map<String, dynamic> row) {
     final question =
         (row['question'] as Map).map((k, v) => MapEntry('$k', v));
+    Map<ProgrammingLanguage, String> byLanguage(String key) {
+      final raw = (row[key] as Map).map((k, v) => MapEntry('$k', v));
+      return {
+        for (final language in ProgrammingLanguage.values)
+          language: raw[language.dbValue] as String,
+      };
+    }
+
+    final explanation =
+        (row['explanation'] as Map).map((k, v) => MapEntry('$k', v));
     return LearningLesson(
       slug: row['slug'] as String,
       stage: row['stage'] as String,
+      unit: row['unit'] as String,
       title: row['title'] as String,
       goal: row['goal'] as String,
       frames: [
@@ -56,7 +68,18 @@ class FixtureLearningRepository implements LearningRepository {
             );
           }(),
       ],
-      codeExample: row['code'] as String,
+      codeExamples: byLanguage('code_examples'),
+      languageNotes: byLanguage('language_notes'),
+      explanation: LessonExplanation(
+        idea: explanation['idea'] as String,
+        walkthrough: [
+          for (final item in explanation['walkthrough'] as List) '$item',
+        ],
+        mistakes: [
+          for (final item in explanation['mistakes'] as List) '$item',
+        ],
+        exercise: explanation['exercise'] as String,
+      ),
       question: LessonQuestion(
         text: question['text'] as String,
         options: [for (final o in question['options'] as List) '$o'],
@@ -74,6 +97,14 @@ class FixtureLearningRepository implements LearningRepository {
   Future<void> markCompleted(String slug, {required bool correct}) async {
     saved[slug] = correct;
     completed.add(slug);
+  }
+
+  @override
+  Future<ProgrammingLanguage> getPreferredLanguage() async => language;
+
+  @override
+  Future<void> setPreferredLanguage(ProgrammingLanguage value) async {
+    language = value;
   }
 }
 
@@ -136,7 +167,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(_app(
       LearningPathPage(
-        repository: FixtureLearningRepository({'variables', 'conditions'}),
+        repository: FixtureLearningRepository({'intro-io', 'variables'}),
       ),
     ));
     await tester.pump(const Duration(milliseconds: 600));
@@ -146,16 +177,16 @@ void main() {
     expect(find.textContaining('هياكل البيانات'), findsWidgets);
     expect(find.textContaining('الخوارزميات'), findsWidgets);
     expect(find.textContaining('مسائل ICPC'), findsWidgets);
-    // الدرس التالي بعد إكمال أول درسين هو الحلقات.
+    // الدرس التالي بعد إكمال أول درسين هو أنواع البيانات.
     expect(find.textContaining('درسُك التالي'), findsOneWidget);
-    expect(find.textContaining('الحلقات'), findsWidgets);
+    expect(find.textContaining('أنواع البيانات'), findsWidgets);
     expect(find.textContaining('ابدأ درسك التالي'), findsOneWidget);
     await tester.runAsync(() => GoogleFonts.pendingFonts());
   });
 
   testWidgets('درس الحلقات يعرض المشهد والسؤال ويحفظ التقدم عند الإجابة',
       (tester) async {
-    tester.view.physicalSize = const Size(1200, 1600);
+    tester.view.physicalSize = const Size(1200, 3200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final repository = FixtureLearningRepository();

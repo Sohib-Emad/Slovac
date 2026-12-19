@@ -25,11 +25,15 @@ class LessonPage extends StatefulWidget {
     super.key,
     required this.slug,
     this.review = false,
+    this.language,
     this.repository,
   });
 
   /// معرّف الدرس المطلوب.
   final String slug;
+
+  /// لغة البرمجة المطلوبة من رابط الدرس، وإلا لغة البروفايل.
+  final ProgrammingLanguage? language;
 
   /// وضع المراجعة السريعة للمتقدمين.
   final bool review;
@@ -52,6 +56,8 @@ class _LessonPageState extends State<LessonPage> {
   Timer? _timer;
   int? _picked;
   bool _saved = false;
+  // لغة عرض الكود والصياغة في هذا الدرس، قابلة للتغيير والحفظ.
+  ProgrammingLanguage _language = ProgrammingLanguage.cpp;
   String? _saveError;
 
   @override
@@ -75,9 +81,13 @@ class _LessonPageState extends State<LessonPage> {
         setState(() => _failed = true);
         return;
       }
+      final language =
+          widget.language ?? await _repository.getPreferredLanguage();
+      if (!mounted) return;
       setState(() {
         _lesson = lessons[index];
         _next = index + 1 < lessons.length ? lessons[index + 1] : null;
+        _language = language;
       });
     } catch (_) {
       if (mounted) setState(() => _failed = true);
@@ -93,6 +103,16 @@ class _LessonPageState extends State<LessonPage> {
         if (!mounted || _lesson == null) return;
         setState(() => _frame = (_frame + 1) % _lesson!.frames.length);
       });
+    }
+  }
+
+  // تغيير لغة الدرس يبدّل الكود والصياغة فورًا ويحفظ في البروفايل.
+  Future<void> _changeLanguage(ProgrammingLanguage language) async {
+    setState(() => _language = language);
+    try {
+      await _repository.setPreferredLanguage(language);
+    } catch (_) {
+      // العرض تبدّل على الشاشة؛ فشل الحفظ لا يوقف الدرس.
     }
   }
 
@@ -245,13 +265,59 @@ class _LessonPageState extends State<LessonPage> {
         ),
         if (!widget.review) ...[
           const SizedBox(height: 16),
+          _ExplanationCard(lesson: lesson),
+          const SizedBox(height: 16),
+          BentoCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'لغة هذا الدرس: \u2066${_language.label}\u2069',
+                  style: GoogleFonts.cairo(
+                    color: context.text,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'الكود وملاحظات الصياغة تحت بلغتك المختارة. '
+                  'بدّل اللغة وشوف نفس الفكرة بصياغة كل لغة.',
+                  style: GoogleFonts.ibmPlexSansArabic(
+                    color: context.subText,
+                    fontSize: 14,
+                    height: 1.6,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final option in ProgrammingLanguage.values)
+                      FilledButton(
+                        onPressed: () => _changeLanguage(option),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: option == _language
+                              ? AppColors.lime
+                              : context.surfaceAlt,
+                          foregroundColor: AppColors.ink,
+                        ),
+                        child: Text(option.label, textDirection: TextDirection.ltr),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
           BentoCard(
             color: AppColors.codeBg,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'المشهد نفسه ككود',
+                  'المشهد نفسه ككود بلغة \u2066${_language.label}\u2069',
                   style: GoogleFonts.cairo(
                     color: AppColors.lime,
                     fontSize: 17,
@@ -259,10 +325,21 @@ class _LessonPageState extends State<LessonPage> {
                   ),
                 ),
                 const SizedBox(height: 10),
+                if (lesson.noteFor(_language).isNotEmpty) ...[
+                  Text(
+                    lesson.noteFor(_language),
+                    style: GoogleFonts.ibmPlexSansArabic(
+                      color: Colors.white70,
+                      fontSize: 14.5,
+                      height: 1.7,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 Directionality(
                   textDirection: TextDirection.ltr,
                   child: SelectableText(
-                    lesson.codeExample,
+                    lesson.codeFor(_language),
                     style: const TextStyle(
                       color: Colors.white,
                       fontFamily: 'monospace',
@@ -360,7 +437,8 @@ class _LessonPageState extends State<LessonPage> {
             if (_next != null)
               FilledButton(
                 onPressed: () =>
-                    context.go('${AppRoutes.lesson}?slug=${_next!.slug}'),
+                    context.go(
+                      '${AppRoutes.lesson}?slug=${_next!.slug}&lang=${_language.dbValue}'),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.lime,
                   foregroundColor: AppColors.ink,
@@ -374,6 +452,69 @@ class _LessonPageState extends State<LessonPage> {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// الشرح العربي الوافي للدرس: الفكرة ولماذا، وتتبع المثال خطوة
+/// خطوة، والأخطاء الشائعة، وتمرين التطبيق.
+class _ExplanationCard extends StatelessWidget {
+  const _ExplanationCard({required this.lesson});
+
+  final LearningLesson lesson;
+
+  @override
+  Widget build(BuildContext context) {
+    final explanation = lesson.explanation;
+    Widget heading(String text) => Padding(
+          padding: const EdgeInsets.only(top: 14, bottom: 6),
+          child: Text(
+            text,
+            style: GoogleFonts.cairo(
+              color: context.text,
+              fontSize: 18,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        );
+    Widget body(String text) => Text(
+          text,
+          style: GoogleFonts.ibmPlexSansArabic(
+            color: context.text,
+            fontSize: 15.5,
+            height: 1.8,
+          ),
+        );
+    return BentoCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'الشرح بالتفصيل',
+            style: GoogleFonts.cairo(
+              color: context.text,
+              fontSize: 21,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          heading('ما الفكرة ولماذا تهمك؟'),
+          body(explanation.idea),
+          heading('تتبع المثال خطوة خطوة مع المشهد'),
+          for (var i = 0; i < explanation.walkthrough.length; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: body('${i + 1}. ${explanation.walkthrough[i]}'),
+            ),
+          heading('أخطاء شائعة احذرها'),
+          for (final mistake in explanation.mistakes)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: body('• $mistake'),
+            ),
+          heading('تمرين التطبيق'),
+          body(explanation.exercise),
+        ],
+      ),
     );
   }
 }

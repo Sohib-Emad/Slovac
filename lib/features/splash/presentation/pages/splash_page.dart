@@ -14,6 +14,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/router/app_routes.dart';
+import '../../../../core/supabase/supabase_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/pill_badge.dart';
 import '../../../../core/widgets/slo_mascot.dart';
@@ -26,7 +27,10 @@ import '../../../../core/widgets/slovac_logo.dart';
 /// تعرض الشعار وSlo وشريط التحميل، ثم تنتقل تلقائيًا إلى صفحة
 /// الهبوط بعد نحو 2.4 ثانية، أو فورًا عند اللمس أو الضغط على «تخطي».
 class SplashPage extends StatefulWidget {
-  const SplashPage({super.key});
+  const SplashPage({super.key, this.signedInOverride});
+
+  /// حالة تسجيل دخول محقونة للتيستات فقط؛ null يعني الحالة الحقيقية.
+  final bool? signedInOverride;
 
   @override
   State<SplashPage> createState() => _SplashPageState();
@@ -58,7 +62,11 @@ class _SplashPageState extends State<SplashPage>
   // التنقّل (go)، فلا يعود زر الرجوع إلى شاشة البداية. ونتحقق من
   // mounted لأن المؤقّت قد ينطلق بعد مغادرة الشاشة أصلًا.
   void _goLanding() {
-    if (mounted) context.go(AppRoutes.landing);
+    if (!mounted) return;
+    // المسجل دخوله يفتح على لوحة التحكم مباشرة، والزائر على الهبوط.
+    final signedIn = widget.signedInOverride ??
+        (SupabaseConfig.isReady && SupabaseConfig.isSignedIn);
+    context.go(signedIn ? AppRoutes.dashboard : AppRoutes.landing);
   }
 
   @override

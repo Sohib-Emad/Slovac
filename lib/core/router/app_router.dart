@@ -15,6 +15,7 @@ import '../../features/team/presentation/pages/join_team_page.dart';
 import '../../features/team/presentation/pages/team_page.dart';
 import '../../features/landing/presentation/pages/landing_page.dart';
 import '../../features/learning/presentation/pages/learning_path_page.dart';
+import '../../features/learning/domain/entities/learning_lesson.dart';
 import '../../features/learning/presentation/pages/lesson_page.dart';
 import '../../features/not_found/presentation/pages/not_found_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
@@ -59,8 +60,11 @@ abstract final class AppRouter {
         return AppRoutes.signIn;
       }
       if (signedIn &&
-          (location == AppRoutes.signIn ||
+          (location == AppRoutes.splash ||
+              location == AppRoutes.signIn ||
               location == AppRoutes.createAccount)) {
+        // أول ما يفتح الموقع وهو مسجل دخوله يفتح على لوحة التحكم،
+        // ومسار التعليم قسم يوصله منها أو من الشريط الجانبي.
         // لو فيه دعوة فريق منتظرة، أكمل الانضمام بعد المصادقة.
         final pending = PendingInvite.code;
         if (pending != null && pending.isNotEmpty) {
@@ -171,8 +175,12 @@ abstract final class AppRouter {
         pageBuilder: (context, state) => _fadePage(
           state,
           LessonPage(
-            slug: state.uri.queryParameters['slug'] ?? 'variables',
+            slug: state.uri.queryParameters['slug'] ?? 'intro-io',
             review: state.uri.queryParameters['review'] == '1',
+            language: state.uri.queryParameters['lang'] == null
+                ? null
+                : ProgrammingLanguage.fromDb(
+                    state.uri.queryParameters['lang']),
           ),
         ),
       ),

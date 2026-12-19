@@ -21,6 +21,8 @@ import 'package:slovac/core/router/app_routes.dart';
 import 'package:slovac/core/theme/app_colors.dart';
 import 'package:slovac/core/widgets/journey_strip.dart';
 
+import '../../../learning/data/repositories/supabase_learning_repository.dart';
+import '../../../learning/domain/entities/learning_lesson.dart';
 import '../../../problem_statement/data/repositories/supabase_problem_statement_repository.dart';
 import '../../../problem_statement/domain/entities/problem_statement.dart';
 import '../../../problem_statement/domain/repositories/problem_statement_repository.dart';
@@ -93,7 +95,25 @@ class _WorkspaceViewState extends State<_WorkspaceView> {
     final cubit = context.read<WorkspaceCubit>();
     _codeController = TextEditingController(text: cubit.state.code);
     _inputController = TextEditingController(text: cubit.state.customInput);
+    _loadPreferredLanguage();
     _loadStatement();
+  }
+
+  /// فتح المحرر بلغة البرمجة التي اختارها الطالب في مسار التعلم
+  /// وحفظها في بروفايله، قبل أن يبدّلها يدويًا إن أراد.
+  Future<void> _loadPreferredLanguage() async {
+    try {
+      final language =
+          await const SupabaseLearningRepository().getPreferredLanguage();
+      if (!mounted) return;
+      context.read<WorkspaceCubit>().setLanguage(switch (language) {
+        ProgrammingLanguage.cpp => CodeLanguage.cpp17,
+        ProgrammingLanguage.java => CodeLanguage.java,
+        ProgrammingLanguage.python => CodeLanguage.python,
+      });
+    } catch (_) {
+      // فشل قراءة اللغة يبقي الافتراضي C++ ولا يوقف المساحة.
+    }
   }
 
   /// تحميل نص المسألة ومشهدها وتلميحاتها وقالبها من قاعدة البيانات،
@@ -311,6 +331,12 @@ class _TopBar extends StatelessWidget {
             label: 'C++17',
             active: language == CodeLanguage.cpp17,
             onTap: () => onLanguage(CodeLanguage.cpp17),
+          ),
+          const SizedBox(width: 10),
+          _PillButton(
+            label: 'Java',
+            active: language == CodeLanguage.java,
+            onTap: () => onLanguage(CodeLanguage.java),
           ),
           const SizedBox(width: 10),
           _PillButton(

@@ -36,6 +36,9 @@ class _LearningPathPageState extends State<LearningPathPage> {
   bool _failed = false;
   // وضع المراجعة السريعة: الدرس يعرض ملخص المشهد والسؤال فقط.
   bool _reviewMode = false;
+  // لغة البرمجة المختارة: تظهر بها أمثلة كل الدروس، وتُحفظ في البروفايل.
+  ProgrammingLanguage _language = ProgrammingLanguage.cpp;
+  String? _languageError;
 
   @override
   void initState() {
@@ -51,10 +54,12 @@ class _LearningPathPageState extends State<LearningPathPage> {
     try {
       final lessons = await _repository.getLessons();
       final completed = await _repository.getCompletedSlugs();
+      final language = await _repository.getPreferredLanguage();
       if (!mounted) return;
       setState(() {
         _lessons = lessons;
         _completed = completed;
+        _language = language;
         _loading = false;
       });
     } catch (_) {
@@ -76,7 +81,25 @@ class _LearningPathPageState extends State<LearningPathPage> {
 
   void _openLesson(LearningLesson lesson) {
     final review = _reviewMode ? '&review=1' : '';
-    context.go('${AppRoutes.lesson}?slug=${lesson.slug}$review');
+    context.go(
+      '${AppRoutes.lesson}?slug=${lesson.slug}&lang=${_language.dbValue}$review',
+    );
+  }
+
+  // تغيير اللغة يحدّث الشاشة فورًا ويحفظ الاختيار في البروفايل.
+  Future<void> _changeLanguage(ProgrammingLanguage language) async {
+    setState(() {
+      _language = language;
+      _languageError = null;
+    });
+    try {
+      await _repository.setPreferredLanguage(language);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _languageError =
+            'اخترت ${language.label} على الشاشة، لكن حفظها في حسابك فشل — تأكد من تسجيل الدخول');
+      }
+    }
   }
 
   @override
@@ -108,6 +131,12 @@ class _LearningPathPageState extends State<LearningPathPage> {
               : Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    _LanguageChoice(
+                      language: _language,
+                      error: _languageError,
+                      onChanged: _changeLanguage,
+                    ),
+                    const SizedBox(height: 20),
                     _StartChoices(
                       nextLesson: _nextLesson,
                       reviewMode: _reviewMode,
@@ -250,6 +279,15 @@ class _StageSection extends StatelessWidget {
   final String? nextSlug;
   final ValueChanged<LearningLesson> onOpen;
 
+  // وحدات المرحلة بترتيب ظهور دروسها، لتقسيم الأساسيات وحدات مرتبة.
+  List<String> _unitsOf(List<LearningLesson> lessons) {
+    final units = <String>[];
+    for (final lesson in lessons) {
+      if (!units.contains(lesson.unit)) units.add(lesson.unit);
+    }
+    return units;
+  }
+
   @override
   Widget build(BuildContext context) {
     final done = lessons.where((l) => completed.contains(l.slug)).length;
@@ -305,22 +343,36 @@ class _StageSection extends StatelessWidget {
           backgroundColor: context.surfaceAlt,
         ),
         const SizedBox(height: 14),
-        Wrap(
-          spacing: 14,
-          runSpacing: 14,
-          children: [
-            for (final lesson in lessons)
-              SizedBox(
-                width: 320,
-                child: _LessonCard(
-                  lesson: lesson,
-                  done: completed.contains(lesson.slug),
-                  isNext: lesson.slug == nextSlug,
-                  onTap: () => onOpen(lesson),
-                ),
+        for (final unit in _unitsOf(lessons)) ...[
+          if (stage.$1 == 'basics') ...[
+            Text(
+              unit,
+              style: GoogleFonts.cairo(
+                color: context.text,
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
               ),
+            ),
+            const SizedBox(height: 10),
           ],
-        ),
+          Wrap(
+            spacing: 14,
+            runSpacing: 14,
+            children: [
+              for (final lesson in lessons.where((l) => l.unit == unit))
+                SizedBox(
+                  width: 320,
+                  child: _LessonCard(
+                    lesson: lesson,
+                    done: completed.contains(lesson.slug),
+                    isNext: lesson.slug == nextSlug,
+                    onTap: () => onOpen(lesson),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+        ],
       ],
     );
   }
@@ -384,6 +436,88 @@ class _LessonCard extends StatelessWidget {
                 ? 'راجع الدرس'
                 : (isNext ? 'ابدأ درسك التالي' : 'افتح الدرس')),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// اختيار لغة البرمجة في أول المسار: بناءً عليها تظهر أمثلة الكود
+/// وملاحظات الصياغة في كل درس، ويُحفظ الاختيار في البروفايل.
+class _LanguageChoice extends StatelessWidget {
+  const _LanguageChoice({
+    required this.language,
+    required this.error,
+    required this.onChanged,
+  });
+
+  final ProgrammingLanguage language;
+  final String? error;
+  final ValueChanged<ProgrammingLanguage> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return BentoCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'اختر لغة البرمجة أولًا',
+            style: GoogleFonts.cairo(
+              color: context.text,
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'كل دروس المسار وأمثلة الكود ومساحة الكود ستظهر بلغتك '
+            'المختارة، وتقدر تغيّرها في أي وقت. اختيارك الحالي: '
+            '\u2066${language.label}\u2069',
+            style: GoogleFonts.ibmPlexSansArabic(
+              color: context.subText,
+              fontSize: 15,
+              height: 1.6,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (final option in ProgrammingLanguage.values)
+                FilledButton(
+                  onPressed: () => onChanged(option),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: option == language
+                        ? AppColors.lime
+                        : context.surfaceAlt,
+                    foregroundColor: AppColors.ink,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 28, vertical: 16),
+                  ),
+                  child: Text(
+                    option.label,
+                    textDirection: TextDirection.ltr,
+                    style: GoogleFonts.cairo(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          if (error != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              error!,
+              style: GoogleFonts.ibmPlexSansArabic(
+                color: AppColors.danger,
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
         ],
       ),
     );

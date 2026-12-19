@@ -21,7 +21,8 @@ class SupabaseLearningRepository implements LearningRepository {
     final rows = await SupabaseConfig.client
         .from('learning_lessons')
         .select(
-          'slug, stage, title, goal, frames, code_example, question, '
+          'slug, stage, unit, title, goal, frames, code_example, '
+          'code_examples, language_notes, explanation, question, '
           'problem_code',
         )
         .order('sort_order');
@@ -58,6 +59,36 @@ class SupabaseLearningRepository implements LearningRepository {
     });
   }
 
+  @override
+  Future<ProgrammingLanguage> getPreferredLanguage() async {
+    if (!SupabaseConfig.isReady || !SupabaseConfig.isSignedIn) {
+      return ProgrammingLanguage.cpp;
+    }
+    final userId = SupabaseConfig.client.auth.currentUser?.id;
+    if (userId == null) return ProgrammingLanguage.cpp;
+    final row = await SupabaseConfig.client
+        .from('profiles')
+        .select('preferred_language')
+        .eq('id', userId)
+        .maybeSingle();
+    return ProgrammingLanguage.fromDb(row?['preferred_language'] as String?);
+  }
+
+  @override
+  Future<void> setPreferredLanguage(ProgrammingLanguage language) async {
+    if (!SupabaseConfig.isReady) {
+      throw StateError('الباكاند غير مهيأ');
+    }
+    final userId = SupabaseConfig.client.auth.currentUser?.id;
+    if (userId == null) {
+      throw StateError('سجّل دخولك لحفظ لغتك المختارة');
+    }
+    // سياسة RLS على profiles مالك فقط: كل مستخدم يعدّل بروفايله وحده.
+    await SupabaseConfig.client
+        .from('profiles')
+        .update({'preferred_language': language.dbValue}).eq('id', userId);
+  }
+
   // تحويل صف الدرس من قاعدة البيانات إلى كيان الشاشة.
   LearningLesson _parseLesson(Map<String, dynamic> row) {
     final frames = <ExplanationFrame>[];
@@ -76,13 +107,45 @@ class SupabaseLearningRepository implements LearningRepository {
     }
     final question = ((row['question'] as Map?) ?? const {})
         .map((k, v) => MapEntry('$k', v));
+    final codeExamples = <ProgrammingLanguage, String>{};
+    final rawCode = ((row['code_examples'] as Map?) ?? const {})
+        .map((k, v) => MapEntry('$k', v));
+    for (final language in ProgrammingLanguage.values) {
+      final code = rawCode[language.dbValue] as String?;
+      if (code != null && code.isNotEmpty) codeExamples[language] = code;
+    }
+    if (codeExamples.isEmpty) {
+      codeExamples[ProgrammingLanguage.cpp] =
+          (row['code_example'] as String?) ?? '';
+    }
+    final languageNotes = <ProgrammingLanguage, String>{};
+    final rawNotes = ((row['language_notes'] as Map?) ?? const {})
+        .map((k, v) => MapEntry('$k', v));
+    for (final language in ProgrammingLanguage.values) {
+      final note = rawNotes[language.dbValue] as String?;
+      if (note != null && note.isNotEmpty) languageNotes[language] = note;
+    }
+    final rawExplanation = ((row['explanation'] as Map?) ?? const {})
+        .map((k, v) => MapEntry('$k', v));
+    List<String> stringsOf(String key) => [
+          for (final item in (rawExplanation[key] as List? ?? const []))
+            '$item',
+        ];
     return LearningLesson(
       slug: row['slug'] as String,
       stage: (row['stage'] as String?) ?? 'basics',
+      unit: (row['unit'] as String?) ?? '',
       title: (row['title'] as String?) ?? '',
       goal: (row['goal'] as String?) ?? '',
       frames: frames,
-      codeExample: (row['code_example'] as String?) ?? '',
+      codeExamples: codeExamples,
+      languageNotes: languageNotes,
+      explanation: LessonExplanation(
+        idea: (rawExplanation['idea'] as String?) ?? '',
+        walkthrough: stringsOf('walkthrough'),
+        mistakes: stringsOf('mistakes'),
+        exercise: (rawExplanation['exercise'] as String?) ?? '',
+      ),
       question: LessonQuestion(
         text: (question['text'] as String?) ?? '',
         options: [
