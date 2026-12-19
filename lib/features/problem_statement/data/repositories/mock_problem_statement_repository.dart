@@ -35,6 +35,15 @@ class MockProblemStatementRepository implements ProblemStatementRepository {
             heading: '1 — معنى النص',
             body: 'عندنا مصفوفة، وعاوزين نختار عناصر منها بشرط ألا يكون '
                 'أي عنصرين مختارين متجاورين، وبأكبر مجموع ممكن.',
+            scene: VisualScene(kind: 'dp_array', data: {
+              'kind': 'dp_array',
+              'values': [2, 7, 9, 3, 1],
+              'cursor': -1,
+              'dp': [null, null, null, null, null, null],
+              'chosen': <int>[],
+              'rejected': <int>[],
+              'formula': 'ممنوع اختيار جارين معًا'
+            }),
           ),
         ],
       ),
@@ -46,6 +55,15 @@ class MockProblemStatementRepository implements ProblemStatementRepository {
             heading: '2 — تحويله لموديل',
             body: 'نعرّف dp[i] بأنها أفضل نتيجة حتى العنصر i، فتصبح '
                 'المسألة حساب dp[n] من قيم أصغر منها.',
+            scene: VisualScene(kind: 'dp_array', data: {
+              'kind': 'dp_array',
+              'values': [2, 7, 9, 3, 1],
+              'cursor': -1,
+              'dp': [0, null, null, null, null, null],
+              'chosen': <int>[],
+              'rejected': <int>[],
+              'formula': 'dp[0] = 0'
+            }),
           ),
         ],
       ),
@@ -57,6 +75,15 @@ class MockProblemStatementRepository implements ProblemStatementRepository {
             heading: '3 — ليه الطريقة دي؟',
             body: 'dp[i] = max(dp[i-1], dp[i-2] + a[i-1]) لأن عند كل '
                 'عنصر قراران فقط: تتخطاه أو تأخذه مع ما قبل سابقه.',
+            scene: VisualScene(kind: 'dp_array', data: {
+              'kind': 'dp_array',
+              'values': [2, 7, 9, 3, 1],
+              'cursor': 2,
+              'dp': [0, 2, 7, 11, null, null],
+              'chosen': [0, 2],
+              'rejected': [1],
+              'formula': 'max(7 , 2 + 9) = 11'
+            }),
           ),
         ],
       ),
@@ -68,6 +95,15 @@ class MockProblemStatementRepository implements ProblemStatementRepository {
             heading: '4 — التنفيذ',
             body: 'نملأ dp من اليسار إلى اليمين بحلقة واحدة، والجواب '
                 'الأخير هو dp[n]، بزمن O(n) وذاكرة O(n).',
+            scene: VisualScene(kind: 'dp_array', data: {
+              'kind': 'dp_array',
+              'values': [2, 7, 9, 3, 1],
+              'cursor': 4,
+              'dp': [0, 2, 7, 11, 11, 12],
+              'chosen': [0, 2, 4],
+              'rejected': [1, 3],
+              'formula': '2 + 9 + 1 = 12'
+            }),
           ),
         ],
       ),

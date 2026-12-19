@@ -3,8 +3,9 @@
 // التخطيط: هيكل التطبيق المشترك (شريط جانبي أسود شمالًا)، ثم عنوان
 // «شرح المسألة» ووصفه. الصف الأول: كارت «نص المسألة» على اليمين
 // فيه النص وشارات القيود ومثال Input/Output، وكارت «الشرح البصري»
-// الأوسع فيه خطوات مرقمة 1-4 (الثالثة نشطة ليمونيًا ابتداءً كما في
-// Figma) وشارة «خطوة 3 من 4» وأعمدة بيانية وشرح الخطوة الحالية.
+// الأوسع فيه خطوات مرقمة 1-4 وشارة الخطوة الحالية ومشهد جرافيك
+// يحاكي المسألة نفسها (مصفوفة أو عقد وحواف أو شبكة خلايا...) يتغير
+// حالته مع كل إطار، وشرح الإطار الحالي أسفله.
 // الصف الثاني: كارت «أخطاء شائعة» الليموني وكارت «الكود المرجعي»
 // الأسود. اختيار الخطوات من ProblemStatementCubit كما هو.
 
@@ -20,6 +21,7 @@ import 'package:slovac/core/widgets/app_shell.dart';
 
 import '../../domain/entities/problem_statement.dart';
 import '../cubit/problem_statement_cubit.dart';
+import '../widgets/visual_scene_view.dart';
 import '../../data/repositories/supabase_problem_statement_repository.dart';
 import '../../domain/repositories/problem_statement_repository.dart';
 
@@ -98,6 +100,7 @@ class _StatementView extends StatelessWidget {
                         final visualCard = _VisualCard(
                           statement: statement,
                           step: state.step,
+                          frame: state.frame,
                           onSelectStep:
                               context.read<ProblemStatementCubit>().selectStep,
                         );
@@ -244,21 +247,27 @@ class _ProblemTextCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          // شارتا القيود كما في Figma: الأولى لافندر والثانية رمادية.
+          // شارات بيانات المسألة نفسها: موضوعها وتقييمها وحدودها،
+          // لا قيود ثابتة لا تخص كل المسائل.
           Wrap(
             spacing: 12,
             runSpacing: 10,
             children: [
+              for (final tag in statement.tags)
+                _ConstraintChip(label: tag, color: AppColors.lavender),
               _ConstraintChip(
-                label: 'n ≤ 2·10⁵',
-                color: AppColors.lavender,
+                label: '${statement.rating}',
+                color: context.bg,
               ),
-              _ConstraintChip(label: 'a[i] ≤ 10⁹', color: context.bg),
+              _ConstraintChip(
+                label: '${statement.timeLimit} · ${statement.memoryLimit}',
+                color: context.bg,
+              ),
             ],
           ),
           const SizedBox(height: 28),
           Text(
-            'مثال',
+            'المدخلات والمخرجات',
             style: GoogleFonts.ibmPlexSansArabic(
               color: context.text,
               fontSize: 16,
@@ -266,28 +275,20 @@ class _ProblemTextCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          // مثال الإدخال والإخراج في صندوق رمادي فاتح، أرقامه LTR.
+          // وصف مدخلات هذه المسألة ومخرجاتها من بياناتها، في صندوق
+          // رمادي فاتح. المثال العددي نفسه داخل مشهد الشرح البصري.
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: context.bg,
               borderRadius: BorderRadius.circular(20),
             ),
-            child: Directionality(
-              textDirection: TextDirection.ltr,
-              child: Text(
-                'Input    5\n'
-                '         2 7 9 3 1\n'
-                'Output   12',
-                style: const TextStyle(
-                  fontFamily: 'monospace',
-                  fontFamilyFallback: [
-                    'IBMPlexSansArabic_regular',
-                    'IBMPlexSansArabic',
-                  ],
-                  fontSize: 15,
-                  height: 1.7,
-                ),
+            child: Text(
+              statement.inputSpec,
+              style: GoogleFonts.ibmPlexSansArabic(
+                color: context.text,
+                fontSize: 15,
+                height: 1.7,
               ),
             ),
           ),
@@ -328,21 +329,27 @@ class _ConstraintChip extends StatelessWidget {
 }
 
 /// كارت «الشرح البصري»: عنوان وشارة خطوة، ودوائر الخطوات الأربع
-/// المرقمة، والأعمدة البيانية، وشرح الخطوة الحالية أسفلها.
+/// المرقمة، ومشهد الجرافيك الذي يحاكي المسألة، وشرح الإطار الحالي.
 class _VisualCard extends StatelessWidget {
   const _VisualCard({
     required this.statement,
     required this.step,
+    required this.frame,
     required this.onSelectStep,
   });
 
   final ProblemStatement statement;
   final int step;
+
+  /// رقم الإطار الحالي داخل الخطوة، وحالته هي ما يرسمه المشهد.
+  final int frame;
   final ValueChanged<int> onSelectStep;
 
   @override
   Widget build(BuildContext context) {
-    final current = statement.steps[step];
+    final currentStep = statement.steps[step];
+    final current =
+        currentStep.frames[frame.clamp(0, currentStep.frames.length - 1)];
     return _Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -393,12 +400,37 @@ class _VisualCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 36),
-          _Bars(step: step),
+          const SizedBox(height: 28),
+          // مشهد الجرافيك من بيانات الإطار الحالي في قاعدة البيانات:
+          // يحاكي المسألة نفسها وتتغير حالته مع كل إطار.
+          if (current.scene != null)
+            VisualSceneView(scene: current.scene!)
+          else
+            Text(
+              context.t(
+                'مشهد هذه المسألة غير متاح بعد.',
+                'This problem scene is not available yet.',
+              ),
+              textAlign: TextAlign.center,
+              style: GoogleFonts.ibmPlexSansArabic(
+                color: context.subText,
+                fontSize: 15,
+              ),
+            ),
           const SizedBox(height: 22),
-          // شرح الخطوة الحالية من بياناتها، فيتغيّر مع اختيار الخطوة.
+          // عنوان الإطار الحالي وشرحه من بياناته، فيتغيّران مع التنقل.
           Text(
-            current.frames.first.body,
+            current.heading,
+            textAlign: TextAlign.center,
+            style: GoogleFonts.cairo(
+              color: context.text,
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            current.body,
             textAlign: TextAlign.center,
             style: GoogleFonts.ibmPlexSansArabic(
               color: context.subText,
@@ -502,86 +534,6 @@ class _StepDot extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// الأعمدة البيانية السبعة كما في Figma: رمادية غامقة، ورابعها
-/// ليموني وخامسها لافندر، متراصة على خط أساس واحد.
-class _Bars extends StatelessWidget {
-  const _Bars({required this.step});
-
-  /// الخطوة الحالية؛ ارتفاعات الأعمدة تتغير معها كرسم متحرك.
-  final int step;
-
-  @override
-  Widget build(BuildContext context) {
-    // (الارتفاع، اللون) من الشمال إلى اليمين؛ null يعني الرمادي الغامق.
-    // كل خطوة لها مشهد أعمدة مختلف: المطلوب، الموديل، الفكرة، التنفيذ.
-    const scenes = <List<(double, Color?)>>[
-      [
-        (52, null),
-        (88, null),
-        (128, AppColors.lime),
-        (76, null),
-        (104, null),
-        (64, null),
-        (96, null),
-      ],
-      [
-        (70, AppColors.lavender),
-        (70, null),
-        (110, null),
-        (110, AppColors.lime),
-        (70, null),
-        (130, null),
-        (70, null),
-      ],
-      [
-        (45, null),
-        (95, AppColors.lime),
-        (60, null),
-        (125, AppColors.lavender),
-        (80, null),
-        (140, AppColors.lime),
-        (90, null),
-      ],
-      [
-        (60, null),
-        (85, null),
-        (105, null),
-        (125, AppColors.lime),
-        (145, AppColors.lavender),
-        (160, AppColors.lime),
-        (175, null),
-      ],
-    ];
-    final bars = scenes[step.clamp(0, scenes.length - 1)];
-    // FittedBox يصغّر الأعمدة على الشاشات الضيقة بدل أن تفيض.
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            for (var i = 0; i < bars.length; i++) ...[
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 650),
-                curve: Curves.easeOutCubic,
-                width: 62,
-                height: bars[i].$1,
-                decoration: BoxDecoration(
-                  color: bars[i].$2 ?? const Color(0xFF3A3B38),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              if (i != bars.length - 1) const SizedBox(width: 16),
-            ],
-          ],
-        ),
       ),
     );
   }

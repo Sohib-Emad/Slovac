@@ -8,17 +8,43 @@
 
 import 'package:equatable/equatable.dart';
 
-/// إطار واحد داخل خطوة شرح: نص يشرح اللحظة وحالة الرسم المصاحبة لها.
+/// مشهد جرافيك واحد داخل إطار شرح، يرسم المسألة نفسها لا زخرفة عامة.
+///
+/// النوع [kind] يحدد شكل المشهد (مصفوفة DP، عقد وحواف، شبكة خلايا،
+/// فترات زمنية، شجرة، حروف، كومتان...)، و[data] تحمل حالة المشهد في
+/// هذه اللحظة كما جاءت من قاعدة البيانات: القيم والمؤشر والعناصر
+/// المختارة أو المُزارة، فيتغير الرسم فعليًا من إطار للتالي.
+class VisualScene extends Equatable {
+  /// ينشئ مشهدًا بنوعه وبيانات حالته.
+  const VisualScene({required this.kind, required this.data});
+
+  /// نوع المشهد، مثل dp_array أو graph أو grid.
+  final String kind;
+
+  /// حالة المشهد في هذا الإطار بصيغة JSON كما خُزنت في قاعدة البيانات.
+  final Map<String, dynamic> data;
+
+  /// الحقول التي تُبنى عليها مساواة مشهدين.
+  @override
+  List<Object?> get props => [kind, data.toString()];
+}
+
+/// إطار واحد داخل خطوة شرح: نص يشرح اللحظة وحالة المشهد المصاحبة لها.
 class ExplanationFrame extends Equatable {
-  /// ينشئ إطارًا بنصه وحالة رسمه؛ القوائم الفارغة تعني «لا شيء مميزًا».
+  /// ينشئ إطارًا بنصه ومشهده؛ القوائم الفارغة تعني «لا شيء مميزًا».
   const ExplanationFrame({
     required this.heading,
     required this.body,
+    this.scene,
     this.settled = const [],
     this.distances = const [],
     this.highlightedEdges = const [],
     this.showFinalPath = false,
   });
+
+  /// مشهد الجرافيك الذي يحاكي المسألة في هذا الإطار، أو null لبيانات
+  /// قديمة بلا مشهد (لا تُعرض عندها أي رسوم عامة بديلة).
+  final VisualScene? scene;
 
   /// عنوان الإطار داخل بانل الشرح، مثل «1 — معنى النص».
   final String heading;
@@ -44,8 +70,15 @@ class ExplanationFrame extends Equatable {
 
   /// الحقول التي تُبنى عليها مساواة إطارين.
   @override
-  List<Object?> get props =>
-      [heading, body, settled, distances, highlightedEdges, showFinalPath];
+  List<Object?> get props => [
+        heading,
+        body,
+        scene,
+        settled,
+        distances,
+        highlightedEdges,
+        showFinalPath,
+      ];
 }
 
 /// خطوة شرح واحدة من الخطوات الأربع، تحمل إطاراتها المتتابعة.

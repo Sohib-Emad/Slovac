@@ -828,46 +828,17 @@ class _ProblemColumn extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 18),
-            const _MiniBars(),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// أعمدة الشرح البصري الصغيرة: رمادية، ورابعها ليموني وخامسها لافندر.
-class _MiniBars extends StatelessWidget {
-  const _MiniBars();
-
-  @override
-  Widget build(BuildContext context) {
-    const bars = <(double, Color?)>[
-      (42, null),
-      (68, null),
-      (98, null),
-      (58, AppColors.lime),
-      (80, AppColors.lavender),
-    ];
-    // FittedBox يصغّر الأعمدة على الشاشات الضيقة بدل أن تفيض.
-    return FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            for (var i = 0; i < bars.length; i++) ...[
-              Container(
-                width: 44,
-                height: bars[i].$1,
-                decoration: BoxDecoration(
-                  color: bars[i].$2 ?? const Color(0xFF3A3B38),
-                  borderRadius: BorderRadius.circular(12),
-                ),
+            Text(
+              context.t(
+                'المشهد الجرافيك الكامل للمسألة في شاشة الشرح: عناصرها نفسها بتتحرك وتتغير خطوة خطوة.',
+                'The full graphic scene for this problem is on the explanation screen, step by step.',
               ),
-              if (i != bars.length - 1) const SizedBox(width: 12),
-            ],
+              style: GoogleFonts.ibmPlexSansArabic(
+                color: context.subText,
+                fontSize: 14,
+                height: 1.6,
+              ),
+            ),
           ],
         ),
       ),
