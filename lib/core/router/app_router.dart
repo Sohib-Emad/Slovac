@@ -10,7 +10,6 @@ import '../../features/auth/presentation/pages/reset_password_page.dart';
 import '../../features/auth/presentation/pages/sign_in_page.dart';
 import '../../features/analysis/presentation/pages/analysis_page.dart';
 import '../../features/dashboard/presentation/pages/dashboard_page.dart';
-import '../../features/design_rules/presentation/pages/design_rules_page.dart';
 import '../../features/team/presentation/pages/join_team_page.dart';
 import '../../features/team/presentation/pages/team_page.dart';
 import '../../features/landing/presentation/pages/landing_page.dart';
@@ -34,7 +33,7 @@ import 'app_routes.dart';
 /// three screens (training dashboard, analysis, and ghost race).
 /// Inner screens are protected by an auth guard: without a signed-in
 /// session the user is redirected to the sign-in screen. Public pages
-/// (splash, landing, auth, and design rules) are always open, and if the
+/// (splash, landing, and auth) are always open, and if the
 /// backend fails to initialize (as in tests) the guard blocks nothing.
 abstract final class AppRouter {
   // One shared router instance used by the whole app (passed in app.dart).
@@ -50,7 +49,6 @@ abstract final class AppRouter {
         AppRoutes.createAccount,
         AppRoutes.forgotPassword,
         AppRoutes.resetPassword,
-        AppRoutes.designRules,
         AppRoutes.joinTeam,
       };
       if (!SupabaseConfig.isReady) return null;
@@ -104,11 +102,6 @@ abstract final class AppRouter {
         path: AppRoutes.resetPassword,
         pageBuilder: (context, state) =>
             _fadePage(state, const ResetPasswordPage()),
-      ),
-      GoRoute(
-        path: AppRoutes.designRules,
-        pageBuilder: (context, state) =>
-            _fadePage(state, const DesignRulesPage()),
       ),
       // Miron's three screens: training dashboard, analysis, and ghost race,
       // each in its own file inside its feature folder.

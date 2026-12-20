@@ -14,7 +14,6 @@ import 'package:slovac/features/auth/presentation/pages/create_account_page.dart
 import 'package:slovac/features/auth/presentation/pages/forgot_password_page.dart';
 import 'package:slovac/features/auth/presentation/pages/reset_password_page.dart';
 import 'package:slovac/features/auth/presentation/pages/sign_in_page.dart';
-import 'package:slovac/features/design_rules/presentation/pages/design_rules_page.dart';
 import 'package:slovac/features/landing/presentation/pages/landing_page.dart';
 import 'package:slovac/features/not_found/presentation/pages/not_found_page.dart';
 import 'package:slovac/features/onboarding/presentation/pages/onboarding_page.dart';
@@ -56,7 +55,6 @@ void main() {
     'create-account': CreateAccountPage(),
     'forgot': ForgotPasswordPage(),
     'reset': ResetPasswordPage(),
-    'design': DesignRulesPage(),
     'not-found': NotFoundPage(),
     'problems': ProblemsPage(),
     'statement': ProblemStatementPage(),

@@ -1855,7 +1855,6 @@ class _Footer extends StatelessWidget {
         links: <(String, String)>[
           ('الكوتش', AppRoutes.team),
           ('التحليل', AppRoutes.analysis),
-          ('قواعد التصميم', AppRoutes.designRules),
         ],
       ),
     ];

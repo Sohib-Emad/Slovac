@@ -6,14 +6,13 @@
 /// All app routes as string constants; always use them instead of typing a
 /// route by hand, e.g. context.go(AppRoutes.dashboard).
 abstract final class AppRoutes {
-  // Sohib's screens: splash, landing, auth, and design rules.
+  // Sohib's screens: splash, landing, and auth.
   static const splash = '/';
   static const landing = '/landing';
   static const signIn = '/sign-in';
   static const createAccount = '/create-account';
   static const forgotPassword = '/forgot-password';
   static const resetPassword = '/reset-password';
-  static const designRules = '/design-rules';
 
   // The rest of the team's screens: all built, and their routes open their real
   // pages; any unknown route shows the "not found" page (404) in the router.
