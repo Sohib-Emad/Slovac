@@ -15,7 +15,7 @@ is written.
 ![Status](https://img.shields.io/badge/status-live%20demo-b9dd4e?style=flat-square&labelColor=111210)
 ![Platform](https://img.shields.io/badge/platform-Flutter%20Web-02569B?style=flat-square&logo=flutter&logoColor=white)
 ![Backend](https://img.shields.io/badge/backend-Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-185%2F185%20passing-b9dd4e?style=flat-square&labelColor=111210)
+![Tests](https://img.shields.io/badge/tests-181%2F181%20passing-b9dd4e?style=flat-square&labelColor=111210)
 ![UI](https://img.shields.io/badge/UI-Arabic%20RTL%20%C2%B7%20Dark%20Mode%20%C2%B7%20Mobile-8b7fd4?style=flat-square)
 ![Design](https://img.shields.io/badge/design-Figma-F24E1E?style=flat-square&logo=figma&logoColor=white)
 
@@ -193,9 +193,9 @@ Every screen of the current product, grouped by the user journey.
 |---|---|
 | ![Training plan](docs/screenshots/current/08-training-plan.jpg) | ![Ghost race](docs/screenshots/current/19-ghost-race.jpg) |
 
-| Team & coach view | Design rules |
+| Team & coach view |  |
 |---|---|
-| ![Team](docs/screenshots/current/20-team.jpg) | ![Design rules](docs/screenshots/current/21-design-rules.jpg) |
+| ![Team](docs/screenshots/current/20-team.jpg) |  |
 
 ### Slovac AI assistant
 
@@ -244,7 +244,7 @@ lib/
     ├── splash/  landing/  auth/  onboarding/
     ├── dashboard/  learning/  problems/  problem_statement/
     ├── workspace/  analysis/  race/  training/
-    ├── team/  assistant/  design_rules/  not_found/
+    ├── team/  assistant/  not_found/
 ```
 
 Lessons, problems, scene frames, test cases, submissions, plans, races and
@@ -273,7 +273,7 @@ state, and network failures surface as an error with retry.
 
 ## Testing
 
-**185/185 automated tests passing** on `main`, covering responsive layouts
+**181/181 automated tests passing** on `main`, covering responsive layouts
 (13 screens × desktop/tablet/mobile sizes), the learning path and language
 switching, real-judge verdict classification, lesson practice, ghost typing
 timing, assistant reply quality guards, and the Accepted celebration flow.
@@ -308,7 +308,7 @@ keyless external services with fallbacks, as described above.
 
 | Member | Area |
 |---|---|
-| **Sohib** (صهيب) | Landing, Sign in, Create account, Forgot/Reset password, Design rules, Page not found, Splash |
+| **Sohib** (صهيب) | Landing, Sign in, Create account, Forgot/Reset password, Page not found, Splash |
 | **Abdul Baqi** | Problems, Problem statement, Code workspace |
 | **Miron Amgad** | Dashboard, Analysis, Race |
 | **Haneen** (حنين) | Onboarding, Training, Team |
