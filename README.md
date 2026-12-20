@@ -147,29 +147,69 @@ secondary.
 
 ## Screenshots
 
-Current product screenshots, in user-story order.
+Every screen of the current product, grouped by the user journey.
 
-| Landing | Dashboard |
+### Start — splash, landing, account, onboarding
+
+| Splash | Landing |
 |---|---|
-| ![Landing](docs/screenshots/current/01-landing.jpg) | ![Dashboard](docs/screenshots/current/02-dashboard.jpg) |
+| ![Splash](docs/screenshots/current/10-splash.jpg) | ![Landing](docs/screenshots/current/01-landing.jpg) |
+
+| Sign in | Create account |
+|---|---|
+| ![Sign in](docs/screenshots/current/11-sign-in.jpg) | ![Create account](docs/screenshots/current/12-create-account.jpg) |
+
+| Forgot password | Reset password |
+|---|---|
+| ![Forgot password](docs/screenshots/current/13-forgot-password.jpg) | ![Reset password](docs/screenshots/current/14-reset-password.jpg) |
+
+| Onboarding — choose your starting point | Dashboard |
+|---|---|
+| ![Onboarding](docs/screenshots/current/15-onboarding.jpg) | ![Dashboard](docs/screenshots/current/02-dashboard.jpg) |
+
+### Learn — visual learning path
 
 | Learning path & language choice | Lesson visual scene |
 |---|---|
 | ![Learning path](docs/screenshots/current/03-learning-path.jpg) | ![Lesson scene](docs/screenshots/current/04-lesson-scene.jpg) |
 
-| In-lesson practice | Problem visual explanation |
+| In-lesson practice with real execution | Problems list |
 |---|---|
-| ![Lesson practice](docs/screenshots/current/05-lesson-practice.jpg) | ![Problem explanation](docs/screenshots/current/06-problem-visual-explanation.jpg) |
+| ![Lesson practice](docs/screenshots/current/05-lesson-practice.jpg) | ![Problems](docs/screenshots/current/16-problems.jpg) |
 
-| Code workspace — Accepted | Training plan |
+### Solve — statement, visual explanation, code workspace
+
+| Problem statement | Problem visual explanation |
 |---|---|
-| ![Code workspace](docs/screenshots/current/07-code-workspace-accepted.jpg) | ![Training plan](docs/screenshots/current/08-training-plan.jpg) |
+| ![Problem statement](docs/screenshots/current/17-problem-statement.jpg) | ![Problem explanation](docs/screenshots/current/06-problem-visual-explanation.jpg) |
+
+| Code workspace — Accepted | Analysis |
+|---|---|
+| ![Code workspace](docs/screenshots/current/07-code-workspace-accepted.jpg) | ![Analysis](docs/screenshots/current/18-analysis.jpg) |
+
+### Progress & compete — training, ghost race, team
+
+| Training plan | Ghost race |
+|---|---|
+| ![Training plan](docs/screenshots/current/08-training-plan.jpg) | ![Ghost race](docs/screenshots/current/19-ghost-race.jpg) |
+
+| Team & coach view | Design rules |
+|---|---|
+| ![Team](docs/screenshots/current/20-team.jpg) | ![Design rules](docs/screenshots/current/21-design-rules.jpg) |
+
+### Slovac AI assistant
 
 <div align="center">
   <img src="docs/screenshots/current/09-slovac-ai-assistant.jpg" alt="Slovac AI assistant building a one-hour study plan" width="420" />
   <br />
   <em>Slovac AI («سلو») building a study plan that can be saved to training tasks.</em>
 </div>
+
+### More
+
+| Page not found (404) | |
+|---|---|
+| ![Page not found](docs/screenshots/current/22-page-not-found.jpg) | |
 
 ## Tech stack
 
