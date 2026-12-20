@@ -52,13 +52,15 @@ class MockRaceRepository implements RaceRepository {
   @override
   Future<List<RaceProblem>> loadProblems() async => problems;
 
-  /// Ghost progress speed per second as a ratio of track length: the fastest level
-  /// finishes the track in about 37 simulated seconds, and the slowest in about 63 seconds.
+  /// Approximate ghost progress per second as a track ratio,
+  /// matching its one-character-per-pulse typing pace (about
+  /// 2.4, 3.3, and 5.3 characters per second by level). The race
+  /// itself derives progress from typed characters, not this.
   @override
   double ghostSpeed(RaceDifficulty difficulty) => switch (difficulty) {
-        RaceDifficulty.easy => .016,
-        RaceDifficulty.medium => .021,
-        RaceDifficulty.fast => .027,
+        RaceDifficulty.easy => .0025,
+        RaceDifficulty.medium => .0035,
+        RaceDifficulty.fast => .0055,
       };
 
   @override

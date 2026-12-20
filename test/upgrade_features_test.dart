@@ -31,15 +31,24 @@ void main() {
     AppLocale.set('ar');
   });
 
-  test('سرعة كتابة الشبح تزيد مع مستوى الطالب', () {
+  test('الشبح يكتب حرفًا واحدًا كل نبضة والفاصل يقصر مع المستوى', () {
     expect(
-      RaceCubit.ghostCharsPerTick(RaceDifficulty.easy),
-      lessThan(RaceCubit.ghostCharsPerTick(RaceDifficulty.medium)),
+      RaceCubit.ghostTickInterval(RaceDifficulty.easy),
+      greaterThan(RaceCubit.ghostTickInterval(RaceDifficulty.medium)),
     );
     expect(
-      RaceCubit.ghostCharsPerTick(RaceDifficulty.medium),
-      lessThan(RaceCubit.ghostCharsPerTick(RaceDifficulty.fast)),
+      RaceCubit.ghostTickInterval(RaceDifficulty.medium),
+      greaterThan(RaceCubit.ghostTickInterval(RaceDifficulty.fast)),
     );
+    // Even the fastest level stays calm: under 6 characters/second.
+    expect(
+      RaceCubit.ghostTickInterval(RaceDifficulty.fast).inMilliseconds,
+      greaterThanOrEqualTo(170),
+    );
+    // Thinking pauses at line ends and braces.
+    expect(RaceCubit.ghostPauseMultiplier('\n'), greaterThan(2));
+    expect(RaceCubit.ghostPauseMultiplier('{'), greaterThan(1));
+    expect(RaceCubit.ghostPauseMultiplier('a'), 1);
   });
 
   test('الشبح على مسألة مختلفة عن اللاعب وكوده يظهر تدريجيًا', () {

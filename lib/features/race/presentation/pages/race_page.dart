@@ -1005,8 +1005,8 @@ class _DuelEditors extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             context.t(
-              'سرعة كتابته على حسب مستواك المختار: مبتدئ بالراحة، متوسط أسرع، متقدم سريع جدًا.',
-              'Typing speed matches your level: beginner slow, intermediate faster, advanced very fast.',
+              'بيكتب حرف حرف بهدوء على حسب مستواك: مبتدئ أبطأ، ومتقدم أسرع شوية من غير قفزات.',
+              'Types calmly character by character: beginner slower, advanced a little faster, never in jumps.',
             ),
             style: GoogleFonts.ibmPlexSansArabic(
               color: Colors.white70,

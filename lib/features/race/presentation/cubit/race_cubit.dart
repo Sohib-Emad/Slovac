@@ -210,13 +210,28 @@ class RaceCubit extends Cubit<RaceState> {
   /// Timer for the ghost typing character by character in its live editor.
   Timer? _ghostTimer;
 
-  /// Ghost typing speed in characters per tick according to the student's level:
-  /// beginner relaxed, intermediate faster, advanced fast.
-  static int ghostCharsPerTick(RaceDifficulty difficulty) =>
+  /// Ghost typing pace: always exactly one character per pulse,
+  /// with the pulse interval shrinking by level. Beginner types
+  /// about 2.4 characters per second, intermediate about 3.3, and
+  /// advanced about 5.3, so even the fastest ghost visibly types
+  /// character by character instead of jumping in chunks.
+  static Duration ghostTickInterval(RaceDifficulty difficulty) =>
       switch (difficulty) {
-        RaceDifficulty.easy => 2,
-        RaceDifficulty.medium => 5,
-        RaceDifficulty.fast => 11,
+        RaceDifficulty.easy => const Duration(milliseconds: 420),
+        RaceDifficulty.medium => const Duration(milliseconds: 300),
+        RaceDifficulty.fast => const Duration(milliseconds: 190),
+      };
+
+  /// Thinking-pause multiplier after the last typed character:
+  /// a longer pause at line ends, a shorter one after braces,
+  /// brackets, and semicolons, so the ghost reads like a person
+  /// pausing to think rather than a machine pouring text.
+  static double ghostPauseMultiplier(String lastTypedChar) =>
+      switch (lastTypedChar) {
+        '\n' => 3,
+        '{' || '}' || '(' || ')' || ';' => 2,
+        ' ' => 1.4,
+        _ => 1,
       };
 
   /// Short sample solution code for each topic that the ghost types in front of the student.
@@ -376,77 +391,89 @@ cout << dp[n];''',
     emit(RaceState(difficulty: state.difficulty, problems: state.problems));
   }
 
-  /// Running-race ticks: every second the player and ghost advance on
-  /// the two bars, the timer decreases, and solved problems and points update,
-  /// until one of them reaches the end or time runs out and the race ends.
+  /// Running-race ticks: every second the timer decreases and the
+  /// race ends on time or when the player finishes. Ghost progress
+  /// is not advanced here at all; it is derived from the ghost's
+  /// typed characters in [_runGhostTyping], so its bar, solved
+  /// count, and points can never jump ahead of its visible code.
   void _runTick() {
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       final seconds = state.seconds + 1;
-
-      // Simple sinusoidal wobble making both sides' rhythm natural, not perfectly regular,
-      // while progress always stays forward.
-      final ghostWobble =
-          .0022 * math.sin(seconds * .78) + .001 * math.sin(seconds * .31);
-      final ghost = (state.ghostProgress +
-              _repository.ghostSpeed(state.difficulty) +
-              ghostWobble)
-          .clamp(0.0, 1.0);
-      // Player progress is real: it only moves when they submit a problem themselves.
-      final player = state.playerProgress;
-      final playerSolved = state.playerSolved;
-      final ghostSolved =
-          (ghost * problems.length).floor().clamp(0, problems.length);
-      final playerPoints = state.playerPoints;
-      final ghostPoints =
-          problems.take(ghostSolved).fold(0, (sum, p) => sum + p.points);
-
       // The timer decreases at a simulation rate faster than real time (150 seconds
       // per tick) so the two-hour race ends in under a minute of trial.
       final remaining = math.max(0, state.remainingSeconds - 150);
-
-      // Race end: one side reaching the track end, time running
-      // out, or a safety limit on simulation time so it does not drag on endlessly.
       final ended =
-          player >= 1 || ghost >= 1 || remaining == 0 || seconds >= 75;
-
+          state.playerProgress >= 1 || remaining == 0 || seconds >= 75;
       emit(
         state.copyWith(
           seconds: seconds,
           remainingSeconds: remaining,
-          playerProgress: player,
-          ghostProgress: ghost,
-          playerSolved: playerSolved,
-          ghostSolved: ghostSolved,
-          playerPoints: playerPoints,
-          ghostPoints: ghostPoints,
         ),
       );
       if (ended) {
         timer.cancel();
+        _ghostTimer?.cancel();
         _emitFinished();
       }
     });
   }
 
-  /// Ghost typing ticks: characters appear in its editor every quarter second at its
-  /// level's speed, and when its code completes it starts a new problem from zero.
+  /// Ghost typing: one character per pulse at the level's calm
+  /// interval, with thinking pauses after line ends and braces.
+  /// Progress is (solved problems + current code fraction) over
+  /// the problem count, so finishing a code block moves the bar
+  /// continuously into the next problem with no jump, and a solve
+  /// is recorded only when the last character is typed.
   void _runGhostTyping() {
     _ghostTimer?.cancel();
-    _ghostTimer = Timer.periodic(const Duration(milliseconds: 250), (timer) {
-      if (state.phase != RacePhase.running) {
-        timer.cancel();
-        return;
-      }
+    void schedule() {
+      if (state.phase != RacePhase.running) return;
       final full = state.ghostFullCode;
-      // A natural thinking pause at a line end: the ghost looks alive, not a machine.
-      final atLineEnd = state.ghostTypedChars > 0 &&
-          state.ghostTypedChars < full.length &&
-          full[state.ghostTypedChars - 1] == '\n';
-      if (atLineEnd && state.seconds % 2 == 0) return;
-      var next = state.ghostTypedChars + ghostCharsPerTick(state.difficulty);
-      if (next >= full.length) next = 0;
-      emit(state.copyWith(ghostTypedChars: next));
-    });
+      final lastChar =
+          state.ghostTypedChars > 0 && state.ghostTypedChars <= full.length
+              ? full[state.ghostTypedChars - 1]
+              : '';
+      final delay =
+          ghostTickInterval(state.difficulty) * ghostPauseMultiplier(lastChar);
+      _ghostTimer = Timer(delay, () {
+        if (state.phase != RacePhase.running) return;
+        final code = state.ghostFullCode;
+        final next = state.ghostTypedChars + 1;
+        if (next >= code.length) {
+          // Last character typed: the solve lands now, the editor
+          // resets for the next problem, and progress stays at the
+          // same point it had just reached.
+          final solved = (state.ghostSolved + 1).clamp(0, problems.length);
+          emit(
+            state.copyWith(
+              ghostTypedChars: 0,
+              ghostSolved: solved,
+              ghostPoints: problems
+                  .take(solved)
+                  .fold<int>(0, (sum, p) => sum + p.points),
+              ghostProgress: problems.isEmpty ? 0 : solved / problems.length,
+            ),
+          );
+          if (solved >= problems.length) {
+            _timer?.cancel();
+            _emitFinished();
+            return;
+          }
+        } else {
+          emit(
+            state.copyWith(
+              ghostTypedChars: next,
+              ghostProgress: problems.isEmpty
+                  ? 0
+                  : (state.ghostSolved + next / code.length) / problems.length,
+            ),
+          );
+        }
+        schedule();
+      });
+    }
+
+    schedule();
   }
 
   /// Builds the end report from the current state and emits the finished state,
