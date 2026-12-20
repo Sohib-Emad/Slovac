@@ -1,14 +1,14 @@
-// حقل إدخال Slovac الموحّد: عنوان فوق حقل على شكل كبسولة.
-// شكل الحقل نفسه (الاستدارة والحدود) يأتي من inputDecorationTheme في الثيم،
-// فلا حاجة لتكرار التنسيق في كل شاشة.
+// Slovac's unified input field: a label above a pill-shaped field.
+// The field's own shape (rounding and borders) comes from inputDecorationTheme
+// in the theme, so there is no need to repeat styling on every screen.
 
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
 /// Pill text field with label above; password fields get a visibility toggle.
-/// حقل نصي على شكل كبسولة مع عنوان فوقه.
-/// حقول كلمة المرور (obscure) تحصل تلقائيًّا على زر إظهار/إخفاء.
+/// A pill-shaped text field with a label above it.
+/// Password fields (obscure) automatically get a show/hide button.
 class SlovacTextField extends StatefulWidget {
   const SlovacTextField({
     super.key,
@@ -26,10 +26,10 @@ class SlovacTextField extends StatefulWidget {
   final String label;
   final TextEditingController controller;
   final String? hint;
-  // obscure=true لحقول كلمة المرور: يخفي النص المكتوب ويضيف زر العين.
+  // obscure=true is for password fields: it hides the typed text and adds the eye button.
   final bool obscure;
   final TextInputType? keyboardType;
-  // دالة التحقق: ترجع نص الخطأ لعرضه، أو null إذا كان الإدخال سليمًا (مع Form).
+  // Validator: returns the error text to show, or null if the input is valid (with Form).
   final String? Function(String?)? validator;
   final IconData? icon;
   final TextInputAction? textInputAction;
@@ -39,10 +39,10 @@ class SlovacTextField extends StatefulWidget {
   State<SlovacTextField> createState() => _SlovacTextFieldState();
 }
 
-// الحالة الداخلية الوحيدة هنا: هل كلمة المرور مخفية الآن أم ظاهرة؟
-// لهذا السبب الودجت Stateful رغم بساطته.
+// The only internal state here: is the password currently hidden or visible?
+// That is why the widget is Stateful despite its simplicity.
 class _SlovacTextFieldState extends State<SlovacTextField> {
-  // تبدأ مخفية إذا كان الحقل حقل كلمة مرور أصلًا، وظاهرة في غير ذلك.
+  // Starts hidden if the field is a password field, visible otherwise.
   late bool _hidden = widget.obscure;
 
   @override
@@ -55,10 +55,10 @@ class _SlovacTextFieldState extends State<SlovacTextField> {
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
-        // الحقل نفسه؛ تنسيقه البصري يأتي من الثيم العام كما ذكرنا أعلى الملف.
+        // The field itself; its visual styling comes from the global theme, as noted at the top of the file.
         TextFormField(
           controller: widget.controller,
-          // الإخفاء الفعلي للنص يتبع حالة _hidden الحالية.
+          // Actual text hiding follows the current _hidden state.
           obscureText: _hidden,
           keyboardType: widget.keyboardType,
           validator: widget.validator,
@@ -67,8 +67,8 @@ class _SlovacTextFieldState extends State<SlovacTextField> {
           decoration: InputDecoration(
             hintText: widget.hint,
             prefixIcon: widget.icon == null ? null : Icon(widget.icon),
-            // زر العين يظهر فقط في حقول كلمة المرور، والضغط عليه يقلب _hidden
-            // عبر setState فتتحدّث الأيقونة والتلميح وإخفاء النص معًا في إعادة بناء واحدة.
+            // The eye button appears only in password fields, and tapping it flips _hidden
+            // via setState so the icon, tooltip, and text hiding update together in one rebuild.
             suffixIcon: widget.obscure
                 ? IconButton(
                     tooltip: _hidden ? 'إظهار الباسورد' : 'إخفاء الباسورد',

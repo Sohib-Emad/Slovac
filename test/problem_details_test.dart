@@ -1,6 +1,6 @@
-// اختبارات نصوص المسائل الكاملة ومساحة الكود بعد إصلاح رفض صهيب:
-// كل مسألة من الاثنتي عشرة لها نص ومثال مشروح وقيود وتلميحات وقالب
-// خاص، ومساحة الكود تعرض النص والمشهد الحقيقي لا وصفًا له.
+// Tests for the full problem statements and code workspace after the
+// fix for Sohib's rejection: each of the twelve problems has a statement,
+// an explained example, constraints, hints, and its own template, and the workspace shows the statement and the real scene, not a description of it.
 import 'dart:convert';
 import 'dart:io';
 
@@ -16,13 +16,13 @@ import 'package:slovac/features/problem_statement/presentation/pages/problem_sta
 import 'package:slovac/features/problem_statement/presentation/widgets/visual_scene_view.dart';
 import 'package:slovac/features/workspace/presentation/pages/workspace_page.dart';
 
-/// بيانات المسائل كما هي مخزنة في قاعدة البيانات (نسخة التيست).
+/// Problem data exactly as stored in the database (the test copy).
 Map<String, dynamic> _details() {
   final raw = File('test/fixtures/problem_details.json').readAsStringSync();
   return jsonDecode(raw) as Map<String, dynamic>;
 }
 
-/// مستودع يجمع نص المسألة الكامل ومشاهدها كما في قاعدة البيانات.
+/// Repository combining the full problem statement and its scenes, as in the database.
 class FixtureProblemRepository implements ProblemStatementRepository {
   const FixtureProblemRepository();
 
@@ -65,8 +65,10 @@ class FixtureProblemRepository implements ProblemStatementRepository {
       hints: [for (final h in details['hints'] as List) '$h'],
       starterCpp: details['starter_cpp'] as String,
       starterPython: details['starter_py'] as String,
+      starterJava: details['starter_java'] as String,
       solutionCpp: details['solution_cpp'] as String,
       solutionPython: details['solution_py'] as String,
+      solutionJava: details['solution_java'] as String,
       steps: parseVisualSteps(scenes[problemId]),
       referenceCode: details['starter_cpp'] as String,
       mistakes: const [CommonMistake(text: 'خطأ شائع', result: 'WA')],
@@ -95,6 +97,8 @@ void main() {
         'starter_py',
         'solution_cpp',
         'solution_py',
+        'starter_java',
+        'solution_java',
       ]) {
         expect(
           (d[field] as String).trim().length,
@@ -104,22 +108,36 @@ void main() {
       }
       expect((d['hints'] as List).length, 4,
           reason: '${entry.key} أربعة تلميحات');
-      // القالب يقرأ مدخلات المسألة فعلًا ولا يحتوي TODO عامًا.
+      // The template actually reads the problem's input and has no generic TODO.
       expect(d['starter_cpp'], contains('cin'),
           reason: '${entry.key} قالب C++ يقرأ المدخلات');
       expect(d['starter_cpp'], isNot(contains('TODO')));
       expect(d['starter_py'], contains('sys.stdin'));
-      // القالب هيكل لا حل كامل: خطوة الحل متروكة بتعليق «اكتب هنا».
+      // The template is a skeleton, not a full solution: the solution step is left as a 'write here' comment.
       expect(d['starter_cpp'], contains('اكتب هنا'),
           reason: '${entry.key} القالب يترك خطوة الحل للطالب');
       expect(d['solution_cpp'], isNot(contains('اكتب هنا')));
     }
-    // قوالب المسائل مختلفة فعلًا لا قالب واحد مكرر.
+    // The problem templates genuinely differ, not one repeated template, in C++ and Java.
     final starters = {
       for (final d in details.values)
         (d as Map<String, dynamic>)['starter_cpp'] as String,
     };
     expect(starters.length, 12);
+    final javaStarters = {
+      for (final d in details.values)
+        (d as Map<String, dynamic>)['starter_java'] as String,
+    };
+    expect(javaStarters.length, 12);
+    final javaSolutions = {
+      for (final d in details.values)
+        (d as Map<String, dynamic>)['solution_java'] as String,
+    };
+    expect(javaSolutions.length, 12);
+    // The Java solution for the point-covering problem is greedy, not a DP solution.
+    final cover = details['1829G'] as Map<String, dynamic>;
+    expect(cover['solution_java'], contains('coverUntil'));
+    expect(cover['solution_java'], isNot(contains('dp[')));
   });
 
   testWidgets('شاشة مسألة 1846E تعرض النص الكامل والمثال والقيود والمشهد',
@@ -170,17 +188,17 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    // النص الحقيقي للمسألة لا جملة عامة.
+    // The problem's real statement, not a generic sentence.
     expect(find.textContaining('نشاطان يتعارضان'), findsOneWidget);
     expect(find.textContaining('ارجع للشرح البصري لو نسيت'), findsNothing);
-    // المشهد الجرافيكي نفسه داخل المساحة مع تنقل بين إطاراته.
+    // The graphic scene itself inside the workspace, with navigation between its frames.
     expect(find.byType(VisualSceneView), findsOneWidget);
     expect(find.text('شغّل المشهد'), findsOneWidget);
     expect(find.text('افتح الشرح الكامل'), findsOneWidget);
-    // عدّاد التلميحات بترتيبه الصحيح، والمقفول لا يكشف نصه.
+    // The hint counter in its correct order, and locked hints do not reveal their text.
     expect(find.text('0 من 4'), findsOneWidget);
     expect(find.textContaining('التلميح مقفول'), findsWidgets);
-    // قالب المحرر خاص بالأنشطة: متغيراتها وترتيبها بالنهاية.
+    // The editor template is specific to the activities: their variables and their ordering by end time.
     expect(find.textContaining('activities'), findsWidgets);
     expect(find.textContaining('last_end'), findsWidgets);
     expect(find.textContaining('TODO'), findsNothing);

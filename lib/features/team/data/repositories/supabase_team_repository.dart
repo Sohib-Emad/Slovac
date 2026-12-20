@@ -1,28 +1,28 @@
-// الفريق الحقيقي من Supabase: إنشاء فريق، الانضمام بكود دعوة،
-// إضافة أعضاء بالهاندل، وتقدم الأعضاء وأضعف موضوع لكل منهم
-// محسوب من تسليماتهم عبر دالة team_progress الآمنة (تجميعات
-// فقط، للأعضاء والكوتش). المستخدم الجديد يرى نفسه فقط بتقدم
-// صفر، وعند فشل الشبكة يصل الخطأ للشاشة مع إعادة محاولة.
+// Real team from Supabase: creating a team, joining with an invite code,
+// adding members by handle, and members' progress and each one's weakest topic
+// computed from their submissions via the secure team_progress function (aggregates
+// only, for members and the coach). A new user sees only themselves with zero
+// progress, and on network failure the error reaches the screen with a retry.
 
 import '../../../../core/supabase/supabase_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/team_student.dart';
 import '../../domain/repositories/team_repository.dart';
 
-/// مصدر فريق حقيقي من Supabase فقط.
+/// Real team source from Supabase only.
 class SupabaseTeamRepository implements TeamRepository {
   const SupabaseTeamRepository();
 
-  /// كود دعوة فريق المستخدم الحالي بعد تحميله أو إنشائه.
+  /// Current user's team invite code after loading or creating it.
   static String? _inviteCode;
 
-  /// معرّف فريق المستخدم الحالي.
+  /// Current user's team ID.
   static int? _teamId;
 
   @override
   String get inviteLink {
-    // الرابط الحقيقي من أصل الموقع الحالي (النفق أو أي دومين
-    // مستقبلي) + مسار الانضمام بكود الفريق من قاعدة البيانات.
+    // The real link from the current site origin (the tunnel or any future
+    // domain) + the join path with the team code from the database.
     final origin = Uri.base.origin;
     final code = _inviteCode;
     if (code == null || code.isEmpty) return '$origin/join';
@@ -44,7 +44,7 @@ class SupabaseTeamRepository implements TeamRepository {
       final students = <TeamStudent>[];
       for (final (index, row) in (rows as List).indexed) {
         final solved = (row['solved_count'] as num?)?.toInt() ?? 0;
-        // التقدم: نسبة المحلول إلى هدف أسبوعي من 10 مسائل.
+        // Progress: solved ratio against a weekly goal of 10 problems.
         final progress = (solved / 10).clamp(0.0, 1.0);
         students.add(
           TeamStudent(
@@ -94,8 +94,8 @@ class SupabaseTeamRepository implements TeamRepository {
     );
   }
 
-  /// فريق المستخدم الحالي؛ يُنشأ تلقائيًا أول مرة حتى تعمل
-  /// الشاشة من بيانات حقيقية فورًا.
+  /// Current user's team; created automatically the first time so the
+  /// screen works from real data immediately.
   Future<int?> _ensureTeam() async {
     if (_teamId != null) return _teamId;
     final client = SupabaseConfig.client;
@@ -114,7 +114,7 @@ class SupabaseTeamRepository implements TeamRepository {
     return _teamId;
   }
 
-  /// وصف عربي قصير لآخر نشاط من وقت آخر تسليم.
+  /// Short Arabic description of last activity from the last submission time.
   String _lastActivityLabel(String? iso) {
     final time = iso == null ? null : DateTime.tryParse(iso);
     if (time == null) return 'لسه مبدأش';

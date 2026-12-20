@@ -1,11 +1,11 @@
-// لقطة حالة إعداد الحساب: اختيارات المتدرب ونتيجة إنشاء الخطة الأولى.
+// Snapshot of the account-setup state: the trainee's choices and the result of creating the first plan.
 
 part of 'onboarding_cubit.dart';
 
-/// مراحل إرسال الإعداد: قبل الإرسال، أثناءه، نجاحه، أو فشله.
+/// Setup-submission phases: before sending, while sending, success, or failure.
 enum OnboardingStatus { initial, loading, success, failure }
 
-/// حالة غير قابلة للتغيير، وكل قيمها تنعكس على عناصر الشاشة مباشرة.
+/// Immutable state, and all its values are reflected directly in the screen elements.
 class OnboardingState extends Equatable {
   const OnboardingState({
     this.level = 'متوسط',
@@ -16,29 +16,29 @@ class OnboardingState extends Equatable {
     this.plan,
   });
 
-  /// المستوى المختار: مبتدئ أو متوسط أو متقدم، والافتراضي «متوسط»
-  /// كما في الفريم حيث خيار المتوسط مميَّز بالليموني.
+  /// Chosen level: beginner, intermediate, or advanced, with "intermediate" as the default
+  /// as in the frame, where the intermediate option is highlighted in lime.
   final String level;
 
-  /// اسم المستخدم على Codeforces كما كتبه المتدرب.
+  /// Codeforces username as the trainee typed it.
   final String handle;
 
-  /// ساعات التدريب الأسبوعية بين 2 و20، والافتراضي 8 كما في الفريم.
+  /// Weekly training hours between 2 and 20, default 8 as in the frame.
   final int weeklyHours;
 
-  /// مرحلة إرسال الإعداد الحالية.
+  /// Current setup-submission phase.
   final OnboardingStatus status;
 
-  /// رسالة تحقق أو خطأ عربية تظهر أسفل النموذج، أو null.
+  /// Arabic validation or error message shown below the form, or null.
   final String? message;
 
-  /// الخطة الأولى بعد إنشائها بنجاح، أو null قبل ذلك.
+  /// The first plan after it is created successfully, or null before that.
   final TrainingPlan? plan;
 
-  /// هل جارٍ إنشاء الخطة الآن؟
+  /// Is the plan being created right now?
   bool get isLoading => status == OnboardingStatus.loading;
 
-  /// نسخة جديدة من الحالة مع تغيير الحقول الممرَّرة فقط.
+  /// A new copy of the state with only the passed fields changed.
   OnboardingState copyWith({
     String? level,
     String? handle,

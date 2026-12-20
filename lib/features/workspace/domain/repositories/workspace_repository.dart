@@ -1,24 +1,24 @@
-// عقد خدمات مساحة الكود: تشغيل الأمثلة والإدخال المخصص والإرسال.
+// Contract for code-workspace services: running examples, custom input, and submitting.
 //
-// التنفيذ الحالي حكم حقيقي: تنفيذ فعلي للكود على حالات اختبار
-// المسألة، وطبقة العرض تعتمد على هذا العقد فقط.
+// The current implementation is real judging: actual code execution on the problem's
+// test cases, and the presentation layer depends only on this contract.
 
 import '../entities/workspace_result.dart';
 
-/// واجهة عمليات المحكّم التي تحتاجها شاشة مساحة الكود.
+/// Interface for the judge operations the code-workspace screen needs.
 abstract interface class WorkspaceRepository {
-  /// يشغّل الحل على أمثلة المسألة ويعيد نتيجته.
+  /// Runs the solution on the problem's examples and returns its result.
   ///
-  /// [code] نص الحل الحالي و[language] اسم لغة البرمجة المختارة.
+  /// [code] is the current solution text and [language] is the chosen programming language's name.
   Future<WorkspaceResult> runSamples(
     String code,
     String language, {
     String problemCode = '1730C',
   });
 
-  /// يشغّل الحل على إدخال مخصص كتبه المستخدم بنفسه.
+  /// Runs the solution on custom input the user typed themselves.
   ///
-  /// [input] نص الإدخال بصيغة المسألة نفسها: n m ثم الطرق ثم s t.
+  /// [input] is the input text in the problem's own format: n m, then the roads, then s t.
   Future<WorkspaceResult> runCustom(
     String code,
     String language,
@@ -26,7 +26,7 @@ abstract interface class WorkspaceRepository {
     String problemCode = '1730C',
   });
 
-  /// يرسل الحل للتحكيم الكامل ويعيد الحكم النهائي.
+  /// Submits the solution for full judging and returns the final verdict.
   Future<WorkspaceResult> submit(
     String code,
     String language, {

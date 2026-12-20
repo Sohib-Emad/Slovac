@@ -1,9 +1,9 @@
-// شاشة إعداد الحساب، منفَّذة على فريم Figma «07 Onboarding — Haneen».
+// Account-setup screen, implemented from the Figma frame "07 Onboarding — Haneen".
 //
-// التخطيط كما في الفريم: هيكل التطبيق المشترك وعنصر «التدريب» نشط
-// في السايدبار، ثم مؤشر خطوات أربع، وصف فيه كارت الهاندل والساعات
-// يمينًا وكارت المستوى الأوسع يسارًا، وأسفلًا كارت أسود عريض بأول
-// خطة وزر «ابدأ الخطة». على الشاشات الضيقة تترتب الكروت عموديًا.
+// Layout as in the frame: the shared app scaffold with the "Training" item active
+// in the sidebar, then a four-step indicator, and a row with the handle-and-hours card
+// on the right and the wider level card on the left, and below, a wide black card with the first
+// plan and a "Start the plan" button. On narrow screens the cards stack vertically.
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -17,7 +17,7 @@ import '../../../../core/widgets/bento_card.dart';
 import '../../data/repositories/supabase_onboarding_repository.dart';
 import '../cubit/onboarding_cubit.dart';
 
-/// نقطة دخول شاشة الإعداد: تنشئ الـ Cubit مع مستودع Supabase.
+/// Setup screen entry point: creates the Cubit with the Supabase repository.
 class OnboardingPage extends StatelessWidget {
   const OnboardingPage({super.key});
 
@@ -28,8 +28,8 @@ class OnboardingPage extends StatelessWidget {
       );
 }
 
-/// جسم الشاشة: عند نجاح إنشاء الخطة ينتقل للوحة التحكم،
-/// ويعيد بناء الكروت مع كل تغيير في الاختيارات.
+/// Screen body: on successful plan creation it moves to the dashboard,
+/// and rebuilds the cards with every change in the choices.
 class _OnboardingView extends StatefulWidget {
   const _OnboardingView();
 
@@ -38,7 +38,7 @@ class _OnboardingView extends StatefulWidget {
 }
 
 class _OnboardingViewState extends State<_OnboardingView> {
-  /// متحكم حقل الهاندل، يبدأ فارغًا ليكتب المتدرب هاندله هو.
+  /// Handle-field controller, starting empty so the trainee types their own handle.
   final _handleController = TextEditingController();
 
   @override
@@ -50,14 +50,14 @@ class _OnboardingViewState extends State<_OnboardingView> {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<OnboardingCubit, OnboardingState>(
-      // الانتقال يحدث مرة واحدة لحظة نجاح إنشاء الخطة.
+      // Navigation happens once, at the moment plan creation succeeds.
       listenWhen: (previous, current) =>
           previous.status != current.status &&
           current.status == OnboardingStatus.success,
       listener: (context, state) => context.go(AppRoutes.dashboard),
       builder: (context, state) {
         return AppShell(
-          // الفريم يميّز عنصر «التدريب» في السايدبار أثناء الإعداد.
+          // The frame highlights the "Training" item in the sidebar during setup.
           activeRoute: AppRoutes.training,
           title: 'إعداد حسابك',
           subtitle: 'ثلاث خطوات صغيرة، وبعدها أول خطة تدريب على مقاسك.',
@@ -112,8 +112,8 @@ class _OnboardingViewState extends State<_OnboardingView> {
   }
 }
 
-/// مؤشر الخطوات الأربع أعلى الشاشة: الأولى نشطة بالليموني
-/// والباقي كبسولات رمادية، من اليمين لليسار كما في الفريم.
+/// Four-step indicator at the top of the screen: the first active in lime
+/// and the rest gray pills, from right to left as in the frame.
 class _StepsIndicator extends StatelessWidget {
   const _StepsIndicator();
 
@@ -145,8 +145,8 @@ class _StepsIndicator extends StatelessWidget {
   }
 }
 
-/// كارت الهاندل وساعات التدريب: حقل اسم المستخدم على Codeforces
-/// وسلايدر بنفسجي للساعات الأسبوعية بين 2 و20.
+/// Handle-and-training-hours card: a Codeforces username field
+/// and a violet slider for weekly hours between 2 and 20.
 class _HandleAndHoursCard extends StatelessWidget {
   const _HandleAndHoursCard({required this.state, required this.controller});
 
@@ -165,7 +165,7 @@ class _HandleAndHoursCard extends StatelessWidget {
             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 14),
-          // الهاندل نص إنجليزي دائمًا، فيُكتب ويُعرض باتجاه LTR.
+          // The handle is always English text, so it is typed and displayed in LTR direction.
           Directionality(
             textDirection: TextDirection.ltr,
             child: TextField(
@@ -222,7 +222,7 @@ class _HandleAndHoursCard extends StatelessWidget {
               onChanged: (value) => cubit.setWeeklyHours(value.round()),
             ),
           ),
-          // طرفا السلايدر كما في الفريم: 2h يمينًا و20h يسارًا.
+          // Slider ends as in the frame: 2h on the right and 20h on the left.
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -236,13 +236,13 @@ class _HandleAndHoursCard extends StatelessWidget {
   }
 }
 
-/// كارت اختيار المستوى: ثلاثة خيارات، والمختار مميَّز بالليموني.
+/// Level-selection card: three options, with the chosen one highlighted in lime.
 class _LevelCard extends StatelessWidget {
   const _LevelCard({required this.state});
 
   final OnboardingState state;
 
-  /// خيارات المستوى ووصف كل منها كما في الفريم حرفيًا.
+  /// Level options and the description of each, exactly as in the frame.
   static const _levels = [
     ('مبتدئ', 'لسه بتعلم الأساسيات'),
     ('متوسط', 'بحل مسائل 1200-1600'),
@@ -300,7 +300,7 @@ class _LevelCard extends StatelessWidget {
   }
 }
 
-/// خيار مستوى واحد قابل للضغط: الاسم ووصفه، والليموني عند الاختيار.
+/// One tappable level option: the name and its description, lime when selected.
 class _LevelOption extends StatelessWidget {
   const _LevelOption({
     required this.level,
@@ -354,12 +354,12 @@ class _LevelOption extends StatelessWidget {
   }
 }
 
-/// الكارت الأسود العريض بأول خطة: ثلاثة أسابيع وزر «ابدأ الخطة»
-/// الليموني في الطرف المقابل كما في الفريم.
+/// The wide black card with the first plan: three weeks and the lime "Start the plan" button
+/// at the opposite end as in the frame.
 class _FirstPlanCard extends StatelessWidget {
   const _FirstPlanCard();
 
-  /// أسطر أسابيع الخطة كما تظهر في الفريم حرفيًا.
+  /// Plan-week lines exactly as they appear in the frame.
   static const _weeks = [
     'أسبوع 1: أساسيات DP بالشرح البصري — 6 مسائل',
     'أسبوع 2: Graphs و BFS — 5 مسائل + سباق شبح',
@@ -394,7 +394,7 @@ class _FirstPlanCard extends StatelessWidget {
       ],
     );
     final button = FilledButton(
-      // أثناء إنشاء الخطة يُعطَّل الزر حتى لا يُرسَل الطلب مرتين.
+      // While the plan is being created the button is disabled so the request is not sent twice.
       onPressed: isLoading ? null : cubit.createPlan,
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.lime,
@@ -434,10 +434,9 @@ class _FirstPlanCard extends StatelessWidget {
   }
 }
 
-
-/// اختيار بداية المسار حسب مستوى الطالب قبل إعداد الخطة:
-/// مبتدئ من الأساسيات، أو اختيار موضوع من الخريطة، أو متقدم
-/// يحل مباشرة أو يراجع بسرعة.
+/// Choosing the path start according to the student's level before plan setup:
+/// beginner from the basics, or choosing a topic from the map, or advanced
+/// solving directly or reviewing quickly.
 class _StartChoiceCard extends StatelessWidget {
   const _StartChoiceCard();
 

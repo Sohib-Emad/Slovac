@@ -1,12 +1,12 @@
-// ثوابت مسارات التنقّل لكل شاشات Slovac الست عشرة إضافة إلى شاشة البداية.
-// تجميعها هنا يمنع كتابة نصوص المسارات يدويًّا في الشاشات، فلا تحدث أخطاء
-// إملائية صامتة، وأي تعديل في مسار يتمّ في مكان واحد فقط.
+// Navigation route constants for all sixteen Slovac screens plus the splash screen.
+// Grouping them here prevents hand-typing route strings in screens, so there are
+// no silent typos, and any route change happens in exactly one place.
 
 /// Route paths for all 16 screens + splash.
-/// كل مسارات التطبيق كثوابت نصية؛ استخدمها دائمًا بدل كتابة المسار يدويًّا،
-/// مثل: context.go(AppRoutes.dashboard).
+/// All app routes as string constants; always use them instead of typing a
+/// route by hand, e.g. context.go(AppRoutes.dashboard).
 abstract final class AppRoutes {
-  // شاشات صهيب: البداية، صفحة الهبوط، المصادقة، وقواعد التصميم.
+  // Sohib's screens: splash, landing, auth, and design rules.
   static const splash = '/';
   static const landing = '/landing';
   static const signIn = '/sign-in';
@@ -15,8 +15,8 @@ abstract final class AppRoutes {
   static const resetPassword = '/reset-password';
   static const designRules = '/design-rules';
 
-  // شاشات باقي الفريق: كلها مبنية ومساراتها تفتح صفحاتها الحقيقية،
-  // وأي مسار غير معروف يعرض صفحة «غير موجود» (404) في الراوتر.
+  // The rest of the team's screens: all built, and their routes open their real
+  // pages; any unknown route shows the "not found" page (404) in the router.
   static const dashboard = '/dashboard';
   static const problems = '/problems';
   static const problemStatement = '/problem-statement';
@@ -27,7 +27,7 @@ abstract final class AppRoutes {
   static const team = '/team';
   static const joinTeam = '/join';
   static const onboarding = '/onboarding';
-  // مسار التعلم المتدرج من الأساسيات إلى ICPC وشاشة الدرس الواحد.
+  // The graduated learning path from the basics to ICPC, and the single-lesson screen.
   static const learning = '/learning';
   static const lesson = '/lesson';
 }

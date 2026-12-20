@@ -1,8 +1,8 @@
 // =============================================================================
-// صفحة «غير موجودة» (404) لمنصة Slovac
+// "Not found" page (404) for the Slovac platform
 // -----------------------------------------------------------------------------
-// تظهر عند فتح رابط أو مسار غير معروف. بدل رسالة خطأ جافة، يستقبل
-// Slo المستخدم برقم 404 ضخم وزر واضح يعيده إلى الصفحة الرئيسية.
+// Shown when opening an unknown link or route. Instead of a dry error message, Slo greets
+// the user with a huge 404 number and a clear button returning them to the home page.
 // =============================================================================
 
 import 'package:flutter/material.dart';
@@ -15,17 +15,17 @@ import '../../../../core/widgets/buttons.dart';
 import '../../../../core/widgets/slo_mascot.dart';
 
 /// Page not found (404) with Slo.
-/// صفحة الخطأ 404 بهوية Slovac.
+/// 404 error page with the Slovac identity.
 ///
-/// تعرض التميمة Slo ورقم 404 ضخمًا ورسالة ودودة، وزرًا واحدًا
-/// للعودة إلى صفحة الهبوط.
+/// Shows the mascot Slo, a huge 404 number, a friendly message, and one button
+/// to return to the landing page.
 class NotFoundPage extends StatelessWidget {
   const NotFoundPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // المحتوى كله في منتصف الشاشة عموديًا وأفقيًا، بحشوة تحميه من
-    // الحواف على الشاشات الضيقة.
+    // All content centered vertically and horizontally on screen, with padding protecting it from
+    // the edges on narrow screens.
     return Scaffold(
       body: Center(
         child: Padding(
@@ -33,11 +33,11 @@ class NotFoundPage extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Slo كبيرًا كوجه ودود للصفحة بدل أيقونة خطأ تقليدية.
+              // Slo large as a friendly face for the page instead of a traditional error icon.
               const SloMascot(size: 170),
               const SizedBox(height: 12),
-              // الرقم 404 ضخم بخط Cairo، وباتجاه LTR صريح لأنه رقم
-              // جدولي لا يجب أن يتأثر باتجاه الواجهة العربي.
+              // The 404 number huge in Cairo font, in explicit LTR direction because it is a tabular
+              // number that must not be affected by the Arabic UI direction.
               Directionality(
                 textDirection: TextDirection.ltr,
                 child: Text(
@@ -50,15 +50,15 @@ class NotFoundPage extends StatelessWidget {
                   ),
                 ),
               ),
-              // رسالة خفيفة تشرح ما حدث دون مصطلحات تقنية مخيفة.
+              // A light message explaining what happened without scary technical terms.
               Text(
                 'الصفحة دي مش موجودة… سلو دّور عليها في كل حتة!',
                 style: TextStyle(color: context.subText, fontSize: 18),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 28),
-              // الإجراء الوحيد في الصفحة: العودة للرئيسية مع استبدال
-              // المسار الحالي (go) حتى لا يرجع المستخدم للرابط الخاطئ.
+              // The page's only action: return home while replacing
+              // the current route (go) so the user does not go back to the wrong link.
               PrimaryButton(
                 label: 'ارجع للرئيسية',
                 icon: Icons.home_rounded,

@@ -1,5 +1,5 @@
-// Cubit إعداد الحساب: يدير اختيارات المستوى والهاندل والساعات،
-// ويتحقق من الهاندل، وينشئ الخطة الأولى عند الضغط على «ابدأ الخطة».
+// Account-setup Cubit: manages the level, handle, and hours choices,
+// validates the handle, and creates the first plan when "Start the plan" is pressed.
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,15 +9,15 @@ import '../../domain/repositories/onboarding_repository.dart';
 
 part 'onboarding_state.dart';
 
-/// يدير حالة شاشة الإعداد ويرسل الاختيارات للمستودع لإنشاء الخطة.
+/// Manages the setup screen state and sends the choices to the repository to create the plan.
 class OnboardingCubit extends Cubit<OnboardingState> {
   OnboardingCubit(this._repository) : super(const OnboardingState());
 
   final OnboardingRepository _repository;
 
-  /// تحقق موحّد من اسم المستخدم: يبدأ بحرف إنجليزي ويضم حروفًا
-  /// وأرقامًا وشرطة سفلية، وطوله من 3 إلى 16 حرفًا. يعيد رسالة
-  /// الخطأ العربية أو null عند سلامة الاسم.
+  /// Unified username validation: starts with an English letter and contains letters,
+  /// digits, and underscores, with a length of 3 to 16 characters. Returns the Arabic
+  /// error message or null when the name is valid.
   static String? validateHandle(String value) {
     final handle = value.trim().replaceFirst(RegExp(r'^@'), '');
     if (handle.isEmpty) return 'اكتب اسم المستخدم عشان نكمل';
@@ -30,15 +30,15 @@ class OnboardingCubit extends Cubit<OnboardingState> {
     return null;
   }
 
-  /// يغيّر المستوى المختار ويمسح أي رسالة خطأ سابقة.
+  /// Changes the chosen level and clears any previous error message.
   void setLevel(String level) =>
       emit(state.copyWith(level: level, clearMessage: true));
 
-  /// يحدّث اسم المستخدم أثناء الكتابة ويمسح أي رسالة خطأ سابقة.
+  /// Updates the username while typing and clears any previous error message.
   void setHandle(String handle) =>
       emit(state.copyWith(handle: handle, clearMessage: true));
 
-  /// يغيّر ساعات التدريب الأسبوعية محصورة بين 2 و20 كما في السلايدر.
+  /// Changes the weekly training hours, clamped between 2 and 20 as in the slider.
   void setWeeklyHours(int hours) => emit(
         state.copyWith(
           weeklyHours: hours.clamp(2, 20).toInt(),
@@ -46,8 +46,8 @@ class OnboardingCubit extends Cubit<OnboardingState> {
         ),
       );
 
-  /// يتحقق من الهاندل ثم يرسل الاختيارات للمستودع ويحتفظ بالخطة
-  /// في الحالة؛ عند النجاح تنتقل الشاشة للوحة التحكم.
+  /// Validates the handle, then sends the choices to the repository and keeps the plan
+  /// in the state; on success the screen moves to the dashboard.
   Future<void> createPlan() async {
     final error = validateHandle(state.handle);
     if (error != null) {

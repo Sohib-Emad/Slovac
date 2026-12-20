@@ -1,16 +1,16 @@
-// شاشة تحليل الأداء (Analysis)، منفَّذة على فريم Figma
+// Performance-analysis screen (Analysis), implemented from the Figma frame
 // «05 Analysis — Miron Amgad» (1440×1024).
 //
-// التخطيط كما في الفريم: هيكل التطبيق المشترك، ثم صف أربعة كروت
-// بيضاء صغيرة (أقوى موضوع، ومتوسط الوقت، ومتوسط المحاولات، ونسبة
-// القبول)، ثم كارتان كبيران: «نشاط آخر 8 أسابيع» يمينًا بشبكة نقاط
-// لافندر، و«قوتك حسب الموضوع» شمالًا وهو الأوسع بأشرطة تقدم، وأسفل
-// الكل بانر أسود للخلاصة مع زر ليموني يفتح شاشة التدريب.
+// Layout as in the frame: the shared app scaffold, then a row of four small white
+// cards (strongest topic, average time, average attempts, and acceptance
+// rate), then two large cards: "Last 8 weeks activity" on the right with a lavender dot
+// grid, and "Your strength by topic" on the left, the wider one, with progress bars, and below
+// everything a black summary banner with a lime button opening the training screen.
 //
-// محدد الفترة (أسبوع/شهر/الكل) كبسولة صغيرة بجانب العنوان عبر
-// خاصية meta في الهيكل المشترك، حتى لا يزاحم كروت الفريم؛ وعلى
-// الشاشات الضيقة ينتقل إلى أعلى المحتوى. أرقام فترة «شهر» هي
-// أرقام الفريم، وتتغير الأرقام فعليًّا عند تبديل الفترة.
+// The period selector (week/month/all) is a small pill beside the title via
+// the meta property in the shared scaffold, so it does not crowd the frame cards; on
+// narrow screens it moves to the top of the content. The "month" period's numbers are
+// the frame numbers, and the numbers actually change when switching periods.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -25,13 +25,13 @@ import '../../domain/entities/analysis_report.dart';
 import '../cubit/analysis_cubit.dart';
 import '../../domain/repositories/analysis_repository.dart';
 
-/// نقطة دخول شاشة التحليل: تنشئ الـ Cubit الذي يبدأ تحميل تقرير
-/// فترة «شهر» فور فتح الشاشة، وتعرض جسم الشاشة بداخله.
+/// Analysis screen entry point: creates the Cubit, which starts loading the "month"
+/// period report as soon as the screen opens, and shows the screen body inside it.
 class AnalysisPage extends StatelessWidget {
   const AnalysisPage({super.key, this.repository});
 
-  /// مصدر البيانات؛ null يعني مستودع Supabase الحقيقي،
-  /// والتيستات تمرّر مستودعها التجريبي هنا.
+  /// Data source; null means the real Supabase repository,
+  /// and tests pass their mock repository here.
   final AnalysisRepository? repository;
 
   @override
@@ -43,8 +43,8 @@ class AnalysisPage extends StatelessWidget {
       );
 }
 
-/// جسم الشاشة داخل هيكل التطبيق المشترك، ويعيد البناء مع كل حالة
-/// جديدة من الـ Cubit (تحميل أو خطأ أو تقرير جاهز).
+/// Screen body inside the shared app scaffold, rebuilding with every new
+/// state from the Cubit (loading, error, or ready report).
 class _AnalysisView extends StatelessWidget {
   const _AnalysisView();
 
@@ -52,18 +52,18 @@ class _AnalysisView extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<AnalysisCubit, AnalysisState>(
       builder: (context, state) {
-        // على الشاشات الواسعة يقف محدد الفترة بجانب العنوان عبر
-        // meta، وعلى الضيقة ينتقل إلى أعلى المحتوى حتى لا يضغط
-        // العنوان أو يفيض خارج الشاشة.
+        // On wide screens the period selector stands beside the title via
+        // meta, and on narrow ones it moves to the top of the content so it does not squeeze
+        // the title or overflow the screen.
         final wide = MediaQuery.sizeOf(context).width >= 760;
         final periodSelector = _PeriodSelector(
           selected: state.period,
           onSelected: context.read<AnalysisCubit>().setPeriod,
         );
 
-        // اختيار المحتوى بحسب الحالة: مؤشر تحميل عند أول جلب، أو
-        // رسالة خطأ مع إعادة محاولة، أو كروت الفريم عند وصول التقرير.
-        // عند تبديل الفترة يبقى التقرير السابق ظاهرًا حتى يصل الجديد.
+        // Choosing content by state: a loading indicator on first fetch, an
+        // error message with retry, or the frame cards when the report arrives.
+        // When switching periods the previous report stays visible until the new one arrives.
         final Widget body;
         if (state.report == null && state.loading) {
           body = const Padding(
@@ -97,8 +97,8 @@ class _AnalysisView extends StatelessWidget {
         return AppShell(
           activeRoute: AppRoutes.analysis,
           title: 'أنت هنا: تحليل أدائك',
-          // الوصف يذكر عدد محاولات التقرير الحالي، وقبل وصوله يعرض
-          // رقم فترة «شهر» الافتراضية كما في الفريم.
+          // The description mentions the current report's attempt count, and before it arrives shows
+          // the default "month" period number as in the frame.
           subtitle:
               'من آخر ${state.report?.attemptsCount ?? 0} محاولة: قوي في إيه، ضعيف في إيه، وخطوتك التالية في الأسفل',
           meta: wide ? periodSelector : null,
@@ -121,20 +121,20 @@ class _AnalysisView extends StatelessWidget {
   }
 }
 
-/// محدد فترة التقرير: كبسولة بيضاء فيها ثلاث كبسولات صغيرة
-/// (أسبوع/شهر/الكل)، والمختارة منها سوداء بنص أبيض.
+/// Report period selector: a white pill holding three small pills
+/// (week/month/all), with the chosen one black with white text.
 class _PeriodSelector extends StatelessWidget {
   const _PeriodSelector({required this.selected, required this.onSelected});
 
-  /// الفترة المختارة حاليًّا.
+  /// Currently chosen period.
   final AnalysisPeriod selected;
 
-  /// يُستدعى عند اختيار فترة جديدة فيعيد الـ Cubit تحميل التقرير.
+  /// Called when a new period is chosen, so the Cubit reloads the report.
   final ValueChanged<AnalysisPeriod> onSelected;
 
   @override
   Widget build(BuildContext context) {
-    // تسميات الفترات بترتيب ظهورها من اليمين في RTL.
+    // Period labels in their order of appearance from the right in RTL.
     const labels = <AnalysisPeriod, String>{
       AnalysisPeriod.week: 'أسبوع',
       AnalysisPeriod.month: 'شهر',
@@ -179,12 +179,12 @@ class _PeriodSelector extends StatelessWidget {
   }
 }
 
-/// محتوى الفريم نفسه: صف الكروت الأربعة، ثم كارتا النشاط والقوة،
-/// ثم بانر الخلاصة الأسود.
+/// The frame content itself: the four-cards row, then the activity and strength cards,
+/// then the black summary banner.
 class _AnalysisContent extends StatelessWidget {
   const _AnalysisContent({required this.report});
 
-  /// التقرير الجاهز الذي تُرسم أرقامه في الكروت.
+  /// The ready report whose numbers are drawn in the cards.
   final AnalysisReport report;
 
   @override
@@ -194,8 +194,8 @@ class _AnalysisContent extends StatelessWidget {
       children: [
         _StatCardsRow(report: report),
         const SizedBox(height: 20),
-        // الكارتان الكبيران: النشاط يمينًا والقوة شمالًا وهي الأوسع
-        // كما في الفريم، ويترتبان عموديًّا على الشاشات الضيقة.
+        // The two large cards: activity on the right and strength on the left, the wider one,
+        // as in the frame, stacking vertically on narrow screens.
         LayoutBuilder(
           builder: (context, constraints) {
             final wideRow = constraints.maxWidth >= 900;
@@ -211,10 +211,10 @@ class _AnalysisContent extends StatelessWidget {
                 ],
               );
             }
-            // في RTL أول عنصر هو الأيمن: كارت النشاط أولًا بوزن أصغر،
-            // ثم كارت القوة الأوسع شمالًا. ارتفاع الصف ثابت محسوب
-            // من ارتفاع كارت القوة الطبيعي، وفراغ مرن داخل الكارتين
-            // يمتص فروق الارتفاع فيتساويان كما في الفريم.
+            // In RTL the first element is the rightmost: the activity card first with a smaller weight,
+            // then the wider strength card on the left. Row height is fixed, computed
+            // from the strength card's natural height, and flexible space inside both cards
+            // absorbs height differences so they match as in the frame.
             return SizedBox(
               height: 432,
               child: Row(
@@ -235,18 +235,18 @@ class _AnalysisContent extends StatelessWidget {
   }
 }
 
-/// صف الكروت الإحصائية الأربعة أعلى الفريم، متساوية العرض على
-/// الشاشات الواسعة، وفي صفين على المتوسطة، وعموديًّا على أضيقها.
+/// Row of the four statistic cards at the top of the frame, equal width on
+/// wide screens, in two rows on medium, and vertical on the narrowest.
 class _StatCardsRow extends StatelessWidget {
   const _StatCardsRow({required this.report});
 
-  /// التقرير الذي تُؤخذ منه قيم الكروت الأربعة وشاراتها.
+  /// The report from which the four cards' values and badges are taken.
   final AnalysisReport report;
 
   @override
   Widget build(BuildContext context) {
-    // الكروت بترتيب الفريم من اليمين: أقوى موضوع، ومتوسط الوقت،
-    // ومتوسط المحاولات، ونسبة القبول.
+    // Cards in frame order from the right: strongest topic, average time,
+    // average attempts, and acceptance rate.
     final cards = <Widget>[
       _StatCard(
         label: 'أقوى موضوع',
@@ -262,7 +262,7 @@ class _StatCardsRow extends StatelessWidget {
       ),
       _StatCard(
         label: 'متوسط المحاولات',
-        // رقم عشري واحد دائمًا كما في الفريم (1.8).
+        // Always one decimal place as in the frame (1.8).
         value: report.averageAttempts.toStringAsFixed(1),
         badge: 'لكل مسألة',
         badgeColor: AppColors.lavender,
@@ -277,7 +277,7 @@ class _StatCardsRow extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // عدد الأعمدة بحسب العرض المتاح: أربعة، فاثنان، فواحد.
+        // Column count by available width: four, then two, then one.
         final columns = constraints.maxWidth >= 900
             ? 4
             : constraints.maxWidth >= 340
@@ -298,7 +298,7 @@ class _StatCardsRow extends StatelessWidget {
   }
 }
 
-/// كارت إحصائية صغير: عنوان رمادي، وقيمة ضخمة بخط Cairo، وشارة ملوّنة.
+/// Small statistic card: a gray title, a huge Cairo value, and a colored badge.
 class _StatCard extends StatelessWidget {
   const _StatCard({
     required this.label,
@@ -307,16 +307,16 @@ class _StatCard extends StatelessWidget {
     required this.badgeColor,
   });
 
-  /// عنوان الإحصائية (مثل «أقوى موضوع»).
+  /// Statistic title (e.g. "Strongest topic").
   final String label;
 
-  /// القيمة المعروضة بخط ضخم (مثل «DP» أو «24m» أو «68%»).
+  /// Value shown in a huge font (e.g. "DP", "24m", or "68%").
   final String value;
 
-  /// نص الشارة الصغيرة أسفل القيمة.
+  /// Small badge text below the value.
   final String badge;
 
-  /// لون خلفية الشارة.
+  /// Badge background color.
   final Color badgeColor;
 
   @override
@@ -335,7 +335,7 @@ class _StatCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          // القيمة لاتينية الاتجاه دائمًا حتى لا تنعكس وحدتها أو علامتها.
+          // The value is always Latin-direction so its unit or sign is not reversed.
           Directionality(
             textDirection: TextDirection.ltr,
             child: Text(
@@ -355,7 +355,7 @@ class _StatCard extends StatelessWidget {
               color: badgeColor,
               borderRadius: BorderRadius.circular(999),
             ),
-            // اتجاه لاتيني حتى لا تنعكس علامة النسبة مثل «+6%».
+            // Latin direction so a percentage sign like "+6%" is not reversed.
             child: Directionality(
               textDirection: TextDirection.ltr,
               child: Text(
@@ -375,16 +375,16 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-/// كارت «نشاط آخر 8 أسابيع»: شبكة نقاط بدرجات اللافندر، كل عمود
-/// أسبوع وكل نقطة يوم تدريب، وكبسولة ليمونية بسلسلة الأيام.
+/// "Last 8 weeks activity" card: a dot grid in lavender shades, each column
+/// a week and each dot a training day, with a lime day-streak pill.
 class _ActivityCard extends StatelessWidget {
   const _ActivityCard({required this.report, required this.fill});
 
-  /// التقرير الذي تُؤخذ منه مستويات النشاط وطول السلسلة.
+  /// The report from which activity levels and streak length are taken.
   final AnalysisReport report;
 
-  /// هل يملأ الكارت ارتفاع الصف الواسع؟ عندها فراغ مرن قبل سطر
-  /// الشرح الأسفل، وإلا مسافة ثابتة على الشاشات الضيقة.
+  /// Does the card fill the wide row's height? Then flexible space before the bottom
+  /// explanation line; otherwise a fixed distance on narrow screens.
   final bool fill;
 
   @override
@@ -394,7 +394,7 @@ class _ActivityCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // الترويسة: العنوان يمينًا وكبسولة السلسلة الليمونية مقابله.
+          // Header: the title on the right and the lime streak pill opposite it.
           Row(
             children: [
               Expanded(
@@ -427,7 +427,7 @@ class _ActivityCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 22),
-          // شبكة النقاط تملأ عرض الكارت، وكل نقطة تكبر مع العرض.
+          // The dot grid fills the card width, and each dot grows with the width.
           _Heatmap(levels: report.activityLevels),
           if (fill) const Spacer() else const SizedBox(height: 18),
           if (fill) const SizedBox(height: 18),
@@ -444,16 +444,16 @@ class _ActivityCard extends StatelessWidget {
   }
 }
 
-/// شبكة نقاط النشاط: 8 أعمدة (أسابيع) في 7 صفوف (أيام)، ولون كل
-/// نقطة درجة من اللافندر بحسب مستوى نشاط ذلك اليوم.
+/// Activity dot grid: 8 columns (weeks) by 7 rows (days), with each dot's color
+/// a lavender shade according to that day's activity level.
 class _Heatmap extends StatelessWidget {
   const _Heatmap({required this.levels});
 
-  /// مستويات النشاط من صفر إلى ثلاثة، أسبوعًا بعد أسبوع (56 قيمة).
+  /// Activity levels from zero to three, week by week (56 values).
   final List<int> levels;
 
-  /// لون نقطة بحسب مستواها: رمادي فاتح لليوم الخالي، ثم درجات
-  /// لافندر متزايدة حتى اللافندر العميق لأكثف أيام التدريب.
+  /// Dot color by level: light gray for an empty day, then increasing lavender
+  /// shades up to deep lavender for the densest training days.
   Color _dotColor(BuildContext context, int level) => switch (level) {
         0 => context.surfaceAlt,
         1 => AppColors.lavender.withValues(alpha: 0.38),
@@ -463,8 +463,8 @@ class _Heatmap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // الأعمدة بترتيب الأسابيع من الأقدم يمينًا إلى الأحدث شمالًا،
-    // وهو ترتيب RTL الطبيعي لأول عنصر في الصف.
+    // Columns in week order from oldest on the right to newest on the left,
+    // which is the natural RTL order for the first element in the row.
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -489,22 +489,22 @@ class _Heatmap extends StatelessWidget {
   }
 }
 
-/// كارت «قوتك حسب الموضوع» الأوسع شمال الفريم: خمسة أشرطة تقدم
-/// ملوّنة بنسب إتقان الموضوعات.
+/// The wider "Your strength by topic" card on the frame's left: five colored progress
+/// bars with topic mastery percentages.
 class _TopicStrengthCard extends StatelessWidget {
   const _TopicStrengthCard({required this.report, required this.fill});
 
-  /// التقرير الذي تُؤخذ منه موضوعات القوة ونسبها.
+  /// The report from which the strength topics and their percentages are taken.
   final AnalysisReport report;
 
-  /// هل يملأ الكارت ارتفاع الصف الواسع؟ عندها فراغ مرن أسفل
-  /// الأشرطة يمتص فروق الارتفاع، وإلا ارتفاع طبيعي على الضيقة.
+  /// Does the card fill the wide row's height? Then flexible space below the
+  /// bars absorbs height differences; otherwise natural height on narrow screens.
   final bool fill;
 
   @override
   Widget build(BuildContext context) {
-    // ألوان الأشرطة بالترتيب كما في الفريم: لافندر، فليموني، فأسود،
-    // ثم رمادي للموضوعين الأخيرين.
+    // Bar colors in order as in the frame: lavender, then lime, then black,
+    // then gray for the last two topics.
     final barColors = <Color>[
       AppColors.lavender,
       AppColors.lime,
@@ -527,7 +527,7 @@ class _TopicStrengthCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 22),
-          // حالة فارغة حقيقية قبل أول تسليم بدل أشرطة وهمية.
+          // A real empty state before the first submission instead of fake bars.
           if (report.topics.isEmpty)
             Text(
               'لسه مفيش مواضيع اتدربت عليها — أول مسألة تحلها '
@@ -538,7 +538,7 @@ class _TopicStrengthCard extends StatelessWidget {
                 height: 1.7,
               ),
             ),
-          // شريط لكل موضوع بمسافة ثابتة بينها.
+          // A bar for each topic with a fixed distance between them.
           for (var i = 0; i < report.topics.length; i++) ...[
             if (i > 0) const SizedBox(height: 20),
             _TopicBar(
@@ -553,15 +553,15 @@ class _TopicStrengthCard extends StatelessWidget {
   }
 }
 
-/// شريط تقدم موضوع واحد: الاسم والنسبة فوق شريط ملوّن يمتلئ من
-/// جهة البداية (اليمين في RTL) بقدر نسبة الإتقان.
+/// One topic's progress bar: name and percentage above a colored bar filling from
+/// the start side (the right in RTL) by the mastery percentage.
 class _TopicBar extends StatelessWidget {
   const _TopicBar({required this.topic, required this.color});
 
-  /// بيانات الموضوع: الاسم ونسبة الإتقان.
+  /// Topic data: name and mastery percentage.
   final AnalysisTopic topic;
 
-  /// لون الجزء الممتلئ من الشريط.
+  /// Color of the filled part of the bar.
   final Color color;
 
   @override
@@ -571,8 +571,8 @@ class _TopicBar extends StatelessWidget {
       children: [
         Row(
           children: [
-            // اسم الموضوع عند جهة البداية (اليمين في RTL)، ويُكتب
-            // كفقرة عربية الاتجاه حتى يستقر عند البداية لا عند النسبة.
+            // Topic name at the start side (the right in RTL), written
+            // as an Arabic-direction paragraph so it settles at the start, not at the percentage.
             Expanded(
               child: Text(
                 topic.name,
@@ -597,7 +597,7 @@ class _TopicBar extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        // مسار رمادي فاتح وجزء ملوّن بعرض النسبة من جهة البداية.
+        // Light-gray track and a colored part as wide as the percentage from the start side.
         LayoutBuilder(
           builder: (context, constraints) {
             return Stack(
@@ -630,17 +630,17 @@ class _TopicBar extends StatelessWidget {
   }
 }
 
-/// البانر الأسود أسفل الشاشة: «الخلاصة» ونصها الأبيض، وزر ليموني
-/// «شوف الخطة» ينقّل إلى شاشة التدريب.
+/// The black banner at the bottom of the screen: "Summary" and its white text, with a lime
+/// "See the plan" button navigating to the training screen.
 class _SummaryBanner extends StatelessWidget {
   const _SummaryBanner({required this.report});
 
-  /// التقرير الذي يُؤخذ منه نص الخلاصة.
+  /// The report from which the summary text is taken.
   final AnalysisReport report;
 
   @override
   Widget build(BuildContext context) {
-    // نصا البانر: العنوان الأبيض العريض والخلاصة تحته بلون أهدأ.
+    // The banner's two texts: the bold white title and the summary below it in a calmer color.
     final texts = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -664,7 +664,7 @@ class _SummaryBanner extends StatelessWidget {
       ],
     );
 
-    // زر الخطة الليموني، وينقّل إلى شاشة التدريب.
+    // The lime plan button, navigating to the training screen.
     final planButton = FilledButton(
       onPressed: () => context.go(AppRoutes.training),
       style: FilledButton.styleFrom(
@@ -685,8 +685,8 @@ class _SummaryBanner extends StatelessWidget {
       padding: const EdgeInsets.all(28),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // على العرض الواسع: النص يمينًا والزر في الطرف المقابل
-          // كما في الفريم؛ وعلى الضيق يترتب الزر تحت النص.
+          // On wide width: text on the right and the button at the opposite end
+          // as in the frame; on narrow width the button stacks under the text.
           if (constraints.maxWidth >= 700) {
             return Row(
               children: [

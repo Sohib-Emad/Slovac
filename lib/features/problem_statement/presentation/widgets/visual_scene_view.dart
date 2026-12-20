@@ -1,12 +1,12 @@
-// محرك رسم مشاهد الشرح البصري: كل مشهد يحاكي مسألته نفسها.
+// Rendering engine for visual-explanation scenes: each scene simulates its own problem.
 //
-// البيانات تأتي من قاعدة البيانات داخل كل إطار شرح: نوع المشهد
-// وحالة عناصره في هذه اللحظة (قيم ومؤشر ومختار ومُزار). هذا الملف
-// يرسم الحالة فقط: مصفوفة DP بخلاياها وقراراتها، عقد وحواف تنتشر
-// فيها الزيارة، شبكة خلايا تتملى بالأرقام والطريق يتحرك فيها،
-// فترات زمنية تُختار وتُرفض، شجرة بمسافاتها، حروف بمؤشراتها،
-// كومتان للوسيط، نطاق بحث يضيق، حقيبة بجدول سعتها، ونقاط تُغطى.
-// لا توجد هنا أي رسوم عامة أو أعمدة زخرفية.
+// The data comes from the database inside each explanation frame: the scene kind
+// and the state of its elements at this moment (values, cursor, chosen, visited). This file
+// only draws the state: a DP array with its cells and decisions, nodes and edges that the visit
+// spreads through, a grid of cells filling with numbers with the path moving through it,
+// time intervals chosen and rejected, a tree with its distances, letters with their pointers,
+// two heaps for the median, a narrowing search range, a knapsack with its capacity table, and points being covered.
+// There are no generic graphics or decorative bars here.
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -15,15 +15,15 @@ import 'package:slovac/core/theme/app_colors.dart';
 
 import '../../domain/entities/problem_statement.dart';
 
-/// يعرض مشهد إطار الشرح الحالي حسب نوعه، مع شريط ملخص أسفله.
+/// Shows the current explanation frame's scene by its kind, with a summary bar below it.
 class VisualSceneView extends StatelessWidget {
-  /// ينشئ عارض مشهد واحد من بيانات الإطار الحالي.
+  /// Creates a viewer for one scene from the current frame's data.
   const VisualSceneView({super.key, required this.scene, this.compact = false});
 
-  /// المشهد المطلوب رسمه بحالته الحالية.
+  /// The scene to draw in its current state.
   final VisualScene scene;
 
-  /// وضع مصغر لعمود مساحة الكود: حشوة وملخص أصغر، والمشهد نفسه كامل.
+  /// Compact mode for the code-workspace column: smaller padding and summary, with the scene itself complete.
   final bool compact;
 
   @override
@@ -40,8 +40,8 @@ class VisualSceneView extends StatelessWidget {
       'binary_search' => _BinarySearch(data: data),
       'knapsack' => _Knapsack(data: data),
       'cover' => _Cover(data: data),
-      // مشاهد دروس مسار التعلم: خلايا بمؤشر، صناديق متغيرات،
-      // كومة وطابور، بنفس محرك المشاهد وحركاته.
+      // Learning-path lesson scenes: cells with a pointer, variable boxes,
+      // a stack and a queue, using the same scene engine and its animations.
       'array_cells' => _ArrayCells(data: data),
       'variables' => _Variables(data: data),
       'stack' => _StackScene(data: data),
@@ -52,7 +52,7 @@ class VisualSceneView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // المشهد نفسه داخل سطح فاتح حتى تبرز عناصره الملونة.
+        // The scene itself sits on a light surface so its colored elements stand out.
         Container(
           padding: EdgeInsets.symmetric(
             horizontal: compact ? 10 : 18,
@@ -66,7 +66,7 @@ class VisualSceneView extends StatelessWidget {
         ),
         if (note.isNotEmpty) ...[
           const SizedBox(height: 12),
-          // ملخص اللحظة الحالية: المعادلة أو النتيجة الجزئية.
+          // A summary of the current moment: the equation or the partial result.
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 450),
             transitionBuilder: (child, animation) => SlideTransition(
@@ -107,7 +107,7 @@ class VisualSceneView extends StatelessWidget {
   }
 }
 
-// أدوات قراءة بيانات المشهد من JSON بأمان.
+// Helpers for reading scene data from JSON safely.
 List<dynamic> _list(Map<String, dynamic> d, String key) =>
     (d[key] as List?) ?? const [];
 List<int> _ints(Map<String, dynamic> d, String key) =>
@@ -119,7 +119,7 @@ int _int(Map<String, dynamic> d, String key, [int fallback = -1]) =>
 Map<String, dynamic> _map(Map<String, dynamic> d, String key) =>
     ((d[key] as Map?) ?? const {}).map((k, v) => MapEntry('$k', v));
 
-/// خلية قيمة واحدة متحركة اللون، أساس أغلب المشاهد.
+/// A single value cell with animated color, the basis of most scenes.
 class _Cell extends StatelessWidget {
   const _Cell({
     required this.label,
@@ -140,8 +140,8 @@ class _Cell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AnimatedScale(
-      // الخلية المميزة بحد سميك (الحالية أو المصدر) تكبر قليلًا،
-      // فيتحرك تركيز العين مع المؤشر من إطار للتالي.
+      // The cell highlighted with a thick border (the current one or the source) grows slightly,
+      // so the eye's focus moves with the cursor from one frame to the next.
       scale: borderColor == null ? 1 : 1.14,
       duration: const Duration(milliseconds: 550),
       curve: Curves.easeOutCubic,
@@ -160,7 +160,7 @@ class _Cell extends StatelessWidget {
           ),
         ),
         child: AnimatedSwitcher(
-          // القيمة الجديدة تظهر بتكبير وتلاشٍ داخل خليتها.
+          // The new value appears with a scale-up and fade inside its cell.
           duration: const Duration(milliseconds: 450),
           transitionBuilder: (child, animation) => ScaleTransition(
             scale: animation,
@@ -182,7 +182,7 @@ class _Cell extends StatelessWidget {
   }
 }
 
-/// عنوان صغير فوق صف عناصر، مثل «المصفوفة» أو «جدول dp».
+/// A small title above a row of elements, such as "The array" or "The dp table".
 class _RowLabel extends StatelessWidget {
   const _RowLabel(this.text);
   final String text;
@@ -200,8 +200,8 @@ class _RowLabel extends StatelessWidget {
   }
 }
 
-/// مشهد DP على مصفوفة: القيم فوق، وجدول dp تحتها، والمؤشر يتحرك
-/// والقرار (آخد/أسيب) يظهر بتلوين الخلايا.
+/// DP scene on an array: the values on top, the dp table below them, the cursor moving,
+/// and the decision (take/skip) shown by coloring the cells.
 class _DpArray extends StatelessWidget {
   const _DpArray({required this.data});
   final Map<String, dynamic> data;
@@ -227,7 +227,7 @@ class _DpArray extends StatelessWidget {
               for (var i = 0; i < values.length; i++)
                 Column(
                   children: [
-                    // سهم المؤشر فوق العنصر الحالي فقط.
+                    // The cursor arrow above the current element only.
                     SizedBox(
                       height: 22,
                       child: i == cursor
@@ -284,8 +284,8 @@ class _DpArray extends StatelessWidget {
   }
 }
 
-/// مشهد رسم بياني أو شجرة: عقد مرسومة بمواضعها وحواف بينها،
-/// والتلوين ينتشر مع الزيارة، والمسافات تظهر على العقد.
+/// Graph or tree scene: nodes drawn at their positions with edges between them,
+/// coloring spreading with the visit, and distances shown on the nodes.
 class _GraphScene extends StatelessWidget {
   const _GraphScene({required this.data});
   final Map<String, dynamic> data;
@@ -330,7 +330,7 @@ class _GraphScene extends StatelessWidget {
               return Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  // الحواف مرسومة فعلًا بين مواضع العقد.
+                  // The edges are actually drawn between the node positions.
                   CustomPaint(
                     size: Size(constraints.maxWidth, 250),
                     painter: _EdgePainter(
@@ -432,7 +432,7 @@ class _GraphScene extends StatelessWidget {
   }
 }
 
-/// رسّام الحواف: العادية رمادية والمميزة ليمونية سميكة.
+/// Edge painter: normal edges gray and highlighted ones thick lime.
 class _EdgePainter extends CustomPainter {
   const _EdgePainter({required this.edges, required this.normalColor});
 
@@ -458,8 +458,8 @@ class _EdgePainter extends CustomPainter {
       old.edges.toString() != edges.toString();
 }
 
-/// مشهد فترات زمنية: كل نشاط شريط على محور زمن، والمختار ليموني
-/// والمرفوض باهت مشطوب، وخط عمودي عند نهاية آخر اختيار.
+/// Time-interval scene: each activity is a bar on a time axis, the chosen one lime
+/// and the rejected one faded and crossed out, with a vertical line at the end of the last choice.
 class _Intervals extends StatelessWidget {
   const _Intervals({required this.data});
   final Map<String, dynamic> data;
@@ -474,7 +474,7 @@ class _Intervals extends StatelessWidget {
     final current = _int(data, 'current');
     final lastEnd = _int(data, 'last_end', 0);
     final maxTime = _int(data, 'max_time', 10);
-    // التموضع بنسب من عرض الحاوية حتى لا نحتاج قياسًا فعليًا.
+    // Positioning as fractions of the container width, so no actual measurement is needed.
     double frac(int t) => t / maxTime;
     return Directionality(
       textDirection: TextDirection.ltr,
@@ -482,7 +482,7 @@ class _Intervals extends StatelessWidget {
         height: intervals.length * 38 + 30,
         child: Stack(
           children: [
-            // خط نهاية آخر نشاط مختار.
+            // The end line of the last chosen activity.
             if (lastEnd > 0)
               AnimatedAlign(
                 duration: const Duration(milliseconds: 650),
@@ -548,7 +548,7 @@ class _Intervals extends StatelessWidget {
                   ),
                 ),
               ),
-            // أرقام محور الزمن أسفل الأشرطة.
+            // Time-axis numbers below the bars.
             for (var t = 0; t <= maxTime; t += 2)
               Positioned(
                 left: 0,
@@ -569,8 +569,8 @@ class _Intervals extends StatelessWidget {
   }
 }
 
-/// مشهد شبكة مسارات: خلايا مرسومة، الطريق مظلل يتحرك خلية خلية،
-/// وكل خلية يظهر فيها عدد الطرق الواصلة لها وهي تتملى.
+/// Grid-paths scene: drawn cells, the shaded path moving cell by cell,
+/// and each cell showing the number of paths reaching it as it fills.
 class _GridScene extends StatelessWidget {
   const _GridScene({required this.data});
   final Map<String, dynamic> data;
@@ -647,8 +647,8 @@ class _GridScene extends StatelessWidget {
   }
 }
 
-/// مشهد مجموع تراكمي: المصفوفة فوق ومجاميعها تحت، وخط التقسيم
-/// يظهر عند الموضع الذي يحقق نصف المجموع.
+/// Prefix-sum scene: the array on top and its sums below, with the split line
+/// shown at the position that achieves half the total.
 class _Prefix extends StatelessWidget {
   const _Prefix({required this.data});
   final Map<String, dynamic> data;
@@ -721,8 +721,8 @@ class _Prefix extends StatelessWidget {
   }
 }
 
-/// مشهد نص: حروف في خلايا، ومؤشرا i وj يتحركان، وجدول pi تحتها،
-/// والتطابق مظلل.
+/// String scene: letters in cells, the i and j pointers moving, the pi table below them,
+/// and matches shaded.
 class _StringScene extends StatelessWidget {
   const _StringScene({required this.data});
   final Map<String, dynamic> data;
@@ -787,8 +787,8 @@ class _StringScene extends StatelessWidget {
   }
 }
 
-/// مشهد كومتين للوسيط: التيار فوق، والكومة الصغرى والكبرى في
-/// صندوقين، والوسيط كبير بينهما.
+/// Two-heaps median scene: the stream on top, the min-heap and max-heap in
+/// two boxes, and the median large between them.
 class _Heaps extends StatelessWidget {
   const _Heaps({required this.data});
   final Map<String, dynamic> data;
@@ -888,8 +888,8 @@ class _Heaps extends StatelessWidget {
   }
 }
 
-/// مشهد بحث ثنائي على الإجابة: المهام وساعاتها عند السرعة المجرّبة،
-/// وشريط النطاق من lo إلى hi وعلامة mid تتحرك ويضيق النطاق.
+/// Binary-search-on-the-answer scene: the tasks and their hours at the tried speed,
+/// the range bar from lo to hi, and the mid marker moving as the range narrows.
 class _BinarySearch extends StatelessWidget {
   const _BinarySearch({required this.data});
   final Map<String, dynamic> data;
@@ -987,8 +987,8 @@ class _BinarySearch extends StatelessWidget {
   }
 }
 
-/// مشهد حقيبة ظهر: بطاقات العناصر بوزنها وقيمتها، وجدول dp بالسعة
-/// يتملى عنصرًا عنصرًا.
+/// Knapsack scene: item cards with their weight and value, and the dp table by capacity
+/// filling item by item.
 class _Knapsack extends StatelessWidget {
   const _Knapsack({required this.data});
   final Map<String, dynamic> data;
@@ -1073,8 +1073,8 @@ class _Knapsack extends StatelessWidget {
   }
 }
 
-/// مشهد تغطية نقاط: خط أعداد عليه النقاط، والقطع أشرطة فوقه تغطي
-/// مداها، والنقاط المغطاة تتلون.
+/// Point-covering scene: a number line with the points on it, the segments as bars above it covering
+/// their range, and covered points colored.
 class _Cover extends StatelessWidget {
   const _Cover({required this.data});
   final Map<String, dynamic> data;
@@ -1088,7 +1088,7 @@ class _Cover extends StatelessWidget {
     ];
     final covered = _ints(data, 'covered').toSet();
     const maxX = 11;
-    // التموضع بنسب من العرض: كل نقطة وشريط عند موضعه على الخط.
+    // Positioning as fractions of the width: each point and bar at its place on the line.
     double alignX(num v) => -1 + 2 * (v / maxX);
     return Directionality(
       textDirection: TextDirection.ltr,
@@ -1096,7 +1096,7 @@ class _Cover extends StatelessWidget {
         height: 150,
         child: Stack(
           children: [
-            // أشرطة القطع فوق الخط، كل شريط يمتد من بدايته لنهايته.
+            // The segment bars above the line, each bar extending from its start to its end.
             for (var s = 0; s < segments.length; s++)
               Positioned(
                 top: 18.0 + s * 8,
@@ -1128,7 +1128,7 @@ class _Cover extends StatelessWidget {
                   ),
                 ),
               ),
-            // خط الأعداد نفسه.
+            // The number line itself.
             const Positioned(
               left: 0,
               right: 0,
@@ -1185,9 +1185,8 @@ class _Cover extends StatelessWidget {
   }
 }
 
-
-/// مشهد خلايا بمؤشر لأساسيات البرمجة والفرز: قيم في صف، والمؤشر
-/// يقف على العنصر الحالي، والمميز بالليموني والمُستبعد مشطوب.
+/// Cells-with-a-pointer scene for programming basics and sorting: values in a row, the pointer
+/// standing on the current element, the highlighted one lime and the excluded one crossed out.
 class _ArrayCells extends StatelessWidget {
   const _ArrayCells({required this.data});
   final Map<String, dynamic> data;
@@ -1200,7 +1199,7 @@ class _ArrayCells extends StatelessWidget {
     final dimmed = _ints(data, 'dimmed').toSet();
     final labels = [for (final v in _list(data, 'labels')) '$v'];
     return Directionality(
-      // الصف يُقرأ من اليسار كترتيب المصفوفة في الكود.
+      // The row is read from the left, like the array order in code.
       textDirection: TextDirection.ltr,
       child: Wrap(
         alignment: WrapAlignment.center,
@@ -1211,7 +1210,7 @@ class _ArrayCells extends StatelessWidget {
             Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // سهم المؤشر ينزلق فوق العنصر الحالي.
+                // The pointer arrow slides above the current element.
                 AnimatedOpacity(
                   opacity: i == cursor ? 1 : 0,
                   duration: const Duration(milliseconds: 450),
@@ -1244,8 +1243,8 @@ class _ArrayCells extends StatelessWidget {
   }
 }
 
-/// مشهد صناديق المتغيرات والخرائط: اسم الصندوق فوق وقيمته كبيرة
-/// داخله، والقيمة تتبدل بحركة عند كل سطر تنفيذ.
+/// Variable and map boxes scene: the box name on top and its value large
+/// inside it, with the value swapping with an animation at each execution line.
 class _Variables extends StatelessWidget {
   const _Variables({required this.data});
   final Map<String, dynamic> data;
@@ -1308,8 +1307,8 @@ class _Variables extends StatelessWidget {
   }
 }
 
-/// مشهد الكومة: عناصر متراكبة والأعلى مميز بالليموني، فتُرى
-/// قاعدة «آخر داخل أول خارج» بعينك.
+/// Stack scene: elements piled up with the top highlighted in lime, so the
+/// "last in, first out" rule is visible at a glance.
 class _StackScene extends StatelessWidget {
   const _StackScene({required this.data});
   final Map<String, dynamic> data;
@@ -1325,7 +1324,7 @@ class _StackScene extends StatelessWidget {
     }
     return Column(
       children: [
-        // الأعلى أولًا في الرسم، وكل عنصر تحته أقدم منه.
+        // The top first in the drawing, with each element below it older than it.
         for (var i = items.length - 1; i >= 0; i--)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -1339,9 +1338,8 @@ class _StackScene extends StatelessWidget {
                   height: 46,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: i == items.length - 1
-                        ? AppColors.lime
-                        : context.card,
+                    color:
+                        i == items.length - 1 ? AppColors.lime : context.card,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(
                       color: i == items.length - 1
@@ -1379,8 +1377,8 @@ class _StackScene extends StatelessWidget {
   }
 }
 
-/// مشهد الطابور: صف أفقي الأمام فيه مميز، والجديد يقف في الخلف،
-/// فتُرى قاعدة «أول داخل أول خارج».
+/// Queue scene: a horizontal row with the front highlighted and the newcomer standing at the back,
+/// so the "first in, first out" rule is visible.
 class _QueueScene extends StatelessWidget {
   const _QueueScene({required this.data});
   final Map<String, dynamic> data;
@@ -1391,7 +1389,8 @@ class _QueueScene extends StatelessWidget {
     if (items.isEmpty) {
       return const SizedBox(
         height: 110,
-        child: Center(child: _RowLabel('الطابور فارغ — أول داخل سيقف في الأمام')),
+        child:
+            Center(child: _RowLabel('الطابور فارغ — أول داخل سيقف في الأمام')),
       );
     }
     return Directionality(

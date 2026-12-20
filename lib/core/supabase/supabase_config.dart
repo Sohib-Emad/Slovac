@@ -1,28 +1,28 @@
-// إعدادات الاتصال بـ Supabase (الباكاند الحقيقي لـ Slovac).
+// Supabase connection settings (Slovac's real backend).
 //
-// المفتاح هنا هو المفتاح العام (publishable) المصمم أصلًا ليكون في
-// كود العميل؛ الحماية الفعلية من سياسات RLS في قاعدة البيانات،
-// وليست من إخفاء هذا المفتاح. لا تضع هنا أبدًا أي مفتاح سري أو
-// توكن إدارة.
+// The key here is the public (publishable) key, designed to live in client
+// code; real protection comes from RLS policies in the database, not from
+// hiding this key. Never put any secret key or
+// admin token here.
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// نقطة الوصول الوحيدة لعميل Supabase في التطبيق كله.
+/// The single access point for the Supabase client across the whole app.
 abstract final class SupabaseConfig {
-  /// رابط مشروع Supabase الخاص بـ Slovac.
+  /// The URL of Slovac's Supabase project.
   static const url = 'https://bnnkvayhemwezweoyklp.supabase.co';
 
-  /// المفتاح العام للعميل (publishable)، آمن لوجوده في التطبيق.
+  /// The public client key (publishable), safe to have in the app.
   static const publishableKey =
       'sb_publishable_tj-b-Cfbbg8SlI7KxRZKtQ_IzF_4tKN';
 
-  /// هل تمت التهيئة بنجاح؟ في التيستات لا تُستدعى التهيئة،
-  /// فترمي المستودعات خطأً تعرضه الشاشات مع إعادة محاولة.
+  /// Whether initialization succeeded. In tests initialization is not called,
+  /// so repositories throw an error that screens show with a retry option.
   static bool _ready = false;
 
-  /// تهيئة Supabase مرة واحدة عند بدء التطبيق (من main).
-  /// أي فشل هنا لا يوقف التطبيق، لكن الشاشات الداخلية تعرض
-  /// حالة خطأ بدل أي بيانات تجريبية.
+  /// Initialize Supabase once at app start (from main).
+  /// Any failure here does not stop the app, but inner screens show an
+  /// error state instead of any demo data.
   static Future<void> init() async {
     try {
       await Supabase.initialize(url: url, anonKey: publishableKey);
@@ -32,15 +32,15 @@ abstract final class SupabaseConfig {
     }
   }
 
-  /// هل العميل جاهز للاستخدام؟
+  /// Whether the client is ready to use.
   static bool get isReady => _ready;
 
-  /// عميل Supabase الحالي؛ لا يُستدعى إلا بعد نجاح [init].
+  /// The current Supabase client; only called after [init] succeeds.
   static SupabaseClient get client => Supabase.instance.client;
 
-  /// المستخدم المسجّل حاليًا، أو null عند عدم تسجيل الدخول.
+  /// The currently signed-in user, or null when signed out.
   static User? get currentUser => _ready ? client.auth.currentUser : null;
 
-  /// هل توجد جلسة دخول فعّالة الآن؟
+  /// Whether there is an active signed-in session right now.
   static bool get isSignedIn => currentUser != null;
 }

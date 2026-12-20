@@ -1,10 +1,10 @@
 // =============================================================================
-// صفحة قواعد التصميم (Design Rules) لمنصة Slovac
+// Design Rules page for the Slovac platform
 // -----------------------------------------------------------------------------
-// مرجع حيّ لهوية المنصة البصرية كما تُستخدم فعليًا في الشاشات الست
-// عشرة: الشعار وSlo، ولوحات الألوان مع قيمها الست عشرية، والخطوط،
-// والمكوّنات الجاهزة (أزرار وشارات وحقل نص وشريط تقدّم)، وقواعد سريعة.
-// الهدف أن يرجع إليها أي عضو في الفريق قبل بناء شاشة جديدة.
+// A live reference for the platform's visual identity as actually used across the sixteen
+// screens: the logo and Slo, color palettes with their hex values, fonts,
+// and ready components (buttons, badges, a text field, and a progress bar), and quick rules.
+// The goal is for any team member to refer to it before building a new screen.
 // =============================================================================
 
 import 'package:flutter/material.dart';
@@ -23,27 +23,27 @@ import '../../../../core/widgets/slovac_text_field.dart';
 
 /// Design rules: living reference for colors, typography, logo/mascot
 /// and components — the same identity used across all 16 screens.
-/// صفحة مرجعية حيّة لقواعد تصميم Slovac.
+/// Live reference page for Slovac design rules.
 ///
-/// تعرض الشعار والتميمة والألوان والخطوط والمكوّنات الحقيقية نفسها
-/// المستخدمة في بقية الشاشات، لا صورًا ثابتة، حتى يبقى المرجع صادقًا
-/// دائمًا مع أي تعديل في الهوية.
+/// Shows the logo, mascot, colors, fonts, and the same real components
+/// used in the rest of the screens, not static images, so the reference stays honest
+/// always with any identity change.
 class DesignRulesPage extends StatelessWidget {
   const DesignRulesPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // متحكّم تجريبي لحقل الإيميل في قسم المكوّنات؛ الغرض منه العرض
-    // فقط، فلا تُقرأ قيمته ولا تُرسل لأي مكان.
+    // Mock controller for the email field in the components section; its purpose is display
+    // only, so its value is neither read nor sent anywhere.
     final demoController = TextEditingController();
-    // قائمة قابلة للتمرير لأن الأقسام أطول من شاشة واحدة، بحشوة
-    // موحّدة حول المحتوى كله.
+    // Scrollable list because the sections are longer than one screen, with unified
+    // padding around all the content.
     return Scaffold(
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(24),
           children: [
-            // الشريط العلوي: الشعار مع الاسم، وزر للعودة إلى الرئيسية.
+            // Top bar: the logo with the name, and a button to return home.
             Row(
               children: [
                 const SlovacLogo(size: 44, withWordmark: true),
@@ -55,7 +55,7 @@ class DesignRulesPage extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 28),
-            // عنوان الصفحة ووصف مختصر لفكرة الهوية.
+            // Page title and a brief description of the identity idea.
             Text(
               'قواعد التصميم',
               style: Theme.of(context).textTheme.displayMedium,
@@ -66,8 +66,8 @@ class DesignRulesPage extends StatelessWidget {
               style: TextStyle(color: context.subText, fontSize: 17),
             ),
             const SizedBox(height: 28),
-            // القسم الأول: الشعار وSlo بأحجام ونسخ مختلفة، مع ملف
-            // الشعار الأصلي بصيغة SVG كما هو.
+            // First section: the logo and Slo in different sizes and versions, with the original
+            // logo file in SVG format as-is.
             _section(context, 'اللوجو وسلو', [
               Wrap(
                 spacing: 24,
@@ -87,8 +87,8 @@ class DesignRulesPage extends StatelessWidget {
                 style: TextStyle(color: context.subText),
               ),
             ]),
-            // القسم الثاني: عيّنات الألوان الأساسية مع اسم كل لون في
-            // الكود وقيمته الست عشرية لسهولة النسخ.
+            // Second section: primary color swatches with each color's name in
+            // the code and its hex value for easy copying.
             _section(context, 'الألوان', [
               Wrap(
                 spacing: 14,
@@ -108,8 +108,8 @@ class DesignRulesPage extends StatelessWidget {
                 ],
               ),
             ]),
-            // القسم الثالث: Cairo للعناوين والأرقام الضخمة، وIBM Plex
-            // Sans Arabic لنصوص الواجهة، والأرقام الجدولية باتجاه LTR.
+            // Third section: Cairo for headings and huge numbers, IBM Plex
+            // Sans Arabic for UI text, and tabular numbers in LTR direction.
             _section(context, 'الخطوط', [
               Text(
                 'العناوين والأرقام الضخمة — Cairo',
@@ -135,8 +135,8 @@ class DesignRulesPage extends StatelessWidget {
                 ),
               ),
             ]),
-            // القسم الرابع: المكوّنات الحية كما تظهر في التطبيق:
-            // أزرار وشارات وحقل نص وشريط تقدّم سميك مدوّر.
+            // Fourth section: the live components as they appear in the app:
+            // buttons, badges, a text field, and a thick rounded progress bar.
             _section(context, 'المكونات', [
               Wrap(
                 spacing: 14,
@@ -171,7 +171,7 @@ class DesignRulesPage extends StatelessWidget {
                 ),
               ),
             ]),
-            // القسم الأخير: أهم قواعد الهوية في سطور قصيرة عملية.
+            // Last section: the most important identity rules in short practical lines.
             _section(context, 'قواعد سريعة', [
               _rule(
                 'أكشن أساسي واحد في كل كارت، والليموني للتقدم والنجاح وCTA.',
@@ -187,8 +187,8 @@ class DesignRulesPage extends StatelessWidget {
     );
   }
 
-  // يغلّف كل قسم في بطاقة بينتو بيضاء بعنوان، حتى تتّسق الصفحة كلها
-  // دون تكرار نفس التغليف عند كل قسم.
+  // Wraps each section in a white bento card with a title, so the whole page is consistent
+  // without repeating the same wrapping at every section.
   Widget _section(BuildContext context, String title, List<Widget> children) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 22),
@@ -205,8 +205,8 @@ class DesignRulesPage extends StatelessWidget {
     );
   }
 
-  // عيّنة لون واحدة: مستطيل ملوّن مدوّر الحواف، وتحته اسم اللون
-  // وقيمته الست عشرية باتجاه LTR لأنهما نص تقني إنجليزي.
+  // One color swatch: a rounded colored rectangle, with the color name below it
+  // and its hex value in LTR direction because they are English technical text.
   Widget _swatch(
     BuildContext context,
     String name,
@@ -239,8 +239,8 @@ class DesignRulesPage extends StatelessWidget {
     );
   }
 
-  // سطر قاعدة واحدة: نقطة ليمونية صغيرة ثم نص القاعدة، مع محاذاة
-  // النقطة مع أول سطر عند التفاف النص على أكثر من سطر.
+  // One rule line: a small lime dot, then the rule text, with the dot aligned
+  // with the first line when the text wraps over more than one line.
   Widget _rule(String text) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),

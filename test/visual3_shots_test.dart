@@ -1,6 +1,6 @@
-// سكرين شوتس إثبات اختيار اللغة والأساسيات الكاملة: اختيار اللغة
-// في أول المسار، ودرس الحلقات بثلاث لغات، وخريطة الأساسيات
-// المتقسمة وحدات، والداشبورد كأول شاشة بعد تسجيل الدخول.
+// Screenshots proving language choice and the complete basics: language
+// choice at the start of the path, the loops lesson in three languages,
+// the basics map split into units, and the dashboard as the first screen after sign-in.
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -21,7 +21,7 @@ import 'learning_path_test.dart' show FixtureLearningRepository;
 void main() {
   setUpAll(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
-    // تحميل خطوط المشروع المحلية حتى تظهر اللقطات مقروءة لا بلوكات.
+    // Load the project's local fonts so the shots are readable, not blocks.
     for (final (family, files) in [
       (
         'Cairo',

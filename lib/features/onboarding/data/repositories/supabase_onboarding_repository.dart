@@ -1,18 +1,18 @@
-// إعداد المتدرب الحقيقي: حفظ المستوى والهاندل وساعات التدريب
-// في البروفايل، وإنشاء خطة تدريب ومهام أسبوعها الأول في
-// training_plans وtraining_tasks. عند فشل الشبكة يصل الخطأ
-// للشاشة ليعيد المستخدم المحاولة، ولا تُعرض خطة وهمية.
+// Real trainee setup: saving the level, handle, and training hours
+// in the profile, and creating a training plan and its first-week tasks in
+// training_plans and training_tasks. On network failure the error reaches
+// the screen so the user retries, and no fake plan is shown.
 
 import '../../../../core/supabase/supabase_config.dart';
 import '../../domain/entities/training_plan.dart';
 import '../../domain/repositories/onboarding_repository.dart';
 
-/// مصدر إعداد حقيقي من Supabase فقط.
+/// Real setup source from Supabase only.
 class SupabaseOnboardingRepository implements OnboardingRepository {
   const SupabaseOnboardingRepository();
 
-  /// أسابيع الخطة الأولى التي تُزرع مهامًا حقيقية في قاعدة
-  /// البيانات وتُعرض على المستخدم كما هي.
+  /// First-plan weeks that are seeded as real tasks in the database
+  /// and shown to the user as they are.
   static const weeks = <PlanWeek>[
     PlanWeek(title: 'أسبوع 1', detail: 'أساسيات DP بالشرح البصري — 6 مسائل'),
     PlanWeek(title: 'أسبوع 2', detail: 'Graphs و BFS — 5 مسائل + سباق شبح'),
@@ -30,7 +30,7 @@ class SupabaseOnboardingRepository implements OnboardingRepository {
     }
     final client = SupabaseConfig.client;
     final userId = SupabaseConfig.currentUser!.id;
-    // مواضيع التركيز بحسب المستوى: الأساسيات أولًا للمبتدئ.
+    // Focus topics by level: basics first for the beginner.
     final focusTopics = switch (level) {
       'مبتدئ' => ['Greedy', 'Math', 'Binary Search'],
       'متقدم' => ['DP', 'Graphs', 'Data Structures'],
@@ -54,7 +54,7 @@ class SupabaseOnboardingRepository implements OnboardingRepository {
         })
         .select('id')
         .single();
-    // مهام الأسبوع الأول من أسابيع الخطة المعروضة نفسها.
+    // First-week tasks from the same displayed plan weeks.
     await client.from('training_tasks').insert([
       for (final (index, week) in weeks.indexed)
         {

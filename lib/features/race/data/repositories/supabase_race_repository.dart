@@ -1,28 +1,28 @@
-// سباق الشبح: المحاكاة نفسها محلية (سرعة الشبح والتقرير)، لكن
-// كل سباق يُسجَّل حقيقيًا في races وrace_attempts عند البدء
-// والإنهاء، فتاريخ السباقات محفوظ للمستخدم.
+// Ghost race: the simulation itself is local (ghost speed and report), but
+// every race is really recorded in races and race_attempts at start
+// and finish, so the race history is saved for the user.
 
 import '../../../../core/supabase/supabase_config.dart';
 import '../../domain/entities/race.dart';
 import '../../domain/repositories/race_repository.dart';
 import 'mock_race_repository.dart';
 
-/// سباق بمحاكاة محلية وتسجيل حقيقي في قاعدة البيانات.
+/// Race with local simulation and real database recording.
 class SupabaseRaceRepository implements RaceRepository {
   const SupabaseRaceRepository();
 
-  /// محاكاة الشبح المحلية (المسائل والسرعة وبناء التقرير).
+  /// The local ghost simulation (problems, speed, and report building).
   static const _simulation = MockRaceRepository();
 
-  /// معرّف السباق الجاري في قاعدة البيانات، إن سُجّل.
+  /// ID of the running race in the database, if recorded.
   static int? _currentRaceId;
 
   @override
   List<RaceProblem> get problems => _simulation.problems;
 
-  /// عناوين مسائل السباق ومواضيعها من جدول problems بأكوادها،
-  /// والنقاط من تعريف السباق. عند فشل الجلب يبقى التعريف المحلي
-  /// بعناوينه المطابقة للجدول.
+  /// Race problem titles and topics from the problems table by their codes,
+  /// with points from the race definition. If fetching fails, the local definition stays
+  /// with its titles matching the table.
   @override
   Future<List<RaceProblem>> loadProblems() async {
     if (!SupabaseConfig.isReady) return problems;
@@ -74,7 +74,7 @@ class SupabaseRaceRepository implements RaceRepository {
     if (!SupabaseConfig.isSignedIn) return;
     try {
       final client = SupabaseConfig.client;
-      // معرّفات مسائل السباق من جدول problems بأكوادها.
+      // Race problem IDs from the problems table by their codes.
       final rows = await client
           .from('problems')
           .select('id, code')
@@ -92,7 +92,7 @@ class SupabaseRaceRepository implements RaceRepository {
           .single();
       _currentRaceId = (race['id'] as num).toInt();
     } catch (_) {
-      // فشل التسجيل لا يوقف السباق نفسه.
+      // A recording failure does not stop the race itself.
     }
   }
 
@@ -105,7 +105,7 @@ class SupabaseRaceRepository implements RaceRepository {
     try {
       final client = SupabaseConfig.client;
       final userId = SupabaseConfig.currentUser!.id;
-      // إن لم يُسجَّل البدء (شبكة مثلًا) ننشئ صف السباق الآن مكتملًا.
+      // If the start was not recorded (network, for example), we create the race row now, completed.
       var raceId = _currentRaceId;
       if (raceId == null) {
         final race = await client
@@ -148,7 +148,7 @@ class SupabaseRaceRepository implements RaceRepository {
       ]);
       _currentRaceId = null;
     } catch (_) {
-      // فشل التسجيل لا يخفي تقرير السباق عن المستخدم.
+      // A recording failure does not hide the race report from the user.
     }
   }
 }

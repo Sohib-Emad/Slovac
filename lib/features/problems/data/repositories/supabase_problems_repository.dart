@@ -1,12 +1,12 @@
-// جلب المسائل الحقيقي من جدول problems في Supabase، مع حالة
-// المستخدم من تسليماته. عند فشل الشبكة يصل الخطأ للشاشة مع
-// إعادة محاولة، ولا تظهر أي مسائل تجريبية.
+// Real problem fetching from the problems table in Supabase, with the user's
+// status from their submissions. On network failure the error reaches the screen with
+// a retry option, and no mock problems are shown.
 
 import '../../../../core/supabase/supabase_config.dart';
 import '../../domain/entities/problem.dart';
 import '../../domain/repositories/problems_repository.dart';
 
-/// مصدر مسائل حقيقي من قاعدة البيانات فقط.
+/// Real problem source backed only by the database.
 class SupabaseProblemsRepository implements ProblemsRepository {
   const SupabaseProblemsRepository();
 
@@ -21,7 +21,7 @@ class SupabaseProblemsRepository implements ProblemsRepository {
           .from('problems')
           .select('id, code, title, topic, difficulty, rating, acceptance')
           .order('rating', ascending: false);
-      // حالة المستخدم مع كل مسألة من تسليماته (إن كان مسجلًا).
+      // The user's status for each problem, from their submissions (if signed in).
       final statusByProblem = await _userStatusByProblem();
       return [
         for (final row in rows)
@@ -42,8 +42,8 @@ class SupabaseProblemsRepository implements ProblemsRepository {
     }
   }
 
-  /// أفضل حالة لكل مسألة من تسليمات المستخدم: قبول يتغلب على
-  /// أي محاولة، وآخر حكم يظهر في نص الشارة.
+  /// The best status for each problem from the user's submissions: an acceptance beats
+  /// any attempt, and the latest verdict is shown in the badge text.
   Future<Map<int, ({ProblemStatus status, String detail})>>
       _userStatusByProblem() async {
     if (!SupabaseConfig.isSignedIn) return {};

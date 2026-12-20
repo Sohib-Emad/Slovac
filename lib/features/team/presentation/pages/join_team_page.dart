@@ -1,7 +1,7 @@
-// صفحة الانضمام لفريق من رابط الدعوة الحقيقي /join?code=...
-// لو المستخدم مسجل دخول ينضم فورًا، ولو لا نحفظ الكود ونبعته
-// يعمل حساب أو يسجل دخول، وبعدها الراوتر يرجعه هنا تلقائيًا
-// ليكمل الانضمام من غير ما يضيع الكود.
+// Join-a-team page from the real invite link /join?code=...
+// If the user is signed in they join immediately; if not, we save the code and send them
+// to create an account or sign in, after which the router returns them here automatically
+// to complete joining without losing the code.
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -13,17 +13,17 @@ import '../../../../core/supabase/supabase_config.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../data/repositories/supabase_team_repository.dart';
 
-/// كود دعوة محفوظ أثناء تسجيل الدخول أو إنشاء الحساب.
+/// Invite code saved during sign-in or account creation.
 abstract final class PendingInvite {
-  /// الكود المنتظر إكمال الانضمام به، أو null.
+  /// Code pending completion of joining with it, or null.
   static String? code;
 }
 
-/// صفحة فتح رابط دعوة الفريق.
+/// Team invite-link opening page.
 class JoinTeamPage extends StatefulWidget {
   const JoinTeamPage({super.key, required this.code});
 
-  /// كود الفريق من رابط الدعوة.
+  /// Team code from the invite link.
   final String code;
 
   @override
@@ -40,7 +40,7 @@ class _JoinTeamPageState extends State<JoinTeamPage> {
     _join();
   }
 
-  /// محاولة الانضمام أو توجيه المستخدم للمصادقة مع حفظ الكود.
+  /// Attempting to join, or directing the user to authentication while saving the code.
   Future<void> _join() async {
     if (widget.code.trim().isEmpty) {
       setState(() {

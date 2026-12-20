@@ -1,5 +1,5 @@
-// الودجت الجذر لتطبيق Slovac: يجمع الثيم واللغة والتنقّل في مكان واحد.
-// أي إعداد عام يخصّ التطبيق كله (لا شاشة بعينها) مكانه هنا.
+// Root widget of the Slovac app: theme, language, and navigation in
+// one place. Any app-wide setting (not screen-specific) belongs here.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -9,40 +9,40 @@ import 'core/router/app_router.dart';
 import 'core/theme/slovac_theme.dart';
 
 /// Slovac app entry: Arabic RTL, light/dark themes, go_router.
-/// تطبيق Slovac بالعربية من اليمين لليسار (RTL)، بثيم فاتح وداكن،
-/// وتنقّل عبر go_router (جدول المسارات في AppRouter).
+/// The Slovac app in Arabic right-to-left (RTL), with light and dark
+/// themes and go_router navigation (route table in AppRouter).
 class SlovacApp extends StatelessWidget {
   const SlovacApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // إعادة بناء التطبيق كله عند تبديل اللغة حتى ينعكس الاتجاه
-    // (RTL عربي / LTR إنجليزي) على كل الشاشات فورًا.
+    // Rebuild the whole app when the language changes so the direction
+    // (Arabic RTL / English LTR) flips on every screen immediately.
     return ValueListenableBuilder<Locale>(
       valueListenable: AppLocale.current,
       builder: (context, locale, _) => MaterialApp.router(
         title: 'Slovac',
         debugShowCheckedModeBanner: false,
-        // الثيم الفاتح والداكن من SlovacTheme، والوضع الافتراضي فاتح
-        // (ThemeMode.light) حتى تطابق الشاشات تصميم Figma عند الفتح.
+        // Light and dark themes come from SlovacTheme; light is the default
+        // (ThemeMode.light) so screens match the Figma design on open.
         theme: SlovacTheme.light,
         darkTheme: SlovacTheme.dark,
         themeMode: ThemeMode.light,
-        // العربية هي اللغة الافتراضية، وبالتالي اتجاه الواجهة RTL تلقائيًّا.
-        // الإنجليزية مدعومة أيضًا كخيار إضافي عند الحاجة.
+        // Arabic is the default language, so the UI direction is RTL.
+        // English is also supported as an extra option when needed.
         locale: locale,
         supportedLocales: const [Locale('ar'), Locale('en')],
-        // مندوبو الترجمة: يجعلون نصوص فلاتر الافتراضية (أزرار Material وCupertino
-        // ورسائلها) تظهر بلغة التطبيق واتجاهها الصحيح.
+        // Localization delegates make Flutter's built-in texts (Material and
+        // Cupertino buttons and messages) follow the app language/direction.
         localizationsDelegates: const [
           GlobalMaterialLocalizations.delegate,
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        // التنقّل كله عبر go_router؛ تعريف الشاشات ومساراتها في AppRouter.
+        // All navigation goes through go_router; screens and routes are defined in AppRouter.
         routerConfig: AppRouter.router,
-        // تصغير عام درجة واحدة (0.92) للنصوص حتى تبدو الواجهة أخف وأشيك
-        // على كل الشاشات، مع ضربها في مقياس خط المستخدم لا إلغائه.
+        // A global 0.92 text scale keeps the UI lighter and chicer on every
+        // screen, multiplied by the user's font scale rather than replacing it.
         builder: (context, child) {
           final media = MediaQuery.of(context);
           return MediaQuery(

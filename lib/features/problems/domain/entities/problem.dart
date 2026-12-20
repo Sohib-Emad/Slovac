@@ -1,43 +1,43 @@
-// نموذج بيانات المسألة الواحدة في قائمة مسائل التدريب.
+// Data model for a single problem in the training problem list.
 //
-// هذا الملف يعرّف شكل البيانات فقط: لا يعرف شيئًا عن مصدرها (بيانات
-// تجريبية الآن أو API لاحقًا) ولا عن طريقة عرضها في الشاشة. الحقول
-// مطابقة لأعمدة جدول المسائل في فريم Figma الحقيقي: اسم المسألة
-// وكودها وموضوعها ومستواها وحالة المستخدم معها.
+// This file only defines the shape of the data: it knows nothing about its source (mock
+// data now or an API later) or how it is displayed on screen. The fields
+// match the problem-table columns in the real Figma frame: the problem's name,
+// its code, topic, level, and the user's status with it.
 
 import 'package:equatable/equatable.dart';
 
-/// حالة المستخدم مع المسألة، كما تظهر في عمود «الحالة» بجدول Figma.
+/// The user's status with the problem, as shown in the "Status" column of the Figma table.
 ///
-/// القيم هي كل الحالات الممكنة في العيّنة: مقبولة [accepted]، أو
-/// محاولات دون قبول بعد [attempted]، أو آخر محاولة خاطئة
-/// [wrongAnswer]، أو تجاوزت حد الوقت [timeLimit]، أو لم تُحاول بعد
+/// The values are all the possible states in the sample: accepted [accepted], or
+/// attempts without an acceptance yet [attempted], or the latest attempt was wrong
+/// [wrongAnswer], or it exceeded the time limit [timeLimit], or it has not been attempted yet
 /// [notTried].
 enum ProblemStatus {
-  /// الحل مقبول، وتظهر بشارة ليمونية مكتوب عليها AC ووقت الحل.
+  /// The solution is accepted, shown with a lime badge reading AC and the solve time.
   accepted,
 
-  /// حاول المستخدم ولم يُقبل بعد، وتظهر بشارة لافندر بعدد المحاولات.
+  /// The user tried but is not accepted yet, shown with a lavender badge with the attempt count.
   attempted,
 
-  /// آخر محاولة أعطت إجابة خاطئة، وتظهر بشارة وردية مكتوب عليها WA.
+  /// The latest attempt gave a wrong answer, shown with a pink badge reading WA.
   wrongAnswer,
 
-  /// آخر محاولة تجاوزت حد الوقت، وتظهر بشارة صفراء مكتوب عليها TLE.
+  /// The latest attempt exceeded the time limit, shown with a yellow badge reading TLE.
   timeLimit,
 
-  /// لم يحاول المستخدم المسألة بعد، وتظهر بشارة رمادية مكتوب عليها «لم تبدأ».
+  /// The user has not attempted the problem yet, shown with a gray "Not started" badge.
   notTried,
 }
 
-/// مسألة تدريب واحدة بكل بياناتها اللازمة لصفّها في جدول المسائل.
+/// A single training problem with all the data needed for its row in the problems table.
 ///
-/// الكلاس ثابت (immutable): كل حقوله نهائية، وأي تعديل مستقبلي يكون
-/// بإنشاء نسخة جديدة لا بتغيير النسخة الحالية. يرث من [Equatable] حتى
-/// تُقارن المسائل بقيم حقولها لا بهوية الكائن في الذاكرة، وهو ما تحتاجه
-/// إدارة الحالة لاكتشاف التغيّر الفعلي.
+/// The class is immutable: all its fields are final, and any future change is made
+/// by creating a new copy rather than modifying the current one. It extends [Equatable] so
+/// problems are compared by their field values, not by object identity in memory, which is what
+/// state management needs to detect actual changes.
 class Problem extends Equatable {
-  /// ينشئ مسألة بكل حقولها؛ كل الحقول مطلوبة حتى لا يظهر صف ناقص البيانات.
+  /// Creates a problem with all its fields; every field is required so no row lacks data.
   const Problem({
     required this.id,
     required this.title,
@@ -50,36 +50,36 @@ class Problem extends Equatable {
     this.statusDetail = '',
   });
 
-  /// معرّف ثابت وفريد للمسألة، يُستخدم مفتاحًا عند التنقّل أو الجلب.
+  /// A stable, unique identifier for the problem, used as a key for navigation or fetching.
   final String id;
 
-  /// اسم المسألة بالعربية كما يظهر في عمود «المسألة».
+  /// The problem's Arabic name, as shown in the "Problem" column.
   final String title;
 
-  /// موضوع المسألة بالإنجليزية (مثل Graphs أو DP) كما في عمود «الموضوع».
+  /// The problem's topic in English (such as Graphs or DP), as in the "Topic" column.
   final String topic;
 
-  /// صعوبة المسألة رقميًّا على مقياس التقييم (مثل 1500) كما في Figma.
+  /// The problem's numeric difficulty on the rating scale (such as 1500), as in Figma.
   final int rating;
 
-  /// نسبة قبول حلول المسألة بالمئة، رقم صحيح من 0 إلى 100.
+  /// The acceptance rate of solutions to the problem as a percentage, an integer from 0 to 100.
   final int acceptance;
 
-  /// حالة المستخدم الحالية مع المسألة، لعرض شارتها في عمود «الحالة».
+  /// The user's current status with the problem, for showing its badge in the "Status" column.
   final ProblemStatus status;
 
-  /// كود المسألة في مصدرها، مثل 1730C، كما في عمود «الكود».
+  /// The problem's code at its source, such as 1730C, as in the "Code" column.
   final String code;
 
-  /// مستوى المسألة بالعربية: سهل أو متوسط أو صعب، كما في عمود «المستوى».
+  /// The problem's level in Arabic: easy, medium, or hard, as in the "Level" column.
   final String level;
 
-  /// نص شارة الحالة جاهزًا للعرض، مثل «AC · 0.42s» أو «محاولتان».
+  /// The status badge text ready for display, such as "AC · 0.42s" or "Two attempts".
   final String statusDetail;
 
-  /// قائمة الحقول التي تُبنى عليها المساواة بين مسألتين.
+  /// The list of fields on which equality between two problems is based.
   ///
-  /// تضم كل الحقول، فأي اختلاف في أي حقل يجعل المسألتين مختلفتين.
+  /// It includes every field, so any difference in any field makes the two problems different.
   @override
   List<Object?> get props =>
       [id, title, topic, rating, acceptance, status, code, level, statusDetail];

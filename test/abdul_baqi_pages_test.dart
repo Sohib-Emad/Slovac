@@ -1,7 +1,7 @@
-// اختبارات عرض لشاشات عبد الباقي الثلاث بمقاس Figma ومقاس هاتف.
+// Widget tests for Abdul Baqi's three screens at the Figma size and a phone size.
 //
-// الهدف التأكد أن كل شاشة تُبنى وتعرض محتواها الأساسي دون أخطاء
-// تخطيط (مثل فيض المحتوى) على المقاسين، لا مطابقة بكسلات التصميم.
+// The goal is to verify that each screen builds and shows its main
+// content without layout errors (such as overflow) at both sizes, not pixel-matching the design.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -14,7 +14,7 @@ import 'package:slovac/features/workspace/presentation/pages/workspace_page.dart
 import 'package:slovac/features/problems/data/repositories/mock_problems_repository.dart';
 import 'package:slovac/features/problem_statement/data/repositories/mock_problem_statement_repository.dart';
 
-/// يبني تطبيق اختبار عربي RTL بثيم Slovac حول الشاشة المطلوبة.
+/// Builds an Arabic RTL test app with the Slovac theme around the given screen.
 Widget _app(Widget page) {
   return MaterialApp(
     theme: SlovacTheme.light,
@@ -29,28 +29,28 @@ Widget _app(Widget page) {
   );
 }
 
-/// يعرض الشاشة بمقاس معيّن وينتظر اكتمال تحميل بياناتها التجريبية.
+/// Renders the screen at the given size and waits for its mock data to load.
 Future<void> _pumpAt(WidgetTester tester, Widget page, Size size) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(_app(page));
-  // إتاحة فرصة لمستقبلات البيانات التجريبية حتى تكتمل وتُعرض.
+  // Give the mock data futures a chance to complete and be displayed.
   await tester.pump(const Duration(milliseconds: 100));
-  // انتظار اكتمال تحميل خطوط Google Fonts ثم رسم إطار أخير؛ بدون ذلك
-  // تصل رسالة تغيّر خطوط النظام بعد إغلاق الشاشة فيفشل الاختبار بخطأ
-  // «animation still running after dispose».
+  // Wait for Google Fonts to finish loading, then draw one final frame;
+  // otherwise the system-fonts-changed message arrives after the screen
+  // is closed and the test fails with 'animation still running after dispose'.
   await tester.runAsync(() => GoogleFonts.pendingFonts());
   await tester.pump();
 }
 
 void main() {
   setUpAll(() {
-    // منع جلب الخطوط من الشبكة أثناء الاختبارات؛ تُستخدم خطوط بديلة.
+    // Prevent fetching fonts from the network during tests; fallback fonts are used.
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
-  // مقاس فريمات Figma للديسكتوب ومقاس هاتف شائع للتجاوب.
+  // The Figma desktop frame size and a common phone size for responsiveness.
   const desktop = Size(1440, 1024);
   const phone = Size(390, 844);
 

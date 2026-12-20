@@ -1,11 +1,11 @@
-// اختبارات منطق قائمة المسائل: التحميل والبحث والفلترة بالموضوع.
+// Tests for the problem list logic: loading, search, and topic filtering.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:slovac/features/problems/domain/entities/problem.dart';
 import 'package:slovac/features/problems/domain/repositories/problems_repository.dart';
 import 'package:slovac/features/problems/presentation/cubit/problems_cubit.dart';
 
-/// مستودع اختبار يُرجع قائمة ثابتة صغيرة بدل عيّنة Figma الكاملة.
+/// Test repository returning a small fixed list instead of the full Figma sample.
 class _FakeProblemsRepository implements ProblemsRepository {
   @override
   Future<List<Problem>> getProblems() async => const [
@@ -28,7 +28,7 @@ class _FakeProblemsRepository implements ProblemsRepository {
       ];
 }
 
-/// مستودع اختبار يفشل دائمًا لاختبار رسالة الخطأ.
+/// Test repository that always fails, for testing the error message.
 class _FailingProblemsRepository implements ProblemsRepository {
   @override
   Future<List<Problem>> getProblems() async => throw StateError('network down');
@@ -39,7 +39,7 @@ void main() {
     test('يحمّل المسائل عند الإنشاء', () async {
       final cubit = ProblemsCubit(_FakeProblemsRepository());
       addTearDown(cubit.close);
-      // انتظار اكتمال التحميل الأول الذي يبدأ في المنشئ.
+      // Wait for the first load, which starts in the constructor, to finish.
       await Future<void>.delayed(Duration.zero);
       expect(cubit.state.loading, isFalse);
       expect(cubit.state.problems, hasLength(2));

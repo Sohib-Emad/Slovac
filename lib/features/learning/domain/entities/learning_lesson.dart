@@ -1,35 +1,35 @@
-// دروس مسار تعلم Slovac: من أساسيات البرمجة إلى مسائل ICPC.
+// Slovac learning-path lessons: from programming basics to ICPC problems.
 //
-// كل درس هدف بجملة واحدة، ومشهد جرافيكي ديناميكي بإطارات تتحرك
-// (نفس محرك مشاهد المسائل)، وشرح عربي وافٍ، ومثال كود وملاحظات
-// صياغة بثلاث لغات يختار الطالب منها لغته، وسؤال تفاعلي فوري،
-// وتمرين تطبيق. المحتوى كله من قاعدة البيانات.
+// Each lesson has a one-sentence goal, a dynamic graphic scene with moving frames
+// (the same problem-scene engine), a thorough Arabic explanation, a code example and syntax
+// notes in three languages for the student to choose from, an instant interactive question,
+// and an application exercise. All content comes from the database.
 
 import '../../../problem_statement/domain/entities/problem_statement.dart';
 
-/// لغات البرمجة التي يختار الطالب منها في أول المسار، وتظهر
-/// الدروس وأمثلة الكود ومساحة الكود بلغته المختارة.
+/// The programming languages the student chooses from at the start of the path; the lessons,
+/// code examples, and code workspace appear in their chosen language.
 enum ProgrammingLanguage {
-  /// لغة C++، وهي الافتراضية والأشهر في مسابقات ICPC.
+  /// C++, the default and the most popular in ICPC competitions.
   cpp,
 
-  /// لغة Java.
+  /// Java.
   java,
 
-  /// لغة Python.
+  /// Python.
   python;
 
-  /// اسم اللغة كما يظهر للطالب في أزرار الاختيار.
+  /// The language name as shown to the student on the choice buttons.
   String get label => switch (this) {
         ProgrammingLanguage.cpp => 'C++',
         ProgrammingLanguage.java => 'Java',
         ProgrammingLanguage.python => 'Python',
       };
 
-  /// قيمة اللغة كما تُحفظ في عمود preferred_language بالبروفايل.
+  /// The language value as saved in the profile's preferred_language column.
   String get dbValue => name;
 
-  /// تحويل قيمة قاعدة البيانات إلى لغة، والافتراضي C++ عند الغياب.
+  /// Converts a database value to a language, defaulting to C++ when absent.
   static ProgrammingLanguage fromDb(String? value) =>
       ProgrammingLanguage.values.firstWhere(
         (language) => language.dbValue == value,
@@ -37,7 +37,7 @@ enum ProgrammingLanguage {
       );
 }
 
-/// مراحل المسار الأربع بالترتيب، وعنوان كل مرحلة ووصفها للطالب.
+/// The path's four stages in order, with each stage's title and description for the student.
 const learningStages = <(String, String, String)>[
   (
     'basics',
@@ -49,7 +49,7 @@ const learningStages = <(String, String, String)>[
   ('icpc', 'مسائل ICPC', 'طبّق ما تعلمته على مسائل حقيقية بمشهدها البصري'),
 ];
 
-/// سؤال تفاعلي فوري داخل الدرس مع شرح الإجابة.
+/// An instant interactive question inside the lesson, with an explanation of the answer.
 class LessonQuestion {
   const LessonQuestion({
     required this.text,
@@ -58,21 +58,21 @@ class LessonQuestion {
     required this.explanation,
   });
 
-  /// نص السؤال.
+  /// The question text.
   final String text;
 
-  /// الاختيارات المعروضة للطالب.
+  /// The choices shown to the student.
   final List<String> options;
 
-  /// رقم الاختيار الصحيح بدءًا من صفر.
+  /// The number of the correct choice, starting from zero.
   final int answer;
 
-  /// لماذا هذه الإجابة صحيحة، يظهر بعد اختيار الطالب.
+  /// Why this answer is correct, shown after the student chooses.
   final String explanation;
 }
 
-/// الشرح العربي الوافي للدرس: الفكرة ولماذا، وتتبع المثال خطوة
-/// خطوة مع المشهد، والأخطاء الشائعة، وتمرين التطبيق.
+/// The lesson's thorough Arabic explanation: the idea and why, tracing the example step
+/// by step with the scene, the common mistakes, and the application exercise.
 class LessonExplanation {
   const LessonExplanation({
     required this.idea,
@@ -81,20 +81,20 @@ class LessonExplanation {
     required this.exercise,
   });
 
-  /// ما الفكرة ولماذا تهم الطالب، بفقرة وافية لا جملة مبهمة.
+  /// What the idea is and why it matters to the student, in a thorough paragraph, not a vague sentence.
   final String idea;
 
-  /// تتبع المثال خطوة خطوة بالتوازي مع إطارات المشهد.
+  /// Tracing the example step by step in parallel with the scene frames.
   final List<String> walkthrough;
 
-  /// أخطاء شائعة يقع فيها المبتدئون في هذا الدرس تحديدًا.
+  /// Common mistakes beginners make in this specific lesson.
   final List<String> mistakes;
 
-  /// تمرين تطبيق عملي بعد فهم الدرس.
+  /// A practical application exercise after understanding the lesson.
   final String exercise;
 }
 
-/// تدريب عملي قصير داخل الدرس: مهمة ومحرر وتشغيل حقيقي.
+/// A short hands-on practice inside the lesson: a task, an editor, and real execution.
 class LessonPractice {
   const LessonPractice({
     required this.task,
@@ -103,24 +103,24 @@ class LessonPractice {
     required this.starters,
   });
 
-  /// مهمة التدريب بجملة واضحة: ماذا يكتب الطالب؟
+  /// The practice task in a clear sentence: what does the student write?
   final String task;
 
-  /// إدخال التدريب الذي يُشغَّل عليه كود الطالب.
+  /// The practice input the student's code runs on.
   final String input;
 
-  /// الناتج المتوقع من الحل الصحيح للمقارنة.
+  /// The expected output from a correct solution, for comparison.
   final String expectedOutput;
 
-  /// قالب بداية التدريب بكل لغة من اللغات الثلاث.
+  /// The practice starter template in each of the three languages.
   final Map<ProgrammingLanguage, String> starters;
 
-  /// قالب بداية اللغة المختارة، ويرجع لـ C++ عند الغياب.
+  /// The chosen language's starter template, falling back to C++ when absent.
   String starterFor(ProgrammingLanguage language) =>
       starters[language] ?? starters[ProgrammingLanguage.cpp] ?? '';
 }
 
-/// درس واحد كامل قابل للعب في مسار التعلم.
+/// One complete playable lesson in the learning path.
 class LearningLesson {
   const LearningLesson({
     required this.slug,
@@ -137,49 +137,49 @@ class LearningLesson {
     this.problemCode,
   });
 
-  /// معرّف الدرس الثابت في قاعدة البيانات.
+  /// The lesson's stable identifier in the database.
   final String slug;
 
-  /// مرحلة الدرس: basics أو ds أو algorithms أو icpc.
+  /// The lesson's stage: basics, ds, algorithms, or icpc.
   final String stage;
 
-  /// وحدة الدرس داخل مرحلته، مثل «الوحدة ٢: القرار والتكرار».
+  /// The lesson's unit inside its stage, such as "Unit 2: Decisions and loops".
   final String unit;
 
-  /// عنوان الدرس.
+  /// The lesson title.
   final String title;
 
-  /// هدف الدرس بجملة واحدة: ماذا ستتعلم.
+  /// The lesson goal in one sentence: what you will learn.
   final String goal;
 
-  /// إطارات المشهد الجرافيكي المتحرك للدرس.
+  /// The frames of the lesson's animated graphic scene.
   final List<ExplanationFrame> frames;
 
-  /// مثال كود الدرس بكل لغة من اللغات الثلاث.
+  /// The lesson's code example in each of the three languages.
   final Map<ProgrammingLanguage, String> codeExamples;
 
-  /// ملاحظات صياغة الدرس الخاصة بكل لغة.
+  /// The lesson's syntax notes specific to each language.
   final Map<ProgrammingLanguage, String> languageNotes;
 
-  /// الشرح العربي الوافي للدرس.
+  /// The lesson's thorough Arabic explanation.
   final LessonExplanation explanation;
 
-  /// سؤال تفاعلي فوري يثبت الفهم.
+  /// An instant interactive question that confirms understanding.
   final LessonQuestion question;
 
-  /// التدريب العملي داخل الدرس إن وُجد.
+  /// The hands-on practice inside the lesson, if any.
   final LessonPractice? practice;
 
-  /// كود مسألة التطبيق المرتبطة إن وجدت.
+  /// The code of the linked application problem, if any.
   final String? problemCode;
 
-  /// مثال كود الدرس باللغة المختارة، ويرجع لـ C++ عند الغياب.
+  /// The lesson's code example in the chosen language, falling back to C++ when absent.
   String codeFor(ProgrammingLanguage language) =>
       codeExamples[language] ?? codeExamples[ProgrammingLanguage.cpp] ?? '';
 
-  /// ملاحظة صياغة الدرس باللغة المختارة.
+  /// The lesson's syntax note in the chosen language.
   String noteFor(ProgrammingLanguage language) => languageNotes[language] ?? '';
 
-  /// مثال كود C++ توافقًا مع أي استخدام قديم.
+  /// The C++ code example, for compatibility with any old usage.
   String get codeExample => codeFor(ProgrammingLanguage.cpp);
 }

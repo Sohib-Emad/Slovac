@@ -1,10 +1,10 @@
-// شاشة خطة التدريب، منفَّذة على فريم Figma «08 Training — Haneen».
+// Training plan screen, implemented from the Figma frame "08 Training — Haneen".
 //
-// التخطيط كما في الفريم: هيكل التطبيق المشترك (سايدبار أسود وشريط
-// علوي)، ثم صف فيه كارت أسود لمحاكاة المسابقة يمينًا وكارت أبيض
-// لخطة الأسبوع يسارًا، وأسفلًا ثلاثة كروت إحصاءات: الالتزام بالخطة،
-// وساعات الأسبوع، وتركيز الأسبوع. على الشاشات الضيقة تترتب الكروت
-// عموديًا بنفس الترتيب.
+// Layout as in the frame: the shared app scaffold (black sidebar and top
+// bar), then a row with a black contest-simulation card on the right and a white
+// week-plan card on the left, and below, three statistics cards: plan adherence,
+// week hours, and week focus. On narrow screens the cards stack
+// vertically in the same order.
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -20,13 +20,13 @@ import '../../domain/entities/training_data.dart';
 import '../cubit/training_cubit.dart';
 import '../../domain/repositories/training_repository.dart';
 
-/// نقطة دخول شاشة التدريب: تنشئ الـ Cubit بالمستودع التجريبي
-/// وتبدأ تحميل خطة الأسبوع فور فتح الشاشة.
+/// Training screen entry point: creates the Cubit with the mock repository
+/// and starts loading the week plan as soon as the screen opens.
 class TrainingPage extends StatelessWidget {
   const TrainingPage({super.key, this.repository});
 
-  /// مصدر البيانات؛ null يعني مستودع Supabase الحقيقي،
-  /// والتيستات تمرّر مستودعها التجريبي هنا.
+  /// Data source; null means the real Supabase repository,
+  /// and tests pass their mock repository here.
   final TrainingRepository? repository;
 
   @override
@@ -38,7 +38,7 @@ class TrainingPage extends StatelessWidget {
       );
 }
 
-/// جسم الشاشة داخل هيكل التطبيق المشترك، ويعيد البناء مع كل حالة جديدة.
+/// Screen body inside the shared app scaffold, rebuilding with every new state.
 class _TrainingView extends StatelessWidget {
   const _TrainingView();
 
@@ -98,8 +98,8 @@ class _TrainingView extends StatelessWidget {
                   ],
                 );
               }
-              // في RTL أول عنصر في الصف يظهر يمينًا: كارت المحاكاة الأسود
-              // يمينًا كما في الفريم، وخطة الأسبوع الأوسع يسارًا.
+              // In RTL the first element in the row appears on the right: the black simulation card
+              // on the right as in the frame, and the wider week plan on the left.
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -125,7 +125,7 @@ class _TrainingView extends StatelessWidget {
   }
 }
 
-/// الكارت الأسود لمحاكاة المسابقة: عدّاد ساعتين وزر بدء/إيقاف حقيقي.
+/// Black contest-simulation card: a two-hour timer and a real start/pause button.
 class _SimulationCard extends StatelessWidget {
   const _SimulationCard({required this.state});
 
@@ -149,7 +149,7 @@ class _SimulationCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
-          // العدّاد رقم ضخم كما في هوية Slovac، واتجاهه LTR دائمًا.
+          // The timer is a huge number as in the Slovac identity, always LTR direction.
           Directionality(
             textDirection: TextDirection.ltr,
             child: Text(
@@ -174,7 +174,7 @@ class _SimulationCard extends StatelessWidget {
             style: TextStyle(color: Colors.white70, fontSize: 14),
           ),
           const SizedBox(height: 22),
-          // أربعة أعمدة بيانية صغيرة بألوان الهوية كما في الفريم.
+          // Four small chart columns in identity colors as in the frame.
           const Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -216,7 +216,7 @@ class _SimulationCard extends StatelessWidget {
   }
 }
 
-/// عمود بياني صغير واحد داخل كارت المحاكاة الأسود.
+/// One small chart column inside the black simulation card.
 class _SimBar extends StatelessWidget {
   const _SimBar({required this.height, required this.color});
 
@@ -234,7 +234,7 @@ class _SimBar extends StatelessWidget {
       );
 }
 
-/// الكارت الأبيض لخطة الأسبوع: عنوان وكبسولة الأسبوع وصفوف الجلسات.
+/// White week-plan card: title, week pill, and session rows.
 class _WeekPlanCard extends StatelessWidget {
   const _WeekPlanCard({required this.plan});
 
@@ -253,7 +253,7 @@ class _WeekPlanCard extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               const SizedBox(width: 12),
-              // كبسولة رمادية بتسمية الأسبوع الحالي بجانب العنوان.
+              // Gray pill with the current week label beside the title.
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -280,8 +280,8 @@ class _WeekPlanCard extends StatelessWidget {
   }
 }
 
-/// صف جلسة واحدة: اليوم يمينًا، ثم المهمة، ثم كبسولة الحالة يسارًا.
-/// صف «اليوم» مميَّز بخلفية فاتحة وكبسولة ليمونية كما في الفريم.
+/// One session row: day on the right, then the task, then the status pill on the left.
+/// The "Today" row is highlighted with a light background and a lime pill as in the frame.
 class _SessionRow extends StatelessWidget {
   const _SessionRow({required this.session});
 
@@ -300,7 +300,7 @@ class _SessionRow extends StatelessWidget {
       TrainingSessionStatus.upcoming => ('التالي', context.bg, context.subText),
     };
     return InkWell(
-      // الضغط على الجلسة يعلّمها كمُنجزة ويحفظها في قاعدة البيانات.
+      // Tapping the session marks it completed and saves it in the database.
       onTap: () => context.read<TrainingCubit>().completeSession(session),
       borderRadius: BorderRadius.circular(18),
       child: Container(
@@ -343,7 +343,7 @@ class _SessionRow extends StatelessWidget {
   }
 }
 
-/// صف كروت الإحصاءات الثلاثة أسفل الشاشة، ويتحول لعمود على الضيق.
+/// Row of the three statistics cards at the bottom of the screen, turning into a column on narrow width.
 class _StatsRow extends StatelessWidget {
   const _StatsRow({required this.plan, required this.wide});
 
@@ -353,7 +353,7 @@ class _StatsRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cards = <Widget>[
-      // الالتزام بالخطة: رقم ضخم وكبسولة ليمونية بمقدار التحسّن.
+      // Plan adherence: a huge number and a lime pill with the improvement amount.
       _StatCard(
         title: 'التزامك بالخطة',
         child: Row(
@@ -391,7 +391,7 @@ class _StatsRow extends StatelessWidget {
           ],
         ),
       ),
-      // ساعات الأسبوع: المنجز رقمًا ضخمًا والهدف بجانبه.
+      // Week hours: completed as a huge number with the goal beside it.
       _StatCard(
         title: 'ساعات الأسبوع',
         child: Row(
@@ -419,7 +419,7 @@ class _StatsRow extends StatelessWidget {
           ],
         ),
       ),
-      // تركيز الأسبوع: الموضوع الأضعف وشريط تقدم بنفسجي ووصف قصير.
+      // Week focus: the weakest topic, a violet progress bar, and a short description.
       _StatCard(
         title: 'تركيز الأسبوع',
         child: Column(
@@ -479,7 +479,7 @@ class _StatsRow extends StatelessWidget {
   }
 }
 
-/// كارت إحصاءة واحد: عنوان صغير ثانوي والمحتوى الرقمي تحته.
+/// One statistic card: a small secondary title with the numeric content below it.
 class _StatCard extends StatelessWidget {
   const _StatCard({required this.title, required this.child});
 
@@ -506,8 +506,8 @@ class _StatCard extends StatelessWidget {
       );
 }
 
-/// بانر الفعل التالي أسفل خطة التدريب: أول جلسة لم تُنجز بعد من
-/// بيانات الخطة نفسها، أو دعوة لسباق شبح عند إتمام الأسبوع كله.
+/// Next-action banner below the training plan: the first not-yet-completed session from
+/// the plan data itself, or an invitation to a ghost race when the whole week is complete.
 class _NextActionBanner extends StatelessWidget {
   const _NextActionBanner({required this.plan});
 

@@ -1,23 +1,23 @@
-// كيان عضو الفريق كما يظهر في جدول شاشة «الفريق والكوتش» في Figma:
-// الاسم ونسبة إنجاز الخطة والموضوع المتأخر فيه وآخر نشاط، مع لوني
-// الأفاتار وشريط التقدم حتى يطابق الصف الفريم دون منطق ألوان في الواجهة.
+// Team-member entity as shown in the "Team and coach" screen table in Figma:
+// name, week-plan completion percentage, the topic they lag in, and last activity, with avatar
+// and progress-bar colors so the row matches the frame without color logic in the UI.
 
 import 'package:equatable/equatable.dart';
 import 'dart:ui' show Color;
 
-/// لون شريط تقدم العضو في الجدول، ويعكس حالته بالنسبة للخطة.
+/// Member progress-bar color in the table, reflecting their state relative to the plan.
 enum TeamProgressTone {
-  /// تقدم طبيعي باللون الليموني.
+  /// Normal progress in lime.
   lime,
 
-  /// تقدم يحتاج متابعة باللون اللافندر.
+  /// Progress needing follow-up in lavender.
   lavender,
 
-  /// تأخر واضح باللون الكهرماني.
+  /// Clear lag in amber.
   amber,
 }
 
-/// عضو واحد في فريق التدريب وبيانات تقدمه الظاهرة للكوتش.
+/// One training-team member and their progress data visible to the coach.
 class TeamStudent extends Equatable {
   const TeamStudent({
     required this.name,
@@ -28,26 +28,26 @@ class TeamStudent extends Equatable {
     required this.progressTone,
   });
 
-  /// اسم العضو كما يظهر في عمود «الطالب».
+  /// Member name as shown in the "Student" column.
   final String name;
 
-  /// نسبة إنجاز خطة الأسبوع بين 0 و1، وتُعرض رقمًا وشريطًا.
+  /// Week-plan completion ratio between 0 and 1, shown as a number and a bar.
   final double progress;
 
-  /// الموضوع المتأخر فيه العضو، أو null إن لم يكن متأخرًا في شيء
-  /// فتظهر شرطة «—» كما في الفريم.
+  /// Topic the member lags in, or null if they lag in nothing,
+  /// so a dash "—" appears as in the frame.
   final String? lateTopic;
 
-  /// آخر نشاط بصيغة عربية قصيرة، مثل «اليوم» أو «من يومين».
+  /// Last activity in short Arabic form, e.g. "Today" or "Two days ago".
   final String lastActivity;
 
-  /// لون خلفية الأفاتار الدائري (ليموني أو لافندر كما في الفريم).
+  /// Circular avatar background color (lime or lavender as in the frame).
   final Color avatarColor;
 
-  /// لون شريط التقدم بحسب حالة العضو.
+  /// Progress-bar color according to the member's state.
   final TeamProgressTone progressTone;
 
-  /// هل العضو متأخر في موضوع ما؟
+  /// Is the member lagging in some topic?
   bool get isLate => lateTopic != null;
 
   @override

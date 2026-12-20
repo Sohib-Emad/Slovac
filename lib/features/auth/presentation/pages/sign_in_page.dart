@@ -1,10 +1,10 @@
 // ==========================================================================
-// ملف: شاشة تسجيل الدخول
+// File: sign-in screen
 // --------------------------------------------------------------------------
-// الغرض: دخول مستخدم موجود بالبريد وكلمة المرور، بنفس شكل فريم Figma
-// (كارت أسود شمالًا وكارت نموذج أبيض يمينًا). عند النجاح ينتقل إلى
-// لوحة التحكم، وعند الفشل يظهر الخطأ أعلى النموذج. التنفيذ الحالي
-// تجريبي: يفشل فقط إذا كانت كلمة المرور هي wrong.
+// Purpose: an existing user signs in with email and password, matching the Figma frame
+// (a black card on the left and a white form card on the right). On success they move to
+// the dashboard, and on failure the error appears above the form. The current implementation
+// is a mock: it fails only if the password is wrong.
 // ==========================================================================
 
 import 'package:flutter/material.dart';
@@ -17,10 +17,10 @@ import '../../data/repositories/supabase_auth_repository.dart';
 import '../cubit/auth_cubit.dart';
 import '../widgets/auth_scaffold.dart';
 
-/// شاشة تسجيل الدخول.
+/// Sign-in screen.
 ///
-/// تنشئ [AuthCubit] خاصًا بها مع المستودع التجريبي؛ ولربط الخادم
-/// المصادقة حقيقية عبر SupabaseAuthRepository.
+/// Creates its own [AuthCubit] with the mock repository; to connect the server,
+/// authentication is real via SupabaseAuthRepository.
 class SignInPage extends StatelessWidget {
   const SignInPage({super.key});
 
@@ -33,7 +33,7 @@ class SignInPage extends StatelessWidget {
   }
 }
 
-// الجزء التفاعلي من الشاشة: النموذج وحالته المحلية (رسالة الخطأ).
+// The interactive part of the screen: the form and its local state (error message).
 class _SignInView extends StatefulWidget {
   const _SignInView();
 
@@ -54,9 +54,9 @@ class _SignInViewState extends State<_SignInView> {
     super.dispose();
   }
 
-  // إرسال النموذج: أولًا التحقق من صيغة البريد وأن كلمة المرور 6
-  // أحرف فأكثر؛ فإن فشل أي تحقق ظهرت الرسالة تحت الحقل ولم يُرسل
-  // شيء. عندها نمسح الخطأ السابق ونطلب تسجيل الدخول من الـ Cubit.
+  // Submitting the form: first validate the email format and that the password is 6+
+  // characters; if any check fails, the message appears under the field and nothing is
+  // sent. Then we clear the previous error and ask the Cubit to sign in.
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _errorMessage = null);
@@ -68,24 +68,24 @@ class _SignInViewState extends State<_SignInView> {
 
   @override
   Widget build(BuildContext context) {
-    // الهيكل المشترك بنفس تخطيط Figma: الكارت الأسود بعنوانه ووصفه
-    // الخاصين بهذه الشاشة، وكارت النموذج بعنوان «تسجيل الدخول».
+    // The shared scaffold with the same Figma layout: the black card with this screen's own
+    // title and description, and the form card titled "Sign in".
     return AuthScaffold(
       heroTitle: 'رجوعك للتدريب\nيبدأ من هنا.',
       heroSubtitle: 'خطتك وسباقاتك وتقرير أدائك مستنيينك زي ما سيبتهم.',
       title: 'تسجيل الدخول',
       subtitle: 'أهلًا بيك تاني في Slovac',
-      // BlocConsumer يجمع دورين: listener للآثار الجانبية (التنقل
-      // والرسائل المنبثقة) وbuilder لبناء النموذج حسب حالة التحميل،
-      // وlistenWhen يضمن ألا نتفاعل إلا مع نتيجة عملية هذه الشاشة.
+      // BlocConsumer combines two roles: listener for side effects (navigation
+      // and snackbars) and builder for building the form according to the loading state,
+      // and listenWhen ensures we only react to the result of this screen's operation.
       child: BlocConsumer<AuthCubit, AuthState>(
         listenWhen: (previous, current) =>
             current.action == AuthAction.signIn &&
             current.status != AuthStatus.loading,
         listener: (context, state) {
-          // عند النجاح: الانتقال إلى لوحة التحكم بـ go حتى لا يعود
-          // المستخدم إلى شاشة تسجيل الدخول بزر الرجوع. وعند الفشل:
-          // إظهار الخطأ في شريط أعلى النموذج ورسالة منبثقة معًا.
+          // On success: move to the dashboard with go so the user cannot return
+          // to the sign-in screen with the back button. On failure:
+          // show the error in a banner above the form and a snackbar together.
           if (state.status == AuthStatus.success) {
             context.go(AppRoutes.dashboard);
           } else if (state.status == AuthStatus.failure) {
@@ -96,21 +96,21 @@ class _SignInViewState extends State<_SignInView> {
           }
         },
         builder: (context, state) {
-          // أثناء التحميل يُعطَّل زر الإرسال حتى لا تُرسل العملية مرتين.
+          // While loading, the submit button is disabled so the operation is not sent twice.
           final loading = state.isLoading;
           return Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // شريط الخطأ: يظهر فقط بعد محاولة فاشلة، ويحمل
-                // رسالة المستودع كما هي.
+                // Error banner: appears only after a failed attempt, and carries
+                // the repository message as-is.
                 if (_errorMessage != null) ...[
                   AuthErrorBanner(message: _errorMessage!),
                   const SizedBox(height: 18),
                 ],
-                // حقلا البريد وكلمة المرور وقاعدتا التحقق الخاصتان بهما،
-                // ويُكتبان من الشمال لليمين لأنهما لاتينيان.
+                // The email and password fields and their validation rules,
+                // written left to right because they are Latin-script.
                 AuthTextField(
                   label: 'البريد الإلكتروني',
                   hint: 'sohib@example.com',
@@ -132,9 +132,9 @@ class _SignInViewState extends State<_SignInView> {
                   onFieldSubmitted: (_) => _submit(),
                 ),
                 const SizedBox(height: 16),
-                // رابط «نسيت كلمة المرور؟» عريض محاذيًا لليمين أسفل
-                // الحقول كما في Figma، ويتعطّل أثناء التحميل حتى لا
-                // يغادر المستخدم منتصف الطلب.
+                // The bold "Forgot password?" link aligned right below
+                // the fields as in Figma, disabled while loading so the user does not
+                // leave in the middle of the request.
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: InkWell(
@@ -155,7 +155,7 @@ class _SignInViewState extends State<_SignInView> {
                   ),
                 ),
                 const SizedBox(height: 18),
-                // زر الدخول الأسود الكبسولة؛ يعرض مؤشر تحميل أثناء الطلب.
+                // The black pill sign-in button; shows a loading indicator during the request.
                 AuthPrimaryButton(
                   label: 'دخول',
                   loading: loading,
@@ -164,14 +164,14 @@ class _SignInViewState extends State<_SignInView> {
                 const SizedBox(height: 26),
                 const AuthDivider(),
                 const SizedBox(height: 20),
-                // رابط سفلي لمن لا حساب له بعد: ينقل إلى إنشاء حساب.
+                // Bottom link for someone with no account yet: goes to create account.
                 AuthFooterLink(
                   question: 'لسه معندكش حساب؟',
                   linkLabel: 'أنشئ حساب',
                   onTap: () => context.go(AppRoutes.createAccount),
                 ),
                 const SizedBox(height: 26),
-                // شارة ICPC Training الليموني أسفل الشمال كما في Figma.
+                // The lime ICPC Training badge at the bottom left as in Figma.
                 const Align(
                   alignment: AlignmentDirectional.centerEnd,
                   child: IcpcBadge(),

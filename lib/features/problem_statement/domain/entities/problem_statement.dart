@@ -1,37 +1,37 @@
-// نماذج محتوى شاشة نص المسألة وشرحها البصري في أربع خطوات.
+// Content models for the problem-statement screen and its four-step visual explanation.
 //
-// الملف يعرّف شكل البيانات فقط: نص المسألة وحدودها ووسومها، وخطوات
-// الشرح الأربع وكل خطوة مقسّمة إلى إطارات (frames) متتابعة يتنقّل
-// بينها المستخدم أو يشغّلها تلقائيًّا، وحالة الرسم البياني في كل إطار
-// (العقد المثبّتة والمسافات والحواف المضيئة)، ثم الكود المرجعي
-// والأخطاء الشائعة. لا يعرف الملف مصدر البيانات ولا طريقة عرضها.
+// The file only defines the shape of the data: the problem statement, its limits and tags, the four
+// explanation steps, each step split into consecutive frames that the user moves
+// between or plays automatically, the graph state in each frame
+// (settled nodes, distances, and highlighted edges), then the reference code
+// and the common mistakes. The file knows neither the data source nor how it is displayed.
 
 import 'package:equatable/equatable.dart';
 
-/// مشهد جرافيك واحد داخل إطار شرح، يرسم المسألة نفسها لا زخرفة عامة.
+/// A single graphic scene inside an explanation frame, drawing the problem itself, not generic decoration.
 ///
-/// النوع [kind] يحدد شكل المشهد (مصفوفة DP، عقد وحواف، شبكة خلايا،
-/// فترات زمنية، شجرة، حروف، كومتان...)، و[data] تحمل حالة المشهد في
-/// هذه اللحظة كما جاءت من قاعدة البيانات: القيم والمؤشر والعناصر
-/// المختارة أو المُزارة، فيتغير الرسم فعليًا من إطار للتالي.
+/// The [kind] determines the scene's shape (a DP array, nodes and edges, a grid of cells,
+/// time intervals, a tree, letters, two heaps...), and [data] holds the scene state at
+/// this moment as it came from the database: the values, the cursor, and the chosen
+/// or visited elements, so the drawing actually changes from one frame to the next.
 class VisualScene extends Equatable {
-  /// ينشئ مشهدًا بنوعه وبيانات حالته.
+  /// Creates a scene with its kind and its state data.
   const VisualScene({required this.kind, required this.data});
 
-  /// نوع المشهد، مثل dp_array أو graph أو grid.
+  /// The scene kind, such as dp_array, graph, or grid.
   final String kind;
 
-  /// حالة المشهد في هذا الإطار بصيغة JSON كما خُزنت في قاعدة البيانات.
+  /// The scene state in this frame as JSON, as stored in the database.
   final Map<String, dynamic> data;
 
-  /// الحقول التي تُبنى عليها مساواة مشهدين.
+  /// The fields on which equality of two scenes is based.
   @override
   List<Object?> get props => [kind, data.toString()];
 }
 
-/// إطار واحد داخل خطوة شرح: نص يشرح اللحظة وحالة المشهد المصاحبة لها.
+/// A single frame inside an explanation step: text explaining the moment and its accompanying scene state.
 class ExplanationFrame extends Equatable {
-  /// ينشئ إطارًا بنصه ومشهده؛ القوائم الفارغة تعني «لا شيء مميزًا».
+  /// Creates a frame with its text and scene; empty lists mean "nothing highlighted".
   const ExplanationFrame({
     required this.heading,
     required this.body,
@@ -42,33 +42,33 @@ class ExplanationFrame extends Equatable {
     this.showFinalPath = false,
   });
 
-  /// مشهد الجرافيك الذي يحاكي المسألة في هذا الإطار، أو null لبيانات
-  /// قديمة بلا مشهد (لا تُعرض عندها أي رسوم عامة بديلة).
+  /// The graphic scene simulating the problem in this frame, or null for old data
+  /// with no scene (in which case no generic substitute graphics are shown).
   final VisualScene? scene;
 
-  /// عنوان الإطار داخل بانل الشرح، مثل «1 — معنى النص».
+  /// The frame title inside the explanation panel, such as "1 — What the statement means".
   final String heading;
 
-  /// نص الشرح الذي يقرأه المستخدم في هذا الإطار.
+  /// The explanation text the user reads in this frame.
   final String body;
 
-  /// أرقام العقد التي ثبّتتها خوارزمية Dijkstra حتى هذا الإطار،
-  /// وتُرسم سوداء في الرسم البياني.
+  /// The numbers of the nodes Dijkstra's algorithm has settled by this frame,
+  /// drawn in black in the graph.
   final List<int> settled;
 
-  /// أفضل مسافة معروفة لكل عقدة، مفهرسة برقم العقدة نفسه:
-  /// العنصر صفر غير مستخدم، و-1 تعني أن المسافة لم تُعرف بعد (INF).
-  /// قائمة فارغة تعني ألا تُعرض مسافات في هذا الإطار أصلًا.
+  /// The best known distance for each node, indexed by the node number itself:
+  /// element zero is unused, and -1 means the distance is not known yet (INF).
+  /// An empty list means no distances are shown in this frame at all.
   final List<int> distances;
 
-  /// الحواف المضيئة في هذا الإطار بصيغة «من-إلى» مثل «1-2»،
-  /// وتُرسم أسمك وبلون أخضر لتمييزها عن باقي حواف الرسم.
+  /// The highlighted edges in this frame in "from-to" form, such as "1-2",
+  /// drawn thicker and in green to distinguish them from the rest of the graph's edges.
   final List<String> highlightedEdges;
 
-  /// هل يُرسم المسار النهائي الأقصر كاملًا بالأخضر في هذا الإطار؟
+  /// Whether the final shortest path is drawn fully in green in this frame.
   final bool showFinalPath;
 
-  /// الحقول التي تُبنى عليها مساواة إطارين.
+  /// The fields on which equality of two frames is based.
   @override
   List<Object?> get props => [
         heading,
@@ -81,41 +81,41 @@ class ExplanationFrame extends Equatable {
       ];
 }
 
-/// خطوة شرح واحدة من الخطوات الأربع، تحمل إطاراتها المتتابعة.
+/// One explanation step of the four, holding its consecutive frames.
 class ExplanationStep extends Equatable {
-  /// ينشئ خطوة بعنوانها وإطاراتها؛ يجب أن تحمل إطارًا واحدًا على الأقل.
+  /// Creates a step with its title and frames; it must hold at least one frame.
   const ExplanationStep({required this.title, required this.frames});
 
-  /// عنوان الخطوة كما يظهر في بطاقتها، مثل «معنى النص».
+  /// The step title as shown on its card, such as "What the statement means".
   final String title;
 
-  /// إطارات الخطوة بالترتيب الذي تُعرض به عند التشغيل أو التنقّل.
+  /// The step's frames in the order they are shown during playback or navigation.
   final List<ExplanationFrame> frames;
 
-  /// الحقول التي تُبنى عليها مساواة خطوتين.
+  /// The fields on which equality of two steps is based.
   @override
   List<Object?> get props => [title, frames];
 }
 
-/// خطأ شائع واحد ونتيجته المعتادة عند الوقوع فيه (WA أو TLE).
+/// One common mistake and its usual outcome when it happens (WA or TLE).
 class CommonMistake extends Equatable {
-  /// ينشئ خطأ شائعًا بنصه ونتيجته.
+  /// Creates a common mistake with its text and outcome.
   const CommonMistake({required this.text, required this.result});
 
-  /// وصف الخطأ كما يظهر في جدول «أخطاء بيقع فيها معظم الناس».
+  /// The mistake description as shown in the "Mistakes most people make" table.
   final String text;
 
-  /// نتيجة الخطأ المختصرة، مثل WA للإجابة الخاطئة أو TLE لحد الوقت.
+  /// The mistake's short outcome, such as WA for a wrong answer or TLE for the time limit.
   final String result;
 
-  /// الحقول التي تُبنى عليها مساواة خطأين.
+  /// The fields on which equality of two mistakes is based.
   @override
   List<Object?> get props => [text, result];
 }
 
-/// محتوى شاشة نص المسألة كاملًا: النص والحدود والشرح والكود والأخطاء.
+/// The full problem-statement screen content: statement, limits, explanation, code, and mistakes.
 class ProblemStatement extends Equatable {
-  /// ينشئ محتوى المسألة بكل حقوله؛ كلها مطلوبة حتى لا تظهر شاشة ناقصة.
+  /// Creates the problem content with all its fields; all are required so no screen is incomplete.
   const ProblemStatement({
     required this.title,
     required this.description,
@@ -137,77 +137,85 @@ class ProblemStatement extends Equatable {
     this.hints = const [],
     this.starterCpp = '',
     this.starterPython = '',
+    this.starterJava = '',
     this.solutionCpp = '',
     this.solutionPython = '',
+    this.solutionJava = '',
   });
 
-  /// اسم المسألة، وهو عنوان الشاشة الكبير.
+  /// The problem name, which is the screen's large title.
   final String title;
 
-  /// وصف قصير للمسألة يظهر تحت العنوان مباشرة.
+  /// A short description of the problem shown directly under the title.
   final String description;
 
-  /// رمز المسألة في مصدرها، مثل CF 20C، يظهر في بطاقة البيانات.
+  /// The problem's code at its source, such as CF 20C, shown in the data card.
   final String codeLabel;
 
-  /// صعوبة المسألة رقميًّا على مقياس التقييم، مثل 1500.
+  /// The problem's numeric difficulty on the rating scale, such as 1500.
   final int rating;
 
-  /// حد الوقت بصيغة عرض جاهزة، مثل 2s.
+  /// The time limit in ready-to-display form, such as 2s.
   final String timeLimit;
 
-  /// حد الذاكرة بصيغة عرض جاهزة، مثل 256MB.
+  /// The memory limit in ready-to-display form, such as 256MB.
   final String memoryLimit;
 
-  /// وسوم الموضوعات بالإنجليزية، مثل Graphs وDijkstra.
+  /// Topic tags in English, such as Graphs and Dijkstra.
   final List<String> tags;
 
-  /// صيغة مدخلات المسألة كما تأتي في الإدخال فعلًا.
+  /// The format of the problem's input as it actually arrives in the input.
   final String inputSpec;
 
-  /// خطوات الشرح البصري الأربع بترتيب عرضها.
+  /// The four visual-explanation steps in display order.
   final List<ExplanationStep> steps;
 
-  /// كود الحل المرجعي الكامل بلغة C++، يُعرض كما هو في بطاقة سوداء.
+  /// The full reference solution code in C++, shown as is in a black card.
   final String referenceCode;
 
-  /// الأخطاء الشائعة ونتائجها لجدول أسفل الشاشة.
+  /// The common mistakes and their outcomes for the table at the bottom of the screen.
   final List<CommonMistake> mistakes;
 
-  /// قاعدة سريعة ختامية تربط نوع الأوزان بالخوارزمية المناسبة.
+  /// A closing quick rule linking the weight type to the suitable algorithm.
   final String quickRule;
 
-  /// صيغة المخرجات المطلوبة طباعتها، من بيانات المسألة نفسها.
+  /// The format of the output to print, from the problem's own data.
   final String outputSpec;
 
-  /// مدخلات المثال العددي كما تُكتب في الإدخال فعلًا.
+  /// The numeric example's input as it is actually written in the input.
   final String sampleInput;
 
-  /// ناتج المثال المتوقع كما يُطبع فعلًا.
+  /// The example's expected output as it is actually printed.
   final String sampleOutput;
 
-  /// شرح عربي لماذا ناتج المثال هو هذا الناتج بالذات.
+  /// An Arabic explanation of why the example's output is exactly this output.
   final String sampleExplanation;
 
-  /// قيود المسألة على حجم المدخلات وقيمها.
+  /// The problem's constraints on the input size and values.
   final String constraints;
 
-  /// أربعة تلميحات متدرجة خاصة بهذه المسألة، رابعها ملخص الحل.
+  /// Four graduated hints specific to this problem, the fourth being a summary of the solution.
   final List<String> hints;
 
-  /// قالب بداية C++ الخاص بالمسألة: يقرأ مدخلاتها ويهيئ هيكلها.
+  /// The problem's C++ starter template: it reads its input and sets up its structure.
   final String starterCpp;
 
-  /// قالب بداية Python الخاص بالمسألة بنفس الفكرة.
+  /// The problem's Python starter template with the same idea.
   final String starterPython;
 
-  /// حل C++ الكامل، ينزّل في المحرر عند كشف التلميح الرابع.
+  /// The full C++ solution, loaded into the editor when the fourth hint is revealed.
   final String solutionCpp;
 
-  /// حل Python الكامل لنفس الغرض.
+  /// The full Python solution for the same purpose.
   final String solutionPython;
 
-  /// الحقول التي تُبنى عليها مساواة محتوَيين.
+  /// The problem's Java starter template with the same idea.
+  final String starterJava;
+
+  /// The full Java solution for the same purpose.
+  final String solutionJava;
+
+  /// The fields on which equality of two contents is based.
   @override
   List<Object?> get props => [
         title,
@@ -230,7 +238,9 @@ class ProblemStatement extends Equatable {
         hints,
         starterCpp,
         starterPython,
+        starterJava,
         solutionCpp,
         solutionPython,
+        solutionJava,
       ];
 }

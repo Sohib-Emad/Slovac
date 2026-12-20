@@ -1,8 +1,8 @@
-// خريطة مسار تعلم Slovac: من الصفر إلى ICPC بمشاهد حية.
+// Slovac learning-path map: from zero to ICPC with live scenes.
 //
-// أول الشاشة اختيار البداية حسب مستوى الطالب، ثم المراحل الأربع
-// مرتبة ودروس كل مرحلة بأهدافها وحالة إكمالها من قاعدة البيانات.
-// المتقدم يقدر يتخطى لموضوع أو يدخل يحل مباشرة أو يراجع بسرعة.
+// At the top of the screen, a starting-point choice by the student's level, then the four stages
+// in order and each stage's lessons with their goals and completion state from the database.
+// An advanced student can skip to a topic, go straight to solving, or review quickly.
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -16,11 +16,11 @@ import '../../data/repositories/supabase_learning_repository.dart';
 import '../../domain/entities/learning_lesson.dart';
 import '../../domain/repositories/learning_repository.dart';
 
-/// شاشة خريطة المسار المتدرج من الأساسيات إلى ICPC.
+/// Graduated path map screen, from the basics to ICPC.
 class LearningPathPage extends StatefulWidget {
   const LearningPathPage({super.key, this.repository});
 
-  /// مصدر الدروس والتقدم؛ يُحقن في التيستات فقط.
+  /// Source of lessons and progress; injected in tests only.
   final LearningRepository? repository;
 
   @override
@@ -34,9 +34,9 @@ class _LearningPathPageState extends State<LearningPathPage> {
   Set<String> _completed = const {};
   bool _loading = true;
   bool _failed = false;
-  // وضع المراجعة السريعة: الدرس يعرض ملخص المشهد والسؤال فقط.
+  // Quick-review mode: the lesson shows only the scene summary and the question.
   bool _reviewMode = false;
-  // لغة البرمجة المختارة: تظهر بها أمثلة كل الدروس، وتُحفظ في البروفايل.
+  // The chosen programming language: every lesson's examples appear in it, and it is saved in the profile.
   ProgrammingLanguage _language = ProgrammingLanguage.cpp;
   String? _languageError;
 
@@ -71,7 +71,7 @@ class _LearningPathPageState extends State<LearningPathPage> {
     }
   }
 
-  // أول درس لم يُكمل بعد، وهو خطوة الطالب التالية في المسار.
+  // The first lesson not yet completed, which is the student's next step in the path.
   LearningLesson? get _nextLesson {
     for (final lesson in _lessons) {
       if (!_completed.contains(lesson.slug)) return lesson;
@@ -86,7 +86,7 @@ class _LearningPathPageState extends State<LearningPathPage> {
     );
   }
 
-  // تغيير اللغة يحدّث الشاشة فورًا ويحفظ الاختيار في البروفايل.
+  // Changing the language updates the screen immediately and saves the choice in the profile.
   Future<void> _changeLanguage(ProgrammingLanguage language) async {
     setState(() {
       _language = language;
@@ -167,7 +167,7 @@ class _LearningPathPageState extends State<LearningPathPage> {
   }
 }
 
-/// اختيارات البداية الثلاثة حسب مستوى الطالب.
+/// The three starting-point choices by the student's level.
 class _StartChoices extends StatelessWidget {
   const _StartChoices({
     required this.nextLesson,
@@ -262,7 +262,7 @@ class _StartChoices extends StatelessWidget {
   }
 }
 
-/// مرحلة واحدة من المسار: عنوانها ونسبة إتمامها ودروسها مرتبة.
+/// One stage of the path: its title, completion percentage, and lessons in order.
 class _StageSection extends StatelessWidget {
   const _StageSection({
     required this.stage,
@@ -278,7 +278,7 @@ class _StageSection extends StatelessWidget {
   final String? nextSlug;
   final ValueChanged<LearningLesson> onOpen;
 
-  // وحدات المرحلة بترتيب ظهور دروسها، لتقسيم الأساسيات وحدات مرتبة.
+  // The stage's units in the order their lessons appear, to split the basics into ordered units.
   List<String> _unitsOf(List<LearningLesson> lessons) {
     final units = <String>[];
     for (final lesson in lessons) {
@@ -318,7 +318,7 @@ class _StageSection extends StatelessWidget {
                 ],
               ),
             ),
-            // نسبة إتمام المرحلة من تقدم المستخدم الحقيقي.
+            // The stage's completion percentage from the user's real progress.
             Directionality(
               textDirection: TextDirection.ltr,
               child: Text(
@@ -376,7 +376,7 @@ class _StageSection extends StatelessWidget {
   }
 }
 
-/// بطاقة درس: عنوانه وهدفه وحالته، والدرس التالي مميز بالليموني.
+/// A lesson card: its title, goal, and state, with the next lesson highlighted in lime.
 class _LessonCard extends StatelessWidget {
   const _LessonCard({
     required this.lesson,
@@ -440,8 +440,8 @@ class _LessonCard extends StatelessWidget {
   }
 }
 
-/// اختيار لغة البرمجة في أول المسار: بناءً عليها تظهر أمثلة الكود
-/// وملاحظات الصياغة في كل درس، ويُحفظ الاختيار في البروفايل.
+/// Programming-language choice at the start of the path: code examples and syntax
+/// notes in every lesson appear accordingly, and the choice is saved in the profile.
 class _LanguageChoice extends StatelessWidget {
   const _LanguageChoice({
     required this.language,

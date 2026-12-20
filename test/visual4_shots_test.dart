@@ -1,5 +1,5 @@
-// سكرين شوتس إثبات الحكم الحقيقي والتدريب العملي داخل الدرس.
-// مستودع وهمي يعيد نتائج حكم حقيقية الشكل دون ضرب الشبكة في التيست.
+// Screenshots proving the real judge and hands-on practice inside the lesson.
+// A mock repository returning realistic judge results without hitting the network in the test.
 
 import 'dart:io';
 
@@ -17,7 +17,7 @@ import 'package:slovac/features/workspace/presentation/pages/workspace_page.dart
 import 'learning_path_test.dart' show FixtureLearningRepository;
 import 'problem_details_test.dart' show FixtureProblemRepository;
 
-/// مستودع حكم وهمي للقطات: Run ناجح، وSubmit يعطي AC أو WA حسب العلم.
+/// Mock judge repository for the shots: a successful Run, and Submit giving AC or WA per the flag.
 class _FakeJudgeRepository implements WorkspaceRepository {
   _FakeJudgeRepository(this.accept);
 
@@ -154,6 +154,8 @@ void main() {
       find.byType(MaterialApp),
       matchesGoldenFile('shots/$name.png'),
     );
+    // Flush the Accepted celebration timer so it is not left pending after the test.
+    await tester.pump(const Duration(seconds: 3));
   }
 
   testWidgets('shot visual4-run', (tester) async {

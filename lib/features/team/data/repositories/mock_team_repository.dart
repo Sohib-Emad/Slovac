@@ -1,16 +1,16 @@
-// مستودع تجريبي للفريق يعيد أعضاء ثابتين مطابقين لفريم Figma
-// «09 Team — Haneen»، حتى تُبنى الشاشة وتُختبر قبل ربط خادم حقيقي.
+// Mock team repository returning fixed members matching the Figma frame
+// "09 Team — Haneen", so the screen is built and tested before connecting a real server.
 
 import '../../../../core/theme/app_colors.dart';
 import '../../domain/entities/team_student.dart';
 import '../../domain/repositories/team_repository.dart';
 
-/// تنفيذ تجريبي يعيد أعضاء الفريق الخمسة بنفس أرقام وألوان فريم Figma.
+/// Mock implementation returning the five team members with the same numbers and colors as the Figma frame.
 class MockTeamRepository implements TeamRepository {
   const MockTeamRepository();
 
-  /// أعضاء الفريق كما في الفريم: الاسم والنسبة والموضوع المتأخر
-  /// وآخر نشاط ولونا الأفاتار وشريط التقدم.
+  /// Team members as in the frame: name, percentage, lagging topic,
+  /// last activity, and avatar and progress-bar colors.
   static const students = <TeamStudent>[
     TeamStudent(
       name: 'عبد الباقي',
@@ -60,7 +60,7 @@ class MockTeamRepository implements TeamRepository {
   @override
   Future<List<TeamStudent>> loadStudents() async => students;
 
-  /// التنفيذ التجريبي لا ينشئ فرقًا حقيقية.
+  /// The mock implementation creates no real teams.
   @override
   Future<String> createTeam(String name) async => 'icpc-26';
 

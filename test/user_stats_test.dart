@@ -1,11 +1,11 @@
-// اختبارات حسابات إحصاءات المستخدم من التسليمات (Dashboard/Analysis).
-// بيانات مصنوعة محليًا، بلا أي اتصال شبكة.
+// Tests for user statistics computed from submissions (Dashboard/Analysis).
+// Locally fabricated data, with no network connection at all.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:slovac/core/supabase/user_stats.dart';
 
 void main() {
-  // تسليمات تجريبية: مسألتان DP (واحدة مقبولة مرتين) وواحدة Graphs مرفوضة.
+  // Mock submissions: two DP problems (one accepted twice) and one rejected Graphs problem.
   final now = DateTime.now();
   final stats = UserStats([
     SubmissionRow(

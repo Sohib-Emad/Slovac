@@ -1,5 +1,5 @@
-// اختبارات مشاهد الشرح البصري: كل مسألة من الاثنتي عشرة لها مشهد
-// جرافيك يخصها، وكل إطار يحمل حالة، والحالة تتغير بين الإطارات.
+// Tests for the visual explanation scenes: each of the twelve problems
+// has its own graphic scene, every frame carries a state, and the state changes between frames.
 import 'dart:convert';
 import 'dart:io';
 
@@ -10,7 +10,7 @@ import 'package:slovac/core/theme/slovac_theme.dart';
 import 'package:slovac/features/problem_statement/data/repositories/supabase_problem_statement_repository.dart';
 import 'package:slovac/features/problem_statement/presentation/widgets/visual_scene_view.dart';
 
-/// قراءة بيانات المشاهد كما هي مخزنة في قاعدة البيانات (نسخة التيست).
+/// Reads the scene data exactly as stored in the database (the test copy).
 Map<String, dynamic> _fixture() {
   final raw = File('test/fixtures/visual_scenes.json').readAsStringSync();
   return jsonDecode(raw) as Map<String, dynamic>;
@@ -19,7 +19,7 @@ Map<String, dynamic> _fixture() {
 void main() {
   setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
 
-  // نوع المشهد المتوقع لكل مسألة حسب طبيعتها.
+  // The expected scene type for each problem, based on its nature.
   const expectedKinds = {
     '1730C': 'dp_array',
     '1791F': 'graph',
@@ -50,7 +50,7 @@ void main() {
             reason: '${entry.key} نوع مشهدها ${entry.value}');
         expect(frame.body.trim(), isNotEmpty);
       }
-      // حالة المشهد تتغير فعليًا بين الإطارات المتتالية، لا النص فقط.
+      // The scene state genuinely changes between consecutive frames, not just the text.
       for (var i = 1; i < frames.length; i++) {
         expect(
           frames[i].scene!.data.toString(),
@@ -66,19 +66,19 @@ void main() {
     Map<String, dynamic> lastScene(String code) =>
         parseVisualSteps(fixture[code]).last.frames.last.scene!.data;
 
-    // DP: أفضل مجموع 12 والاختيار 2+9+1.
+    // DP: the best sum is 12 and the choice is 2+9+1.
     expect(lastScene('1730C')['dp'], [0, 2, 7, 11, 11, 12]);
     expect(lastScene('1730C')['chosen'], [0, 2, 4]);
-    // شبكة المسارات: خلية النهاية 10 طرق.
+    // Path grid: the end cell has 10 paths.
     final grid = lastScene('1675C')['values'] as List;
     expect((grid.last as List).last, 10);
-    // المكونات: ثلاث مجموعات ملونة مختلفة.
+    // Components: three different colored groups.
     final component = lastScene('1791F')['component'] as Map;
     expect(component.values.toSet().length, 3);
-    // البحث الثنائي: الإجابة 4.
+    // Binary search: the answer is 4.
     expect(lastScene('1731B')['lo'], 4);
     expect(lastScene('1731B')['hi'], 4);
-    // الحقيبة: أعلى قيمة 7.
+    // Knapsack: the highest value is 7.
     expect((lastScene('1790E')['dp'] as List).last, 7);
   });
 

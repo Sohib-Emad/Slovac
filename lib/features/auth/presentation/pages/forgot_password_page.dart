@@ -1,11 +1,11 @@
 // ==========================================================================
-// ملف: شاشة نسيت كلمة المرور
+// File: forgot-password screen
 // --------------------------------------------------------------------------
-// الغرض: الخطوة الأولى من استعادة كلمة المرور: إدخال البريد لطلب
-// رابط/رمز إعادة التعيين، بنفس شكل فريم Figma (دائرة «؟» الليموني
-// وكارت التنبيه الرمادي بعلامة الصح اللافندر)، ثم بطاقة تأكيد تقود
-// إلى شاشة تعيين كلمة مرور جديدة. التنفيذ الحالي تجريبي: لا يُرسل
-// بريد فعلي، والرمز الثابت هو 123456.
+// Purpose: the first step of password recovery: enter the email to request
+// a reset link/code, matching the Figma frame (the lime "?" circle
+// and the gray notice card with the lavender checkmark), then a confirmation card leads
+// to the set-a-new-password screen. The current implementation is a mock: no real
+// email is sent, and the fixed code is 123456.
 // ==========================================================================
 
 import 'package:flutter/material.dart';
@@ -20,10 +20,10 @@ import '../../data/repositories/supabase_auth_repository.dart';
 import '../cubit/auth_cubit.dart';
 import '../widgets/auth_scaffold.dart';
 
-/// شاشة نسيت كلمة المرور (طلب رمز إعادة التعيين).
+/// Forgot-password screen (request a reset code).
 ///
-/// تنشئ [AuthCubit] خاصًا بها مع المستودع التجريبي؛ ولربط الخادم
-/// المصادقة حقيقية عبر SupabaseAuthRepository.
+/// Creates its own [AuthCubit] with the mock repository; to connect the server,
+/// authentication is real via SupabaseAuthRepository.
 class ForgotPasswordPage extends StatelessWidget {
   const ForgotPasswordPage({super.key});
 
@@ -36,7 +36,7 @@ class ForgotPasswordPage extends StatelessWidget {
   }
 }
 
-// الجزء التفاعلي من الشاشة: النموذج وحالته المحلية.
+// The interactive part of the screen: the form and its local state.
 class _ForgotPasswordView extends StatefulWidget {
   const _ForgotPasswordView();
 
@@ -48,7 +48,7 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   String? _errorMessage;
-  // تصبح true بعد نجاح الإرسال، فتتبدّل الشاشة إلى بطاقة التأكيد.
+  // Becomes true after a successful send, so the screen switches to the confirmation card.
   bool _sent = false;
 
   @override
@@ -57,8 +57,8 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
     super.dispose();
   }
 
-  // إرسال النموذج: التحقق أولًا من صيغة البريد؛ فإن صحّت مسحنا
-  // الخطأ السابق وطلبنا من الـ Cubit إرسال رمز إعادة التعيين.
+  // Submitting the form: first validate the email format; if valid, we clear
+  // the previous error and ask the Cubit to send a reset code.
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _errorMessage = null);
@@ -69,8 +69,8 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
 
   @override
   Widget build(BuildContext context) {
-    // الهيكل المشترك بنفس تخطيط Figma: الكارت الأسود بعنوانه ووصفه،
-    // وكارت النموذج تعلوه دائرة «؟» الليموني.
+    // The shared scaffold with the same Figma layout: the black card with its title and description,
+    // and the form card topped by the lime "?" circle.
     return AuthScaffold(
       heroTitle: 'نسيت كلمة المرور؟\nولا يهمك.',
       heroSubtitle:
@@ -96,17 +96,17 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
           ),
         ),
       ),
-      // BlocConsumer يجمع دورين: listener للآثار الجانبية (التنقل
-      // والرسائل المنبثقة) وbuilder لبناء النموذج حسب حالة التحميل،
-      // وlistenWhen يضمن ألا نتفاعل إلا مع نتيجة عملية هذه الشاشة.
+      // BlocConsumer combines two roles: listener for side effects (navigation
+      // and snackbars) and builder for building the form according to the loading state,
+      // and listenWhen ensures we only react to the result of this screen's operation.
       child: BlocConsumer<AuthCubit, AuthState>(
         listenWhen: (previous, current) =>
             current.action == AuthAction.forgotPassword &&
             current.status != AuthStatus.loading,
         listener: (context, state) {
-          // عند النجاح لا ننتقل فورًا؛ نبدّل الشاشة إلى بطاقة تأكيد
-          // تخبر المستخدم أن الرمز في طريقه إلى بريده. وعند الفشل
-          // يظهر الخطأ في شريط أعلى النموذج.
+          // On success we do not navigate immediately; we switch the screen to a confirmation card
+          // telling the user the code is on its way to their email. On failure,
+          // the error appears in a banner above the form.
           if (state.status == AuthStatus.success) {
             setState(() => _sent = true);
           } else if (state.status == AuthStatus.failure) {
@@ -114,24 +114,24 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
           }
         },
         builder: (context, state) {
-          // بعد الإرسال الناجح نعرض بطاقة التأكيد بدل النموذج.
+          // After a successful send we show the confirmation card instead of the form.
           if (_sent) {
             return _SentCard(email: _emailController.text.trim());
           }
-          // أثناء التحميل يُعطَّل زر الإرسال حتى لا تُرسل العملية مرتين.
+          // While loading, the submit button is disabled so the operation is not sent twice.
           final loading = state.isLoading;
           return Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // شريط الخطأ: يظهر فقط بعد محاولة فاشلة، ويحمل
-                // رسالة المستودع كما هي.
+                // Error banner: appears only after a failed attempt, and carries
+                // the repository message as-is.
                 if (_errorMessage != null) ...[
                   AuthErrorBanner(message: _errorMessage!),
                   const SizedBox(height: 18),
                 ],
-                // حقل البريد وحده، بقاعدة التحقق المشتركة من صيغته.
+                // The email field alone, with the shared format-validation rule.
                 AuthTextField(
                   label: 'البريد الإلكتروني',
                   hint: 'sohib@example.com',
@@ -143,20 +143,20 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
                   onFieldSubmitted: (_) => _submit(),
                 ),
                 const SizedBox(height: 24),
-                // زر طلب الرابط الأسود الكبسولة؛ مؤشر تحميل أثناء الطلب.
+                // The black pill request-link button; a loading indicator during the request.
                 AuthPrimaryButton(
                   label: 'ابعت رابط إعادة التعيين',
                   loading: loading,
                   onPressed: loading ? null : _submit,
                 ),
                 const SizedBox(height: 22),
-                // كارت التنبيه الرمادي الفاتح بعلامة الصح اللافندر
-                // كما في Figma: لا نكشف هل البريد مسجّل أم لا.
+                // The light-gray notice card with the lavender checkmark,
+                // as in Figma: we do not reveal whether the email is registered or not.
                 const _InfoCard(
                   text: 'لو البريد مسجل عندنا، الرابط في الطريق إليك.',
                 ),
                 const SizedBox(height: 20),
-                // رابط سفلي لمن تذكّر كلمة مروره: عودة إلى تسجيل الدخول.
+                // Bottom link for someone who remembered their password: back to sign in.
                 AuthFooterLink(
                   question: 'افتكرت كلمة المرور؟',
                   linkLabel: 'تسجيل الدخول',
@@ -171,8 +171,8 @@ class _ForgotPasswordViewState extends State<_ForgotPasswordView> {
   }
 }
 
-/// كارت تنبيه رمادي فاتح بحواف دائرية: علامة صح داخل دائرة لافندر
-/// وبجانبها نص التنبيه، كما في فريم Figma.
+/// Light-gray notice card with rounded corners: a checkmark inside a lavender circle
+/// with the notice text beside it, as in the Figma frame.
 class _InfoCard extends StatelessWidget {
   final String text;
 
@@ -220,9 +220,9 @@ class _InfoCard extends StatelessWidget {
 }
 
 /// Success state: confirms the code was sent and leads to the reset page.
-/// بالعربية: محتوى ما بعد الإرسال داخل كارت النموذج نفسه؛ يؤكّد أن
-/// الرمز أُرسل (في النسخة التجريبية هو 123456 دائمًا) ويقود المستخدم
-/// إلى شاشة تعيين كلمة مرور جديدة.
+/// Post-send content inside the same form card; confirms that
+/// the code was sent (in the mock version it is always 123456) and leads the user
+/// to the set-a-new-password screen.
 class _SentCard extends StatelessWidget {
   final String email;
 
@@ -238,8 +238,8 @@ class _SentCard extends StatelessWidget {
               'الإنبوكس. في النسخة التجريبية الكود هو 123456.',
         ),
         const SizedBox(height: 24),
-        // الانتقال إلى شاشة إعادة التعيين بـ push (تكديس فوق الحالية)
-        // حتى يستطيع المستخدم الرجوع إلى هذه البطاقة إن احتاج.
+        // Navigate to the reset screen with push (stacked on top of the current one)
+        // so the user can return to this card if needed.
         AuthPrimaryButton(
           label: 'عندي الكود، كمّل',
           onPressed: () => context.push(AppRoutes.resetPassword),

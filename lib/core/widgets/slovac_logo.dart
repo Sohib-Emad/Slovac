@@ -1,5 +1,5 @@
-// شعار Slovac: حرف S مرسوم كمسار سباق بين نقطة بداية ونقطة نهاية.
-// مرسوم بالكود بـ CustomPainter فيظل حادًّا بأي حجم ودون ملفات صور.
+// Slovac logo: the letter S drawn as a race track between a start and an end point.
+// Drawn in code with CustomPainter, so it stays sharp at any size with no image files.
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -8,8 +8,8 @@ import '../theme/app_colors.dart';
 
 /// Slovac logo mark: the letter S drawn as a race track between a
 /// lavender start node and a lime finish node.
-/// علامة شعار Slovac: حرف S على هيئة مسار سباق بين عقدة بداية لافندر
-/// وعقدة نهاية ليمونية، مع إمكانية إضافة اسم Slovac بجانبها.
+/// The Slovac logo mark: an S shaped as a race track between a lavender start
+/// node and a lime end node, with the option to add the Slovac name beside it.
 class SlovacLogo extends StatelessWidget {
   const SlovacLogo({
     super.key,
@@ -19,14 +19,14 @@ class SlovacLogo extends StatelessWidget {
   });
 
   final double size;
-  // onDark للخلفيات الداكنة: يصبح المسار والاسم بالأبيض بدل الداكن.
+  // onDark is for dark backgrounds: the track and name become white instead of dark.
   final bool onDark;
-  // withWordmark يضيف اسم Slovac مكتوبًا بجانب العلامة.
+  // withWordmark adds the written Slovac name beside the mark.
   final bool withWordmark;
 
   @override
   Widget build(BuildContext context) {
-    // العلامة وحدها مربّعة الحجم، ونبنيها أولًا لأنها تُستخدم في الحالتين.
+    // The mark alone is square; we build it first because it is used in both cases.
     final mark = SizedBox(
       width: size,
       height: size,
@@ -36,14 +36,14 @@ class SlovacLogo extends StatelessWidget {
         ),
       ),
     );
-    // دون الاسم نرجع العلامة فقط وننتهي هنا.
+    // Without the name, return just the mark and finish here.
     if (!withWordmark) return mark;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         mark,
         const SizedBox(width: 10),
-        // الاسم بحروف لاتينية، فنفرض اتجاه LTR حتى لا ينعكس ترتيبه داخل واجهة RTL.
+        // The name is in Latin letters, so we force LTR so its order does not flip inside an RTL UI.
         Directionality(
           textDirection: TextDirection.ltr,
           child: Text(
@@ -61,7 +61,7 @@ class SlovacLogo extends StatelessWidget {
   }
 }
 
-// رسّام مسار حرف S؛ الإحداثيات نسب من الحجم فيعمل الشعار بأي مقاس.
+// Painter for the S track; coordinates are proportions of the size, so the logo works at any scale.
 class _STrackPainter extends CustomPainter {
   const _STrackPainter({required this.trackColor});
 
@@ -71,11 +71,11 @@ class _STrackPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-    // نقطة البداية أعلى اليمين ونقطة النهاية أسفل اليسار، كما في ملف الهوية.
+    // The start point is top-right and the end point bottom-left, as in the brand file.
     final start = Offset(w * 0.78, h * 0.14);
     final end = Offset(w * 0.22, h * 0.86);
 
-    // مسار حرف S بأربعة منحنيات بيزير مكعّبة متصلة من البداية إلى النهاية.
+    // The S path, made of four connected cubic Bezier curves from start to end.
     final path = Path()
       ..moveTo(start.dx, start.dy)
       ..cubicTo(w * 0.62, h * 0.02, w * 0.24, h * 0.06, w * 0.24, h * 0.28)
@@ -83,7 +83,7 @@ class _STrackPainter extends CustomPainter {
       ..cubicTo(w * 0.84, h * 0.66, w * 0.80, h * 0.92, w * 0.54, h * 0.94)
       ..cubicTo(w * 0.40, h * 0.95, w * 0.28, h * 0.91, end.dx, end.dy);
 
-    // رسم المسار كخط سميك (16% من العرض) بنهايات مستديرة فيبدو كمسار سباق.
+    // Draw the path as a thick line (16% of the width) with round caps so it looks like a race track.
     canvas.drawPath(
       path,
       Paint()
@@ -93,20 +93,20 @@ class _STrackPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round,
     );
 
-    // عقدة على المسار: دائرة بيضاء أكبر خلف دائرة ملوّنة أصغر،
-    // فيظهر حولها إطار أبيض يفصلها عن الخط.
+    // A node on the track: a larger white circle behind a smaller colored circle,
+    // so a white frame shows around it separating it from the line.
     void node(Offset center, Color fill) {
       canvas.drawCircle(center, w * 0.13, Paint()..color = Colors.white);
       canvas.drawCircle(center, w * 0.095, Paint()..color = fill);
     }
 
-    // البداية باللافندر والنهاية بالليموني — لونا الهوية.
+    // Start in lavender and end in lime — the two brand colors.
     node(start, AppColors.lavender);
     node(end, AppColors.lime);
   }
 
   @override
-  // إعادة الرسم عند تغيّر لون المسار فقط، توفيرًا للأداء.
+  // Repaint only when the track color changes, for performance.
   bool shouldRepaint(_STrackPainter oldDelegate) =>
       oldDelegate.trackColor != trackColor;
 }

@@ -1,12 +1,12 @@
 // ==========================================================================
-// ملف: شاشة إنشاء حساب جديد
+// File: create-new-account screen
 // --------------------------------------------------------------------------
-// الغرض: نموذج الاسم الكامل والبريد وهاندل Codeforces وكلمة المرور
-// مع شريط قوتها، بنفس شكل فريم Figma. عند النجاح ينتقل المستخدم إلى
-// شاشة البداية (Onboarding)، وعند الفشل يظهر الخطأ أعلى النموذج.
-// التنفيذ الحالي تجريبي: يفشل إذا احتوى البريد كلمة taken.
-// ملحوظة: الهاندل يُتحقق منه شكليًّا هنا، لكن الـ Cubit والمستودع
-// الحاليين لا يستقبلانه بعد؛ سيُمرَّر مع بيانات الحساب عند ربط الخادم.
+// Purpose: a form for full name, email, Codeforces handle, and password
+// with its strength bar, matching the Figma frame. On success the user moves to
+// the onboarding screen, and on failure the error appears above the form.
+// The current implementation is a mock: it fails if the email contains the word taken.
+// Note: the handle is format-checked here, but the current Cubit and repository
+// do not receive it yet; it will be passed with the account data when the server is connected.
 // ==========================================================================
 
 import 'package:flutter/material.dart';
@@ -19,10 +19,10 @@ import '../../data/repositories/supabase_auth_repository.dart';
 import '../cubit/auth_cubit.dart';
 import '../widgets/auth_scaffold.dart';
 
-/// شاشة إنشاء حساب جديد.
+/// Create-new-account screen.
 ///
-/// تنشئ [AuthCubit] خاصًا بها مع المستودع التجريبي؛ ولربط الخادم
-/// المصادقة حقيقية عبر SupabaseAuthRepository.
+/// Creates its own [AuthCubit] with the mock repository; to connect the server,
+/// authentication is real via SupabaseAuthRepository.
 class CreateAccountPage extends StatelessWidget {
   const CreateAccountPage({super.key});
 
@@ -35,7 +35,7 @@ class CreateAccountPage extends StatelessWidget {
   }
 }
 
-// الجزء التفاعلي من الشاشة: النموذج وحالته المحلية (رسالة الخطأ).
+// The interactive part of the screen: the form and its local state (error message).
 class _CreateAccountView extends StatefulWidget {
   const _CreateAccountView();
 
@@ -60,11 +60,11 @@ class _CreateAccountViewState extends State<_CreateAccountView> {
     super.dispose();
   }
 
-  // إرسال النموذج: أولًا التحقق من كل الحقول (الاسم مطلوب، وصيغة
-  // البريد صحيحة، والهاندل بصيغة Codeforces، وكلمة المرور 8 أحرف
-  // فأكثر وفيها رقم وحرف كبير)؛ فإن فشل أي تحقق ظهرت الرسالة تحت
-  // الحقل ولم يُرسل شيء. عندها نمسح الخطأ السابق ونطلب إنشاء
-  // الحساب من الـ Cubit (الهاندل يُمرَّر ليُحفظ في البروفايل).
+  // Submitting the form: first validate every field (name required, email
+  // format valid, handle in Codeforces format, and password 8+ characters
+  // with a digit and an uppercase letter); if any check fails, the message appears under
+  // the field and nothing is sent. Then we clear the previous error and ask the
+  // Cubit to create the account (the handle is passed to be saved in the profile).
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _errorMessage = null);
@@ -78,26 +78,26 @@ class _CreateAccountViewState extends State<_CreateAccountView> {
 
   @override
   Widget build(BuildContext context) {
-    // الهيكل المشترك بنفس تخطيط Figma: الكارت الأسود بعنوانه ووصفه
-    // الخاصين بهذه الشاشة، وكارت النموذج بعنوان «إنشاء حساب».
+    // The shared scaffold with the same Figma layout: the black card with this screen's own
+    // title and description, and the form card titled "Create account".
     return AuthScaffold(
       heroTitle: 'حساب واحد.\nخطة على مقاسك.',
       heroSubtitle: 'حدد مستواك وهاندلك وساعاتك، وأول خطة تدريب تجهز في دقيقة.',
       title: 'إنشاء حساب',
       subtitle: 'ابدأ رحلتك في ICPC مع Slovac',
-      // BlocConsumer يجمع دورين: listener للآثار الجانبية (التنقل
-      // والرسائل المنبثقة) وbuilder لبناء النموذج حسب حالة التحميل،
-      // وlistenWhen يضمن ألا نتفاعل إلا مع نتيجة عملية هذه الشاشة.
+      // BlocConsumer combines two roles: listener for side effects (navigation
+      // and snackbars) and builder for building the form according to the loading state,
+      // and listenWhen ensures we only react to the result of this screen's operation.
       child: BlocConsumer<AuthCubit, AuthState>(
         listenWhen: (previous, current) =>
             current.action == AuthAction.createAccount &&
             current.status != AuthStatus.loading,
         listener: (context, state) {
-          // عند النجاح: رسالة ترحيب ثم الانتقال إلى شاشة البداية
-          // (Onboarding) لأن الحساب جديد ويحتاج إعدادًا أوليًا، وبـ go
-          // حتى لا يعود المستخدم إلى شاشة إنشاء الحساب بزر الرجوع.
-          // وعند الفشل: إظهار الخطأ في شريط أعلى النموذج ورسالة
-          // منبثقة معًا حتى لا يفوته.
+          // On success: a welcome message, then move to the onboarding
+          // screen because the account is new and needs initial setup, using go
+          // so the user cannot return to the create-account screen with the back button.
+          // On failure: show the error in a banner above the form and a message
+          // snackbar together so they do not miss it.
           if (state.status == AuthStatus.success) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
@@ -113,21 +113,21 @@ class _CreateAccountViewState extends State<_CreateAccountView> {
           }
         },
         builder: (context, state) {
-          // أثناء التحميل يُعطَّل زر الإرسال حتى لا تُرسل العملية مرتين.
+          // While loading, the submit button is disabled so the operation is not sent twice.
           final loading = state.isLoading;
           return Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // شريط الخطأ: يظهر فقط بعد محاولة فاشلة، ويحمل
-                // رسالة المستودع كما هي.
+                // Error banner: appears only after a failed attempt, and carries
+                // the repository message as-is.
                 if (_errorMessage != null) ...[
                   AuthErrorBanner(message: _errorMessage!),
                   const SizedBox(height: 18),
                 ],
-                // حقول النموذج الأربعة كما في Figma، ولكل حقل قاعدة
-                // تحقق خاصة به (الدوال المشتركة في auth_scaffold.dart).
+                // The four form fields as in Figma, each with its own validation
+                // rule (the shared functions in auth_scaffold.dart).
                 AuthTextField(
                   label: 'الاسم الكامل',
                   hint: 'صهيب',
@@ -167,17 +167,17 @@ class _CreateAccountViewState extends State<_CreateAccountView> {
                   onFieldSubmitted: (_) => _submit(),
                 ),
                 const SizedBox(height: 16),
-                // شريط قوة كلمة المرور يتحدّث لحظيًّا أثناء الكتابة.
+                // The password-strength bar updates live while typing.
                 PasswordStrengthBar(controller: _passwordController),
                 const SizedBox(height: 22),
-                // زر إنشاء الحساب الأسود الكبسولة؛ مؤشر تحميل أثناء الطلب.
+                // The black pill create-account button; a loading indicator during the request.
                 AuthPrimaryButton(
                   label: 'إنشاء الحساب',
                   loading: loading,
                   onPressed: loading ? null : _submit,
                 ),
                 const SizedBox(height: 20),
-                // رابط سفلي لمن لديه حساب أصلًا: عودة إلى تسجيل الدخول.
+                // Bottom link for someone who already has an account: back to sign in.
                 AuthFooterLink(
                   question: 'عندك حساب بالفعل؟',
                   linkLabel: 'تسجيل الدخول',

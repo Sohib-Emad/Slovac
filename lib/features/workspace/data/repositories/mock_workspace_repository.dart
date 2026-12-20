@@ -1,25 +1,25 @@
-// محاكاة محلية للمحكّم (Judge) لتجربة مساحة الكود دون خادم.
+// Local simulation of the judge, for trying the code workspace without a server.
 //
-// مهم أن يكون واضحًا: هذه المحاكاة لا تنفّذ كود المستخدم فعليًّا.
-// تشغيل الأمثلة يتحقق فقط أن الحل مكتوب وليس قالب بداية فيه «اكتب هنا»، ثم
-// يعيد ناتج المثال الصحيح (12). الإدخال المخصص يُحلَّل هنا في Dart
-// ويُحسب أكبر مجموع من غير تجاور بـ DP فعلًا، فيكون الناتج صحيحًا
-// للإدخال المكتوب. الإرسال يبحث عن علامات استخدام DP في الكود بحسب
-// اللغة. عند ربط محكّم حقيقي يُستبدل هذا التنفيذ وحده.
+// Important to be clear: this simulation does not actually run the user's code.
+// Running the examples only checks that the solution is written and is not a starter template with the Arabic "write here" placeholder, then
+// returns the correct example output (12). Custom input is parsed here in Dart
+// and the largest sum with no two adjacent is actually computed with DP, so the output is correct
+// for the typed input. Submission looks for signs of DP use in the code according to
+// the language. When a real judge is wired up, only this implementation is replaced.
 
 import '../../domain/entities/workspace_result.dart';
 import '../../domain/repositories/workspace_repository.dart';
 
-/// تنفيذ تجريبي لعقد مساحة الكود، بتأخير قصير يحاكي زمن المحكّم.
+/// Mock implementation of the code-workspace contract, with a short delay simulating judge time.
 class MockWorkspaceRepository implements WorkspaceRepository {
-  /// منشئ ثابت، لأن التنفيذ لا يحمل أي حالة متغيّرة.
+  /// Const constructor, because the implementation holds no mutable state.
   const MockWorkspaceRepository();
 
-  /// هل الحل ما يزال قالب بداية فيه «اكتب هنا» أو فارغًا فلا يصح تشغيله؟
+  /// Whether the solution is still a starter template with the Arabic "write here" placeholder or empty, so it cannot be run.
   bool _isIncomplete(String code) =>
       code.trim().isEmpty || code.contains('TODO') || code.contains('اكتب هنا');
 
-  /// نتيجة موحّدة لحالة الحل غير المكتمل، برسالة عربية واضحة.
+  /// A unified result for the incomplete-solution state, with a clear Arabic message.
   WorkspaceResult _incompleteResult() => const WorkspaceResult(
         output:
             'الحل لسه مش مكتمل. كمّل خطوة الحل مكان تعليق «اكتب هنا» وبعدين شغّل.',
@@ -28,7 +28,7 @@ class MockWorkspaceRepository implements WorkspaceRepository {
         memory: '0 MB',
       );
 
-  /// يشغّل الأمثلة محاكاةً: حل مكتمل يعني ناتج المثال الصحيح 12.
+  /// Runs the examples in simulation: a complete solution means the correct example output, 12.
   @override
   Future<WorkspaceResult> runSamples(
     String code,
@@ -38,8 +38,8 @@ class MockWorkspaceRepository implements WorkspaceRepository {
     await Future<void>.delayed(const Duration(milliseconds: 450));
     if (_isIncomplete(code)) return _incompleteResult();
     if (problemCode != '1730C') {
-      // لباقي المسائل المحاكاة تتحقق من اكتمال الحل وبنيته فقط،
-      // وتقول ذلك صراحة بدل ادعاء تنفيذ حقيقي.
+      // For the other problems, the simulation only checks the solution's completeness and structure,
+      // and says so explicitly instead of claiming real execution.
       final ok = _looksComplete(code, language);
       return WorkspaceResult(
         output: ok
@@ -58,10 +58,10 @@ class MockWorkspaceRepository implements WorkspaceRepository {
     );
   }
 
-  /// يشغّل الإدخال المخصص: يحلّله ويحسب أكبر مجموع من غير تجاور فعلًا.
+  /// Runs the custom input: parses it and actually computes the largest sum with no two adjacent.
   ///
-  /// صيغة الإدخال المتوقعة: n في أول سطر، ثم n عدد. أي نقص أو قيمة
-  /// غير رقمية يعيد رسالة خطأ في الصيغة بدل نتيجة مضللة.
+  /// Expected input format: n on the first line, then n numbers. Any shortage or non-numeric
+  /// value returns a format error message instead of a misleading result.
   @override
   Future<WorkspaceResult> runCustom(
     String code,
@@ -97,9 +97,9 @@ class MockWorkspaceRepository implements WorkspaceRepository {
     );
   }
 
-  /// يحاكي الإرسال للتحكيم بالبحث عن علامة DP في الكود.
+  /// Simulates submission for judging by looking for a DP marker in the code.
   ///
-  /// الحل المتوقع يبني مصفوفة dp، فعلامته كلمة dp في اللغات الثلاث.
+  /// The expected solution builds a dp array, so its marker is the word dp in all three languages.
   @override
   Future<WorkspaceResult> submit(
     String code,
@@ -123,10 +123,10 @@ class MockWorkspaceRepository implements WorkspaceRepository {
     );
   }
 
-  /// يحسب أكبر مجموع من غير تجاور من إدخال نصي، أو null عند خطأ الصيغة.
+  /// Computes the largest sum with no two adjacent from text input, or null on a format error.
   ///
-  /// dp[i] أفضل نتيجة حتى العنصر i: إما تخطيه فتبقى dp[i-1]، أو
-  /// أخذه مع أفضل ما قبل سابقه dp[i-2] + a[i-1].
+  /// dp[i] is the best result up to element i: either skip it so dp[i-1] remains, or
+  /// take it with the best before its predecessor, dp[i-2] + a[i-1].
   int? _maxNonAdjacentSum(String input) {
     final numbers = <int>[];
     for (final word in input.trim().split(RegExp(r'\s+'))) {
@@ -147,7 +147,7 @@ class MockWorkspaceRepository implements WorkspaceRepository {
     return dp[n];
   }
 
-  /// فحص بنية بسيط لباقي المسائل في المحاكاة المحلية.
+  /// A simple structure check for the other problems in the local simulation.
   bool _looksComplete(String code, String language) {
     final hasInput = code.contains('cin') ||
         code.contains('input') ||

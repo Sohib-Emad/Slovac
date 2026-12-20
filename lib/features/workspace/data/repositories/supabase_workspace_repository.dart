@@ -1,36 +1,36 @@
-// مساحة الكود: تنفيذ وحكم حقيقيان عبر خدمة Judge0 CE العامة،
-// وحالات اختبار كل مسألة من قاعدة البيانات، وكل تسليم يُسجَّل
-// حقيقيًا في جدول submissions بحكمه ولغته وكوده وزمنه، فتتغذى
-// منه شاشات المسائل وDashboard وAnalysis والفريق.
+// Code workspace: real execution and judging through the public Judge0 CE service,
+// each problem's test cases from the database, and every submission really recorded
+// in the submissions table with its verdict, language, code, and time, feeding
+// the Problems, Dashboard, Analysis, and Team screens.
 //
-// لا محاكاة هنا: عند فشل خدمة التنفيذ يظهر خطأ صريح للطالب
-// ولا يُسجَّل أي حكم وهمي.
+// No simulation here: when the execution service fails, an explicit error is shown to the student
+// and no fake verdict is recorded.
 
 import '../../../../core/code_runner/code_runner.dart';
 import '../../../../core/supabase/supabase_config.dart';
 import '../../domain/entities/workspace_result.dart';
 import '../../domain/repositories/workspace_repository.dart';
 
-/// حالة اختبار واحدة للمسألة من قاعدة البيانات.
+/// One test case for the problem, from the database.
 class _TestCase {
   const _TestCase(this.input, this.expected, this.isSample);
 
-  /// إدخال الحالة.
+  /// The case's input.
   final String input;
 
-  /// الناتج المتوقع من الحل الصحيح.
+  /// The expected output from a correct solution.
   final String expected;
 
-  /// هل الحالة هي مثال المسألة الظاهر للطالب؟
+  /// Whether the case is the problem's example shown to the student.
   final bool isSample;
 }
 
-/// محكّم حقيقي مع تسجيل التسليمات في قاعدة البيانات.
+/// A real judge with submissions recorded in the database.
 class SupabaseWorkspaceRepository implements WorkspaceRepository {
   SupabaseWorkspaceRepository({CodeRunner? runner})
-      : _runner = runner ?? Judge0CodeRunner();
+      : _runner = runner ?? defaultCodeRunner();
 
-  /// منفّذ الكود الفعلي.
+  /// The actual code executor.
   final CodeRunner _runner;
 
   @override
@@ -78,12 +78,14 @@ class SupabaseWorkspaceRepository implements WorkspaceRepository {
     var totalMs = 0;
     var maxMemoryKb = 0;
     WorkspaceResult? failure;
+    // The cases run in parallel so the student does not wait for four sequential
+    // rounds on a slow public service, and the verdict checks them in order.
+    final runs = await Future.wait([
+      for (final testCase in cases)
+        _runner.run(code: code, language: language, stdin: testCase.input),
+    ]);
     for (var i = 0; i < cases.length; i++) {
-      final run = await _runner.run(
-        code: code,
-        language: language,
-        stdin: cases[i].input,
-      );
+      final run = runs[i];
       totalMs += ((run.timeSeconds ?? 0) * 1000).round();
       if ((run.memoryKb ?? 0) > maxMemoryKb) maxMemoryKb = run.memoryKb!;
       if (run.isCompileError) {
@@ -156,8 +158,8 @@ class SupabaseWorkspaceRepository implements WorkspaceRepository {
     return result;
   }
 
-  /// تحميل حالات اختبار المسألة عبر دالة قاعدة بيانات مخصصة؛
-  /// الجدول نفسه بلا سياسة قراءة للعميل، والحالات لا تظهر في الواجهة.
+  /// Loads the problem's test cases through a dedicated database function;
+  /// the table itself has no client read policy, and the cases never appear in the UI.
   Future<List<_TestCase>> _loadCases(String problemCode) async {
     if (!SupabaseConfig.isReady) {
       throw const CodeRunnerException(
@@ -195,8 +197,8 @@ class SupabaseWorkspaceRepository implements WorkspaceRepository {
     }
   }
 
-  /// وصف نتيجة تشغيل واحد: الناتج الفعلي وأي أخطاء، ومقارنته
-  /// بالمثال المتوقع عند تشغيل الأمثلة.
+  /// Describes one run's result: the actual output and any errors, compared
+  /// with the expected example when running the examples.
   WorkspaceResult _describeRun(CodeRunResult run, {String? expected}) {
     final totalMs = ((run.timeSeconds ?? 0) * 1000).round();
     if (run.isCompileError) {
@@ -253,7 +255,7 @@ class SupabaseWorkspaceRepository implements WorkspaceRepository {
     );
   }
 
-  /// بناء نتيجة بصيغ عرض موحدة للوقت والذاكرة.
+  /// Builds a result with unified display formats for time and memory.
   WorkspaceResult _result({
     required String verdict,
     required bool accepted,
@@ -276,7 +278,7 @@ class SupabaseWorkspaceRepository implements WorkspaceRepository {
         memory: '${(memoryKb / 1024).toStringAsFixed(1)} MB',
       );
 
-  /// حفظ التسليم في submissions للمستخدم المسجّل فقط، بحكمه الحقيقي.
+  /// Saves the submission in submissions for the signed-in user only, with its real verdict.
   Future<void> _recordSubmission(
     String code,
     String language,
@@ -302,7 +304,7 @@ class SupabaseWorkspaceRepository implements WorkspaceRepository {
         'runtime_ms': result.runtimeMs,
       });
     } catch (_) {
-      // فشل التسجيل صامت عمدًا حتى لا يضيع حكم المحكّم عن المستخدم.
+      // Recording failure is deliberately silent so the judge's verdict is not lost to the user.
     }
   }
 }

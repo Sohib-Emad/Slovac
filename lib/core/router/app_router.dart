@@ -1,5 +1,5 @@
-// جدول مسارات التنقّل في Slovac باستخدام go_router.
-// كل مسار من AppRoutes يقابله هنا بناء الشاشة الخاصة به.
+// Slovac navigation route table, built with go_router.
+// Each route in AppRoutes maps here to the screen it builds.
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -29,19 +29,19 @@ import '../supabase/supabase_config.dart';
 import 'app_routes.dart';
 
 /// Single route table mirroring the 16 screens + splash.
-/// جدول مسارات واحد يطابق الشاشات الست عشرة إضافة إلى شاشة البداية.
-/// كل الشاشات الست عشرة مبنية بمساراتها، بما فيها شاشات ميرون
-/// الثلاث (لوحة التدريب والتحليل وسباق الشبح).
-/// الشاشات الداخلية محمية بحارس مصادقة: من غير جلسة دخول يُحوَّل
-/// المستخدم لشاشة تسجيل الدخول. الصفحات العامة (البداية والهبوط
-/// والمصادقة وقواعد التصميم) مفتوحة دائمًا، وعند تعذّر تهيئة
-/// الباكاند (كما في التيستات) لا يحجب الحارس أي شاشة.
+/// A single route table matching the sixteen screens plus the splash screen.
+/// All sixteen screens are built with their routes, including Miron's
+/// three screens (training dashboard, analysis, and ghost race).
+/// Inner screens are protected by an auth guard: without a signed-in
+/// session the user is redirected to the sign-in screen. Public pages
+/// (splash, landing, auth, and design rules) are always open, and if the
+/// backend fails to initialize (as in tests) the guard blocks nothing.
 abstract final class AppRouter {
-  // نسخة واحدة ثابتة من الراوتر يستخدمها التطبيق كله (تُمرَّر في app.dart).
+  // One shared router instance used by the whole app (passed in app.dart).
   static final GoRouter router = GoRouter(
-    // أول شاشة عند فتح التطبيق هي شاشة البداية (Splash).
+    // The first screen when the app opens is the splash screen.
     initialLocation: AppRoutes.splash,
-    // حارس المصادقة: الشاشات الداخلية تحتاج جلسة دخول حقيقية.
+    // Auth guard: inner screens require a real signed-in session.
     redirect: (context, state) {
       const publicRoutes = {
         AppRoutes.splash,
@@ -63,9 +63,9 @@ abstract final class AppRouter {
           (location == AppRoutes.splash ||
               location == AppRoutes.signIn ||
               location == AppRoutes.createAccount)) {
-        // أول ما يفتح الموقع وهو مسجل دخوله يفتح على لوحة التحكم،
-        // ومسار التعليم قسم يوصله منها أو من الشريط الجانبي.
-        // لو فيه دعوة فريق منتظرة، أكمل الانضمام بعد المصادقة.
+        // When a signed-in user first opens the site, it opens on the dashboard;
+        // the learning path is a section reached from there or from the sidebar.
+        // If a team invite is pending, complete the join after authentication.
         final pending = PendingInvite.code;
         if (pending != null && pending.isNotEmpty) {
           return '${AppRoutes.joinTeam}?code=$pending';
@@ -74,9 +74,9 @@ abstract final class AppRouter {
       }
       return null;
     },
-    // أي مسار غير معروف (404) يعرض صفحة «غير موجود» بدل شاشة خطأ.
+    // Any unknown route (404) shows a "not found" page instead of an error screen.
     errorBuilder: (context, state) => const NotFoundPage(),
-    // --- شاشات صهيب الجاهزة ---
+    // --- Sohib's finished screens ---
     routes: [
       GoRoute(
         path: AppRoutes.splash,
@@ -110,8 +110,8 @@ abstract final class AppRouter {
         pageBuilder: (context, state) =>
             _fadePage(state, const DesignRulesPage()),
       ),
-      // شاشات ميرون الثلاث: لوحة التدريب والتحليل وسباق الشبح،
-      // وكل واحدة في ملفها داخل مجلد الميزة الخاص بها.
+      // Miron's three screens: training dashboard, analysis, and ghost race,
+      // each in its own file inside its feature folder.
       GoRoute(
         path: AppRoutes.dashboard,
         pageBuilder: (context, state) =>
@@ -163,8 +163,8 @@ abstract final class AppRouter {
           JoinTeamPage(code: state.uri.queryParameters['code'] ?? ''),
         ),
       ),
-      // مسار التعلم ودرسه: قلب المنتج للمبتدئين، محميان بالمصادقة
-      // كباقي الشاشات الداخلية.
+      // The learning path and its lesson: the core of the product for beginners,
+      // protected by authentication like the other inner screens.
       GoRoute(
         path: AppRoutes.learning,
         pageBuilder: (context, state) =>
@@ -179,8 +179,7 @@ abstract final class AppRouter {
             review: state.uri.queryParameters['review'] == '1',
             language: state.uri.queryParameters['lang'] == null
                 ? null
-                : ProgrammingLanguage.fromDb(
-                    state.uri.queryParameters['lang']),
+                : ProgrammingLanguage.fromDb(state.uri.queryParameters['lang']),
           ),
         ),
       ),
@@ -192,8 +191,8 @@ abstract final class AppRouter {
   );
 }
 
-/// صفحة انتقال بلا حركة جانبية: fade خفيف جدًا فقط، بناء على طلب
-/// صهيب إن الانتقال بين الشاشات يبقى فوريًا ومريحًا من غير slide.
+/// A transition page with no sideways motion: only a very light fade, per
+/// Sohib's request that moving between screens stay instant and smooth, with no slide.
 CustomTransitionPage<void> _fadePage(GoRouterState state, Widget child) {
   return CustomTransitionPage<void>(
     key: state.pageKey,

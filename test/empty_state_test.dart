@@ -1,7 +1,7 @@
-// اختبارات الحالة الفاضية الحقيقية: مستخدم جديد بلا أي نشاط
-// يجب أن يرى أصفارًا وحالات فارغة، لا أرقامًا أو أسماء تجريبية
-// من فريمات Figma. المستودعات الوهمية هنا تحاكي ما يرجعه
-// Supabase لمستخدم جديد، والشاشات تُرسم بها مباشرة.
+// Tests for the real empty state: a brand-new user with no activity
+// should see zeros and empty states, not mock figures or names from
+// the Figma frames. The mock repositories here mimic what Supabase
+// returns for a new user, and the screens are rendered with them directly.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,7 +19,7 @@ import 'package:slovac/features/team/domain/repositories/team_repository.dart';
 import 'package:slovac/features/team/presentation/pages/team_page.dart';
 import 'package:slovac/core/theme/app_colors.dart';
 
-/// مستودع لوحة تدريب لمستخدم جديد: كل الأرقام أصفار حقيقية.
+/// Dashboard repository for a new user: every figure is a real zero.
 class _EmptyDashboardRepository implements DashboardRepository {
   @override
   Future<DashboardSnapshot> loadSnapshot() async => const DashboardSnapshot(
@@ -41,7 +41,7 @@ class _EmptyDashboardRepository implements DashboardRepository {
       );
 }
 
-/// مستودع تحليل لمستخدم جديد بلا تسليمات.
+/// Analysis repository for a new user with no submissions.
 class _EmptyAnalysisRepository implements AnalysisRepository {
   @override
   Future<AnalysisReport> loadReport(AnalysisPeriod period) async =>
@@ -54,14 +54,14 @@ class _EmptyAnalysisRepository implements AnalysisRepository {
         acceptanceRate: 0,
         acceptanceDeltaPercent: 0,
         streakDays: 0,
-        // 56 يومًا كلها صفر كما يرجعها المستودع الحقيقي.
+        // All 56 days are zero, exactly as the real repository returns them.
         activityLevels: List.filled(56, 0),
         topics: const [],
         summary: 'لسه مفيش تسليمات — حل أول مسألة وهنبني لك تحليلًا حقيقيًا.',
       );
 }
 
-/// مستودع فريق فيه المستخدم وحده بتقدم صفر.
+/// Team repository containing only the user, with zero progress.
 class _SoloTeamRepository implements TeamRepository {
   @override
   String get inviteLink => 'slovac.app/t/real-code';
@@ -88,7 +88,7 @@ class _SoloTeamRepository implements TeamRepository {
   Future<void> addMemberByHandle(String handle) async {}
 }
 
-/// يرسم شاشة بمقاس الفريم وينتظر اكتمال التحميل والخطوط.
+/// Renders a screen at the frame size and waits for loading and fonts to finish.
 Future<void> _pump(WidgetTester tester, Widget page) async {
   tester.view.physicalSize = const Size(1440, 1024);
   tester.view.devicePixelRatio = 1;
@@ -116,7 +116,7 @@ void main() {
       tester,
       DashboardPage(repository: _EmptyDashboardRepository()),
     );
-    // الرقم الضخم صفر، ولا أثر لأرقام الفريم التجريبية.
+    // The huge number is zero, with no trace of the frame's mock figures.
     expect(find.text('128'), findsNothing);
     expect(find.text('64'), findsNothing);
     expect(find.text('78%'), findsNothing);
@@ -141,7 +141,7 @@ void main() {
     expect(find.text('متدرب جديد'), findsOneWidget);
     expect(find.text('0%'), findsOneWidget);
     expect(find.text('لسه مبدأش'), findsOneWidget);
-    // أسماء أعضاء الفريم التجريبيين لا تظهر أبدًا.
+    // The frame's mock member names never appear.
     expect(find.text('عبد الباقي'), findsNothing);
     expect(find.text('ميرون'), findsNothing);
     expect(find.text('حنين'), findsNothing);

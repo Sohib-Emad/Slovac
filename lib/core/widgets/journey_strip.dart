@@ -1,8 +1,8 @@
-// شريط رحلة Slovac المرقم: يجيب في كل شاشة عن «أنا فين؟ وأعمل إيه؟».
+// Slovac's numbered journey strip: it answers "where am I, and what do I do?" on every screen.
 //
-// الرحلة واحدة في كل مكان: افهم المشهد، جرّب المثال، اكتب الحل،
-// سلّم وشوف النتيجة. الخطوة الحالية ليمونية بارزة، والمنجزة سوداء،
-// والقادمة فاتحة، حتى يعرف الطالب موضعه وخطوته التالية دائمًا.
+// The journey is the same everywhere: understand the scene, try the example, write
+// the solution, submit and see the result. The current step is prominent lime, done
+// ones black, and upcoming ones light, so the student always knows their place and next step.
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -10,11 +10,11 @@ import 'package:google_fonts/google_fonts.dart';
 import '../l10n/app_locale.dart';
 import '../theme/app_colors.dart';
 
-/// شريط خطوات الرحلة الأربع مع إبراز الخطوة الحالية.
+/// A strip of the four journey steps with the current step highlighted.
 class JourneyStrip extends StatelessWidget {
   const JourneyStrip({super.key, required this.activeStep});
 
-  /// رقم الخطوة الحالية من صفر إلى ثلاث.
+  /// The current step number, from zero to three.
   final int activeStep;
 
   @override

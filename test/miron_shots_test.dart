@@ -1,7 +1,7 @@
-// اختبار مؤقت لتوليد سكرين شوتس شاشات ميرون الثلاث للمراجعة
-// البصرية مقابل فريمات Figma، على مقاس الفريم وعلى الهاتف.
-// يُشغَّل بـ --update-goldens ويُحذف قبل الدفع، فلا يُعتمد عليه
-// كاختبار دائم.
+// Temporary test to generate screenshots of Miron's three screens for
+// visual review against the Figma frames, at the frame and phone sizes.
+// Run it with --update-goldens and delete it before pushing; it is not
+// relied on as a permanent test.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,7 +18,7 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
-  // الشاشات الثلاث بمقاسي الفريم والهاتف.
+  // The three screens at the frame and phone sizes.
   final shots = <String, (Size, Widget)>{
     'dashboard': (
       const Size(1440, 1024),
@@ -72,8 +72,8 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(theme: SlovacTheme.light, home: entry.value.$2),
       );
-      // انتظار وصول بيانات المستودعات التجريبية واكتمال الخطوط
-      // حتى تخرج اللقطة بمحتواها الكامل وخطوطها الحقيقية.
+      // Wait for the mock repository data to arrive and the fonts to finish
+      // loading, so the shot comes out with its full content and real fonts.
       await tester.pump(const Duration(milliseconds: 600));
       await tester.runAsync(() => GoogleFonts.pendingFonts());
       await tester.pump();

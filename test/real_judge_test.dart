@@ -1,5 +1,5 @@
-// اختبارات الحكم الحقيقي والتدريب العملي دون ضرب الشبكة:
-// عميل HTTP وهمي يحاكي ردود Judge0، وبيانات الدروس التجريبية.
+// Tests for the real judge and hands-on practice without hitting the
+// network: a mock HTTP client simulating Judge0 responses, and mock lesson data.
 
 import 'dart:convert';
 
@@ -36,7 +36,7 @@ void main() {
         expect(run.ranOk, isTrue);
         expect(run.stdout, '7\n');
       }
-      // C++ GCC 14.1 وJava JDK 17 وPython 3.11 على Judge0 CE.
+      // C++ GCC 14.1, Java JDK 17, and Python 3.11 on Judge0 CE.
       expect(sent, [105, 91, 92]);
     });
 

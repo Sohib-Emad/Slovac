@@ -1,12 +1,12 @@
-// حساب إحصاءات المتدرب الحقيقية من جدول submissions في Supabase.
+// Computing the trainee's real statistics from the submissions table in Supabase.
 //
-// تستخدمه شاشتا Dashboard وAnalysis معًا حتى لا تتكرر الحسابات،
-// وكل الأرقام هنا مشتقة من تسليمات المستخدم نفسه فقط (RLS يضمن
-// ألا يرى أحد تسليمات غيره).
+// Used by both the Dashboard and Analysis screens so calculations are not
+// duplicated, and every number here is derived from the user's own submissions
+// only (RLS guarantees nobody sees anyone else's submissions).
 
 import 'supabase_config.dart';
 
-/// تسليم واحد كما يقرأه التطبيق من قاعدة البيانات.
+/// One submission as the app reads it from the database.
 class SubmissionRow {
   const SubmissionRow({
     required this.problemId,
@@ -16,49 +16,49 @@ class SubmissionRow {
     required this.createdAt,
   });
 
-  /// معرّف المسألة في جدول problems.
+  /// The problem's ID in the problems table.
   final int? problemId;
 
-  /// موضوع المسألة (DP / Graphs...) أو فارغ إن لم يُعرف.
+  /// The problem's topic (DP / Graphs...) or empty if unknown.
   final String topic;
 
-  /// حكم المحكّم: AC أو WA أو TLE...
+  /// The judge verdict: AC, WA, TLE...
   final String verdict;
 
-  /// زمن التنفيذ بالمللي ثانية إن سُجّل.
+  /// Execution time in milliseconds, if recorded.
   final int? runtimeMs;
 
-  /// وقت التسليم.
+  /// Submission time.
   final DateTime createdAt;
 
-  /// هل قُبل هذا التسليم؟
+  /// Whether this submission was accepted.
   bool get accepted => verdict == 'AC';
 }
 
-/// إحصاءات مجمّعة من تسليمات المستخدم.
+/// Aggregated statistics from the user's submissions.
 class UserStats {
   const UserStats(this.rows);
 
-  /// كل تسليمات المستخدم مرتبة من الأحدث للأقدم.
+  /// All of the user's submissions, ordered newest to oldest.
   final List<SubmissionRow> rows;
 
-  /// هل توجد أي تسليمات أصلًا؟ بدونها تعرض الشاشات حالة فارغة
-  /// حقيقية بأصفار، لا أرقامًا تجريبية.
+  /// Whether there are any submissions at all. Without them, screens show a
+  /// real empty state with zeros, not demo numbers.
   bool get hasData => rows.isNotEmpty;
 
-  /// عدد المسائل المختلفة المحلولة (AC مرة واحدة على الأقل).
+  /// Number of distinct problems solved (AC at least once).
   int get solvedCount => rows
       .where((row) => row.accepted && row.problemId != null)
       .map((row) => row.problemId)
       .toSet()
       .length;
 
-  /// نسبة القبول من كل التسليمات.
+  /// Acceptance rate across all submissions.
   int get acceptanceRate => rows.isEmpty
       ? 0
       : (rows.where((row) => row.accepted).length * 100 / rows.length).round();
 
-  /// أسرع زمن حل مقبول بالثواني.
+  /// Fastest accepted solve time, in seconds.
   double get fastestSeconds {
     final times = rows
         .where((row) => row.accepted && row.runtimeMs != null)
@@ -69,7 +69,7 @@ class UserStats {
     return times.first / 1000;
   }
 
-  /// عدد المسائل المحلولة لكل موضوع.
+  /// Number of solved problems per topic.
   Map<String, int> get solvedByTopic {
     final seen = <String, Set<int>>{};
     for (final row in rows) {
@@ -80,7 +80,7 @@ class UserStats {
     return {for (final entry in seen.entries) entry.key: entry.value.length};
   }
 
-  /// قوة الموضوع: نسبة القبول في تسليماته (0–100).
+  /// Topic strength: acceptance rate among its submissions (0-100).
   Map<String, int> get strengthByTopic {
     final total = <String, int>{};
     final accepted = <String, int>{};
@@ -97,8 +97,8 @@ class UserStats {
     };
   }
 
-  /// نشاط آخر 6 أيام كنسب 0–1 (عدد التسليمات في اليوم مقسومًا
-  /// على أكبر يوم)، لأعمدة كارت تحليل الأداء في Dashboard.
+  /// Activity over the last 6 days as 0-1 ratios (submissions per day divided
+  /// by the busiest day), for the performance-analysis card bars in Dashboard.
   List<double> get lastSixDaysActivity {
     final counts = List<int>.filled(6, 0);
     final today = DateTime.now();
@@ -119,7 +119,7 @@ class UserStats {
     return [for (final count in counts) count / max];
   }
 
-  /// مستويات نشاط آخر 8 أسابيع (56 يومًا) من 0 إلى 3 لشبكة النقاط.
+  /// Activity levels for the last 8 weeks (56 days), from 0 to 3, for the dot grid.
   List<int> get activityLevels56 {
     final counts = List<int>.filled(56, 0);
     final today = DateTime.now();
@@ -141,7 +141,7 @@ class UserStats {
     ];
   }
 
-  /// سلسلة أيام التدريب المتواصلة حتى اليوم أو أمس.
+  /// Consecutive training-day streak up to today or yesterday.
   int get streakDays {
     final days = rows
         .map(
@@ -166,10 +166,10 @@ class UserStats {
   }
 }
 
-/// يجلب تسليمات المستخدم الحالي مع موضوع كل مسألة.
-/// يرجع null عند عدم تسجيل الدخول فقط، ويرمي استثناءً عند فشل
-/// الشبكة حتى تعرض الشاشات حالة خطأ مع إعادة محاولة بدل أي
-/// بيانات تجريبية.
+/// Fetches the current user's submissions with each problem's topic.
+/// Returns null only when signed out, and throws on network failure so
+/// screens show an error state with retry instead of any
+/// demo data.
 Future<UserStats?> loadUserStats() async {
   if (!SupabaseConfig.isSignedIn) return null;
   {

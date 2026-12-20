@@ -1,13 +1,13 @@
 // ==========================================================================
-// ملف: الهيكل المشترك لشاشات المصادقة وأدواتها
+// File: shared scaffold for the auth screens and its tools
 // --------------------------------------------------------------------------
-// الغرض: كل ما تشترك فيه شاشات المصادقة الأربع في مكان واحد، بنفس شكل
-// فريمات Figma: كارت أسود ضخم على الشمال (الشعار والعنوان التسويقي
-// ودوائر الموضوعات والأعمدة البيانية)، وكارت أبيض على اليمين فيه
-// نموذج الشاشة محاذيًا لليمين (RTL). على الموبايل يتحوّل الكارت
-// الأسود إلى جزء علوي مضغوط ويأتي النموذج أسفله.
-// يضم الملف أيضًا دوال التحقق من الحقول، وحقل الإدخال والزر الأسود
-// وشريط قوة كلمة المرور وشريط الخطأ، حتى لا تتكرّر في كل شاشة.
+// Purpose: everything the four auth screens share in one place, matching
+// the Figma frames: a huge black card on the left (logo, marketing title,
+// topic circles, and chart columns), and a white card on the right holding
+// the screen's form aligned right (RTL). On mobile the black card
+// turns into a compact top section with the form below it.
+// The file also includes the field validators, the input field, the black button,
+// the password-strength bar, and the error banner, so they are not repeated on every screen.
 // ==========================================================================
 
 import 'package:flutter/material.dart';
@@ -18,15 +18,15 @@ import 'package:slovac/core/theme/app_colors.dart';
 // ---------------------------------------------------------------------------
 // Shared form validators (Egyptian Arabic messages).
 // ---------------------------------------------------------------------------
-// دوال التحقق المشتركة من حقول نماذج المصادقة: كل دالة تعيد null عند
-// صحة الإدخال، أو رسالة خطأ تظهر تحت الحقل عند الخطأ. رسائل الواجهة
-// بالعامية المصرية كما هي، والتحقق هنا شكلي فقط (صيغة وطول)؛ أما
-// التحقق الحقيقي من البيانات فمسؤولية الخادم لاحقًا.
+// Shared validators for the auth form fields: each function returns null when
+// the input is valid, or an error message shown under the field when it is not. The UI messages
+// stay in Egyptian dialect as they are, and validation here is format-only (shape and length); real
+// validation of the data is the server's responsibility later.
 
-// نمط مبسّط لصيغة البريد الإلكتروني: أحرف ونقاط قبل @ ونطاق بعدها.
+// Simplified pattern for an email address: letters and dots before @ and a domain after it.
 final RegExp _emailPattern = RegExp(r'^[\w.+-]+@[\w-]+\.[\w.]+$');
 
-/// التحقق من البريد: مطلوب، وبصيغة name@domain.tld تقريبًا.
+/// Email validation: required, roughly in name@domain.tld format.
 String? validateEmail(String? value) {
   final email = value?.trim() ?? '';
   if (email.isEmpty) return 'اكتب البريد الإلكتروني';
@@ -34,7 +34,7 @@ String? validateEmail(String? value) {
   return null;
 }
 
-/// التحقق من كلمة المرور عند تسجيل الدخول: مطلوبة، و6 أحرف على الأقل.
+/// Password validation at sign-in: required, at least 6 characters.
 String? validatePassword(String? value) {
   final password = value ?? '';
   if (password.isEmpty) return 'اكتب كلمة المرور';
@@ -42,8 +42,8 @@ String? validatePassword(String? value) {
   return null;
 }
 
-/// التحقق من كلمة مرور جديدة (إنشاء حساب / إعادة تعيين) كما في Figma:
-/// 8 أحرف على الأقل، وفيها رقم وحرف كبير.
+/// Validation of a new password (create account / reset) as in Figma:
+/// at least 8 characters, containing a digit and an uppercase letter.
 String? validateNewPassword(String? value) {
   final password = value ?? '';
   if (password.isEmpty) return 'اكتب كلمة المرور';
@@ -55,14 +55,14 @@ String? validateNewPassword(String? value) {
   return null;
 }
 
-/// التحقق من الاسم: مطلوب، ولا يكفي أن يكون مسافات فقط.
+/// Name validation: required, and spaces alone are not enough.
 String? validateName(String? value) {
   if ((value?.trim() ?? '').isEmpty) return 'اكتب اسمك الكامل';
   return null;
 }
 
-/// التحقق من هاندل Codeforces: مطلوب، وأحرف لاتينية وأرقام وشرطات
-/// سفلية أو نقاط أو شرطات عادية فقط، و3 أحرف على الأقل.
+/// Codeforces handle validation: required, only Latin letters, digits, underscores,
+/// dots, or hyphens, and at least 3 characters.
 String? validateHandle(String? value) {
   final handle = value?.trim() ?? '';
   if (handle.isEmpty) return 'اكتب الهاندل بتاعك على Codeforces';
@@ -73,8 +73,8 @@ String? validateHandle(String? value) {
 }
 
 /// Builds a confirm-password validator bound to the original field.
-/// بالعربية: يبني دالة تحقق لحقل «تأكيد كلمة المرور» تقارن قيمته
-/// بكلمة المرور الأصلية لحظة الإرسال، فتكشف أي اختلاف بينهما.
+/// Builds a validator for the "confirm password" field that compares its value
+/// with the original password at submit time, catching any difference between them.
 String? Function(String?) confirmPasswordValidator(
   TextEditingController passwordController,
 ) {
@@ -85,7 +85,7 @@ String? Function(String?) confirmPasswordValidator(
   };
 }
 
-/// التحقق من رمز إعادة التعيين: 6 أرقام بالضبط، لا أكثر ولا أقل.
+/// Reset-code validation: exactly 6 digits, no more and no less.
 String? validateResetCode(String? value) {
   final code = value?.trim() ?? '';
   if (code.isEmpty) return 'اكتب الكود اللي وصلك';
@@ -97,34 +97,34 @@ String? validateResetCode(String? value) {
 // Scaffold shared by the four auth pages, matching the Figma frames:
 // a huge black card on the left and a white form card on the right.
 // ---------------------------------------------------------------------------
-// الهيكل المشترك للشاشات الأربع بنفس تخطيط Figma: كارت أسود ضخم
-// على الشمال وكارت نموذج أبيض على اليمين، على خلفية رمادية فاتحة
-// جدًّا. محتوى الكارت الأسود ثابت الشكل في الشاشات الأربع (دوائر
-// الموضوعات والأعمدة)، ويتغيّر عنوانه ووصفه فقط من شاشة لأخرى.
+// The shared scaffold for the four screens with the same Figma layout: a huge black card
+// on the left and a white form card on the right, on a very light gray
+// background. The black card's content has a fixed shape across the four screens (topic
+// circles and columns); only its title and description change from screen to screen.
 
-/// هيكل بصري موحّد لشاشات المصادقة الأربع حتى تبدو كعائلة واحدة.
+/// A unified visual scaffold for the four auth screens so they look like one family.
 ///
-/// [heroTitle] و[heroSubtitle] نصّا الكارت الأسود، و[title] و[subtitle]
-/// عنوان كارت النموذج ووصفه، و[child] حقول النموذج وأزراره.
-/// [headerBadge] عنصر اختياري أعلى العنوان (دائرة «؟» في شاشة نسيت
-/// كلمة المرور مثلًا).
+/// [heroTitle] and [heroSubtitle] are the black card's texts, [title] and [subtitle] are
+/// the form card's title and description, and [child] is the form fields and buttons.
+/// [headerBadge] is an optional element above the title (the "?" circle on the forgot-
+/// password screen, for example).
 class AuthScaffold extends StatelessWidget {
-  /// عنوان الكارت الأسود الضخم، مثل «رجوعك للتدريب يبدأ من هنا.»
+  /// The huge black-card title, e.g. "Your return to training starts here."
   final String heroTitle;
 
-  /// السطر الوصفي الرمادي تحت عنوان الكارت الأسود.
+  /// The gray descriptive line under the black-card title.
   final String heroSubtitle;
 
-  /// عنوان كارت النموذج، مثل «تسجيل الدخول».
+  /// The form-card title, e.g. "Sign in".
   final String title;
 
-  /// السطر الوصفي الصغير تحت عنوان النموذج.
+  /// The small descriptive line under the form title.
   final String subtitle;
 
-  /// شارة اختيارية أعلى عنوان النموذج (دائرة «؟» مثلًا).
+  /// Optional badge above the form title (the "?" circle, for example).
   final Widget? headerBadge;
 
-  /// محتوى النموذج نفسه: الحقول والزر والروابط أسفلهما.
+  /// The form content itself: the fields, the button, and the links below them.
   final Widget child;
 
   const AuthScaffold({
@@ -144,12 +144,12 @@ class AuthScaffold extends StatelessWidget {
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
-            // الشاشات الواسعة: الكارت الأسود شمالًا بكامل الارتفاع
-            // تقريبًا، وكارت النموذج يمينًا متمركزًا رأسيًّا.
+            // Wide screens: the black card on the left at nearly full height,
+            // and the form card on the right, vertically centered.
             if (constraints.maxWidth >= 900) {
-              // تجاوب الارتفاع: على النوافذ الأقصر من فريم Figma
-              // (1024) نقلّل الحشوة والفجوة ونصغّر محتوى الكارت
-              // الأسود بمعامل واحد حتى لا تُقصّ الأعمدة أسفله.
+              // Height responsiveness: on windows shorter than the Figma frame
+              // (1024) we reduce the padding and gap and scale down the black card's
+              // content by a single factor so the columns below it are not clipped.
               final pad = constraints.maxHeight >= 900 ? 28.0 : 20.0;
               final gap = constraints.maxWidth >= 1200 ? 64.0 : 36.0;
               final heroWidth =
@@ -162,9 +162,9 @@ class AuthScaffold extends StatelessWidget {
               return Padding(
                 padding: EdgeInsets.all(pad),
                 child: Directionality(
-                  // التخطيط نفسه من الشمال لليمين حتى يبقى الكارت
-                  // الأسود شمالًا والنموذج يمينًا كما في Figma، بينما
-                  // محتوى كل كارت داخليًّا RTL كالمعتاد.
+                  // The layout itself is left-to-right so the black card stays
+                  // on the left and the form on the right as in Figma, while
+                  // each card's inner content is RTL as usual.
                   textDirection: TextDirection.ltr,
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -208,8 +208,8 @@ class AuthScaffold extends StatelessWidget {
                 ),
               );
             }
-            // الموبايل (390 مثلًا): الكارت الأسود جزء علوي مضغوط،
-            // وكارت النموذج أسفله، والكل قابل للتمرير.
+            // Mobile (390, for example): the black card is a compact top section,
+            // the form card is below it, and everything is scrollable.
             return SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -239,17 +239,17 @@ class AuthScaffold extends StatelessWidget {
   }
 }
 
-/// الكارت الأسود الضخم: الشعار أعلى اليمين، والعنوان الأبيض الضخم،
-/// والسطر الوصفي، ثم دوائر الموضوعات المتداخلة، والأعمدة البيانية
-/// الصغيرة في الأسفل. ثابت الشكل في الشاشات الأربع؛ يتغيّر العنوان
-/// والوصف فقط. [compact] يصغّر كل شيء لنسخة الموبايل العلوية.
+/// The huge black card: logo at the top right, the huge white title,
+/// the descriptive line, then the overlapping topic circles, and the small chart columns
+/// at the bottom. Fixed shape across the four screens; only the title
+/// and description change. [compact] scales everything down for the mobile top version.
 class _HeroPanel extends StatelessWidget {
   final String title;
   final String subtitle;
   final bool compact;
 
-  /// معامل تصغير محتوى الكارت على الشاشات الأقصر/الأضيق من فريم
-  /// Figma، حتى يبقى التكوين كاملًا دون قصّ.
+  /// Scale factor for the card content on screens shorter/narrower than the Figma
+  /// frame, so the composition stays complete without clipping.
   final double scale;
 
   const _HeroPanel({
@@ -261,13 +261,13 @@ class _HeroPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // معامل تصغير واحد لكل العناصر؛ 1 على مقاس Figma الكامل.
+    // One scale factor for all elements; 1 at the full Figma size.
     final s = scale;
     return Container(
       padding: EdgeInsets.all(compact ? 24 : 44 * s),
       decoration: BoxDecoration(
-        // أسود الهوية دائمًا في الوضعين؛ وفي الوضع الداكن نضيف إطارًا
-        // خفيفًا حتى ينفصل الكارت عن الخلفية الداكنة.
+        // The identity black in both modes always; in dark mode we add a light
+        // border so the card separates from the dark background.
         color: AppColors.ink,
         borderRadius: BorderRadius.circular(compact ? 28 : 36 * s + 8),
         border: context.isDark
@@ -277,8 +277,8 @@ class _HeroPanel extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // الشعار أعلى اليمين: علامة S في مربع ليموني بحواف دائرية،
-          // وبجانبها اسم Slovac بالأبيض (الأول في RTL هو الأيمن).
+          // The logo at the top right: an S mark in a lime rounded square,
+          // with the Slovac name in white beside it (the first item in RTL is the rightmost).
           Row(
             children: [
               Container(
@@ -316,7 +316,7 @@ class _HeroPanel extends StatelessWidget {
             ],
           ),
           SizedBox(height: compact ? 20 : 44 * s),
-          // العنوان الأبيض الضخم محاذيًا لليمين كما في Figma.
+          // The huge white title aligned right as in Figma.
           Text(
             title,
             style: GoogleFonts.cairo(
@@ -335,8 +335,8 @@ class _HeroPanel extends StatelessWidget {
               color: Colors.white.withValues(alpha: 0.62),
             ),
           ),
-          // فراغ مرن يدفع الدوائر والأعمدة إلى أسفل الكارت في الشاشات
-          // الواسعة؛ على الموبايل مسافة ثابتة صغيرة.
+          // Flexible space pushing the circles and columns to the bottom of the card on wide
+          // screens; on mobile, a small fixed distance.
           if (compact) const SizedBox(height: 8) else const Spacer(),
           _TopicCircles(scale: s),
           SizedBox(height: compact ? 16 : 36 * s),
@@ -347,9 +347,9 @@ class _HeroPanel extends StatelessWidget {
   }
 }
 
-/// دوائر الموضوعات المتداخلة الثابتة في الشاشات الأربع: لافندر كبيرة
-/// «64 DP»، وليموني أصغر «23 Greedy» متداخلة معها من أسفل الشمال،
-/// ونص أبيض «41 Graphs» على شمالهما.
+/// The fixed overlapping topic circles on the four screens: a large lavender
+/// "64 DP", a smaller lime "23 Greedy" overlapping it from the bottom left,
+/// and white text "41 Graphs" to their left.
 class _TopicCircles extends StatelessWidget {
   final double scale;
 
@@ -362,7 +362,7 @@ class _TopicCircles extends StatelessWidget {
       height: 272 * s,
       child: Stack(
         children: [
-          // الدائرة اللافندر الكبيرة يمينًا.
+          // The large lavender circle on the right.
           Positioned(
             right: 58 * s,
             top: 6 * s,
@@ -374,7 +374,7 @@ class _TopicCircles extends StatelessWidget {
               scale: s,
             ),
           ),
-          // النص الأبيض «41 Graphs» شمال الدائرة اللافندر.
+          // The white text "41 Graphs" to the left of the lavender circle.
           Positioned(
             right: 272 * s,
             top: 84 * s,
@@ -400,8 +400,8 @@ class _TopicCircles extends StatelessWidget {
               ],
             ),
           ),
-          // الدائرة الليموني الأصغر متداخلة مع اللافندر من أسفلها،
-          // وتُرسم بعدها حتى تظهر فوقها عند منطقة التداخل.
+          // The smaller lime circle overlapping the lavender one from below,
+          // drawn after it so it appears above it in the overlap region.
           Positioned(
             right: 164 * s,
             top: 146 * s,
@@ -419,8 +419,8 @@ class _TopicCircles extends StatelessWidget {
   }
 }
 
-/// دائرة موضوع واحدة: رقم ضخم وتحته اسم الموضوع، بنص داكن فوق
-/// اللون الفاتح (ليموني أو لافندر).
+/// One topic circle: a huge number with the topic name below it, in dark text over
+/// the light color (lime or lavender).
 class _TopicCircle extends StatelessWidget {
   final double diameter;
   final Color color;
@@ -468,8 +468,8 @@ class _TopicCircle extends StatelessWidget {
   }
 }
 
-/// الأعمدة البيانية الصغيرة أسفل الكارت الأسود: رمادي غامق وليموني
-/// ولافندر، محاذية لليمين ومتراصّة على خط أساس واحد.
+/// The small chart columns at the bottom of the black card: dark gray, lime,
+/// and lavender, aligned right and lined up on a single baseline.
 class _MiniBars extends StatelessWidget {
   final double scale;
 
@@ -478,8 +478,8 @@ class _MiniBars extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = scale;
-    // (الارتفاع، اللون) لكل عمود من الشمال إلى اليمين كما في Figma؛
-    // null يعني الرمادي الغامق الافتراضي فوق الأسود.
+    // (Height, color) for each column from left to right as in Figma;
+    // null means the default dark gray over black.
     final bars = <(double, Color?)>[
       (44, null),
       (72, null),
@@ -511,16 +511,16 @@ class _MiniBars extends StatelessWidget {
   }
 }
 
-/// كارت النموذج الأبيض بحواف كبيرة: شارة اختيارية، ثم العنوان والسطر
-/// الوصفي محاذيين لليمين، ثم حقول الشاشة في [child].
+/// The white form card with large rounded corners: an optional badge, then the title and descriptive
+/// line aligned right, then the screen's fields in [child].
 class _FormCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final Widget? headerBadge;
   final bool compact;
 
-  /// حشوة وعنوان أصغر على النوافذ القصيرة حتى يظهر زر الإجراء
-  /// دون تمرير طويل.
+  /// Smaller padding and title on short windows so the action button shows
+  /// without long scrolling.
   final bool dense;
   final Widget child;
 
@@ -541,7 +541,7 @@ class _FormCard extends StatelessWidget {
         vertical: compact ? 28 : (dense ? 30 : 48),
       ),
       decoration: BoxDecoration(
-        // أبيض في الفاتح، وبطاقة داكنة في الليلي (context.card).
+        // White in light mode, and a dark card in dark mode (context.card).
         color: context.card,
         borderRadius: BorderRadius.circular(compact ? 28 : 36),
       ),
@@ -582,13 +582,13 @@ class _FormCard extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// أدوات النموذج المشتركة: الحقل والزر الأسود والروابط وشريط القوة.
+// Shared form tools: the field, the black button, the links, and the strength bar.
 // ---------------------------------------------------------------------------
 
-/// حقل إدخال شاشات المصادقة كما في Figma: عنوان صغير فوق الحقل،
-/// وخلفية رمادية فاتحة وحواف دائرية متوسطة (16، ليست كبسولة كاملة).
-/// حقول كلمة المرور (obscure) تحصل على زر إظهار/إخفاء، والحقول
-/// اللاتينية (بريد/هاندل/كلمة مرور) تُكتب من الشمال لليمين.
+/// Auth-screen input field as in Figma: a small label above the field,
+/// a light-gray background, and medium rounded corners (16, not a full pill).
+/// Password fields (obscure) get a show/hide button, and Latin-script
+/// fields (email/handle/password) are written left to right.
 class AuthTextField extends StatefulWidget {
   const AuthTextField({
     super.key,
@@ -607,14 +607,14 @@ class AuthTextField extends StatefulWidget {
   final TextEditingController controller;
   final String? hint;
 
-  /// true لحقول كلمة المرور: يخفي النص ويضيف زر العين.
+  /// true for password fields: hides the text and adds the eye button.
   final bool obscure;
 
-  /// true للحقول اللاتينية: اتجاه الكتابة والتلميح من الشمال لليمين.
+  /// true for Latin-script fields: writing and hint direction left to right.
   final bool latin;
   final TextInputType? keyboardType;
 
-  /// دالة التحقق: ترجع نص الخطأ أو null إذا كان الإدخال سليمًا.
+  /// Validator function: returns the error text or null if the input is valid.
   final String? Function(String?)? validator;
   final TextInputAction? textInputAction;
   final void Function(String)? onFieldSubmitted;
@@ -623,13 +623,13 @@ class AuthTextField extends StatefulWidget {
   State<AuthTextField> createState() => _AuthTextFieldState();
 }
 
-// الحالة الداخلية الوحيدة: هل كلمة المرور مخفية الآن أم ظاهرة؟
+// The only internal state: is the password currently hidden or visible?
 class _AuthTextFieldState extends State<AuthTextField> {
   late bool _hidden = widget.obscure;
 
   @override
   Widget build(BuildContext context) {
-    // حدّ الحقل العادي خفيف، وعند التركيز ليموني، وعند الخطأ أحمر.
+    // The normal field border is light, lime when focused, and red on error.
     OutlineInputBorder border(Color color, [double width = 1]) {
       return OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
@@ -666,7 +666,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
               color: context.subText.withValues(alpha: 0.75),
             ),
             filled: true,
-            // رمادي فاتح جدًّا في الفاتح، وأدكن من البطاقة في الليلي.
+            // Very light gray in light mode, and darker than the card in dark mode.
             fillColor: context.bg,
             contentPadding: const EdgeInsets.symmetric(
               horizontal: 18,
@@ -680,7 +680,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
             ),
             errorBorder: border(AppColors.danger),
             focusedErrorBorder: border(AppColors.danger, 1.8),
-            // زر العين في حقول كلمة المرور فقط؛ الضغط يقلب _hidden.
+            // The eye button in password fields only; tapping toggles _hidden.
             suffixIcon: widget.obscure
                 ? IconButton(
                     tooltip:
@@ -702,9 +702,9 @@ class _AuthTextFieldState extends State<AuthTextField> {
   }
 }
 
-/// زر الإجراء الأساسي في شاشات المصادقة: كبسولة سوداء بعرض النموذج
-/// كاملًا كما في Figma (وفي الوضع الداكن ليموني حتى يبرز فوق
-/// البطاقة الداكنة). أثناء التحميل يتعطّل ويظهر مؤشر دوران.
+/// The primary action button on the auth screens: a black pill spanning the full form
+/// width as in Figma (lime in dark mode so it stands out over
+/// the dark card). While loading it is disabled and shows a spinner.
 class AuthPrimaryButton extends StatelessWidget {
   const AuthPrimaryButton({
     super.key,
@@ -725,7 +725,7 @@ class AuthPrimaryButton extends StatelessWidget {
       width: double.infinity,
       height: 58,
       child: FilledButton(
-        // تمرير null يعطّل الزر؛ نستغل ذلك أثناء التحميل.
+        // Passing null disables the button; we use that while loading.
         onPressed: loading ? null : onPressed,
         style: FilledButton.styleFrom(
           backgroundColor: bg,
@@ -749,8 +749,8 @@ class AuthPrimaryButton extends StatelessWidget {
   }
 }
 
-/// رابط سفلي أسفل النموذج كما في Figma: سؤال رمادي وبجانبه رابط
-/// عريض داكن، محاذيان لليمين (بداية RTL).
+/// Bottom link below the form as in Figma: a gray question with a bold dark
+/// link beside it, aligned right (the RTL start).
 class AuthFooterLink extends StatelessWidget {
   const AuthFooterLink({
     super.key,
@@ -789,7 +789,7 @@ class AuthFooterLink extends StatelessWidget {
   }
 }
 
-/// خط فاصل رفيع داخل كارت النموذج (بين الزر والرابط السفلي مثلًا).
+/// A thin divider line inside the form card (between the button and the bottom link, for example).
 class AuthDivider extends StatelessWidget {
   const AuthDivider({super.key});
 
@@ -803,7 +803,7 @@ class AuthDivider extends StatelessWidget {
   }
 }
 
-/// شارة «ICPC Training» الليموني أسفل نموذج تسجيل الدخول كما في Figma.
+/// The lime "ICPC Training" badge below the sign-in form as in Figma.
 class IcpcBadge extends StatelessWidget {
   const IcpcBadge({super.key});
 
@@ -830,16 +830,16 @@ class IcpcBadge extends StatelessWidget {
   }
 }
 
-/// شريط قوة كلمة المرور كما في Figma: مسار رمادي يمتلئ بالليموني من
-/// اليمين كلما قويت كلمة المرور، وتحته وصف القوة («قوية» مثلًا).
-/// يستمع إلى [controller] فيتحدّث لحظيًّا أثناء الكتابة.
+/// Password-strength bar as in Figma: a gray track that fills with lime from
+/// the right as the password gets stronger, with a strength description below it (e.g. "Strong").
+/// Listens to [controller], so it updates live while typing.
 class PasswordStrengthBar extends StatelessWidget {
   const PasswordStrengthBar({super.key, required this.controller});
 
   final TextEditingController controller;
 
-  // حساب القوة من 0 إلى 1: الطول 8+، ورقم، وحرف كبير، وحرف صغير أو
-  // رمز أو طول 12+؛ كل شرط ربع الشريط تقريبًا.
+  // Strength score from 0 to 1: length 8+, a digit, an uppercase letter, and a lowercase letter or
+  // a symbol or length 12+; each requirement is roughly a quarter of the bar.
   static double _score(String password) {
     if (password.isEmpty) return 0;
     var points = 0;
@@ -850,7 +850,7 @@ class PasswordStrengthBar extends StatelessWidget {
         (password.length >= 12 || RegExp(r'[^A-Za-z0-9]').hasMatch(password))) {
       points++;
     }
-    // حتى كلمة المرور القصيرة تظهر شريطًا صغيرًا بدل الفراغ التام.
+    // Even a short password shows a small bar instead of complete emptiness.
     return points == 0 ? 0.12 : points / 4;
   }
 
@@ -868,7 +868,7 @@ class PasswordStrengthBar extends StatelessWidget {
       valueListenable: controller,
       builder: (context, value, _) {
         final score = _score(value.text);
-        // الليموني للقوية، واللافندر للمتوسطة، والأحمر للضعيفة.
+        // Lime for strong, lavender for medium, and red for weak.
         final fill = score >= 0.75
             ? AppColors.lime
             : score >= 0.5
@@ -883,7 +883,7 @@ class PasswordStrengthBar extends StatelessWidget {
                 height: 7,
                 color: context.bg,
                 child: FractionallySizedBox(
-                  // الامتلاء يبدأ من اليمين (بداية RTL) كما في Figma.
+                  // The fill starts from the right (the RTL start) as in Figma.
                   alignment: AlignmentDirectional.centerStart,
                   widthFactor: score,
                   child: Container(color: fill),
@@ -902,8 +902,8 @@ class PasswordStrengthBar extends StatelessWidget {
   }
 }
 
-/// بند واحد في قائمة شروط كلمة المرور (شاشة إعادة التعيين): علامة
-/// صح ليموني داخل دائرة عند تحقق الشرط، ورمادية قبل تحققه.
+/// One item in the password-requirements list (reset screen): a lime
+/// checkmark inside a circle when the requirement is met, gray before it is met.
 class PasswordRequirement extends StatelessWidget {
   const PasswordRequirement({
     super.key,
@@ -913,7 +913,7 @@ class PasswordRequirement extends StatelessWidget {
 
   final String label;
 
-  /// هل تحقق الشرط في كلمة المرور المكتوبة حاليًّا؟
+  /// Is the requirement met in the password currently typed?
   final bool met;
 
   @override
@@ -948,8 +948,8 @@ class PasswordRequirement extends StatelessWidget {
 }
 
 /// Inline error card shown above a form when an auth action fails.
-/// بالعربية: شريط خطأ أحمر خفيف يظهر أعلى النموذج بعد فشل العملية،
-/// ويحمل رسالة المستودع كما هي حتى يعرف المستخدم ما الذي حدث.
+/// A light-red error banner shown above the form after the operation fails,
+/// carrying the repository message as-is so the user knows what happened.
 class AuthErrorBanner extends StatelessWidget {
   final String message;
 

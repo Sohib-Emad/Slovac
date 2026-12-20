@@ -1,14 +1,14 @@
-// عقد بيانات خطة التدريب؛ تعتمد عليه طبقة العرض بدل ربطها بالتخزين
-// أو بالخادم، فيمكن استبدال التنفيذ التجريبي بخدمة حقيقية لاحقًا.
+// Training-plan data contract; the presentation layer depends on it instead of being tied to storage
+// or the server, so the mock implementation can later be replaced by a real service.
 
 import '../entities/training_data.dart';
 
-/// مصدر بيانات خطة التدريب: يجلب خطة الأسبوع وإحصاءاتها دفعة واحدة.
+/// Training-plan data source: fetches the week plan and its statistics in one go.
 abstract interface class TrainingRepository {
-  /// يجلب بيانات خطة التدريب الحالية للمتدرب.
+  /// Fetches the trainee's current training-plan data.
   Future<TrainingPlanData> loadPlan();
 
-  /// يعلّم جلسة [day] ذات المهمة [task] كمُنجزة ويحفظ ذلك.
+  /// Marks the session on [day] with task [task] as completed and saves that.
   Future<void> completeSession({
     required String day,
     required String task,

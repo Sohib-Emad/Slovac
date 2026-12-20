@@ -1,23 +1,23 @@
-// كيان الخطة الأولى الناتجة عن إعداد المتدرب، مستقل عن شكل عرضها.
-// الخطة ثلاثة أسابيع كما في الكارت الأسود بفريم Figma «07 Onboarding».
+// Entity for the first plan resulting from trainee setup, independent of how it is displayed.
+// The plan is three weeks as in the black card in the Figma frame "07 Onboarding".
 
 import 'package:equatable/equatable.dart';
 
-/// أسبوع واحد في الخطة الأولى: عنوانه ووصف مهامه.
+/// One week in the first plan: its title and a description of its tasks.
 class PlanWeek extends Equatable {
   const PlanWeek({required this.title, required this.detail});
 
-  /// عنوان الأسبوع، مثل «أسبوع 1».
+  /// Week title, e.g. "Week 1".
   final String title;
 
-  /// وصف مهام الأسبوع، مثل «أساسيات DP بالشرح البصري — 6 مسائل».
+  /// Description of the week's tasks, e.g. "DP basics with visual explanation — 6 problems".
   final String detail;
 
   @override
   List<Object?> get props => [title, detail];
 }
 
-/// ملخص الخطة الأولى التي أنشأها المستودع من اختيارات المتدرب.
+/// Summary of the first plan the repository created from the trainee's choices.
 class TrainingPlan extends Equatable {
   const TrainingPlan({
     required this.handle,
@@ -26,16 +26,16 @@ class TrainingPlan extends Equatable {
     required this.weeks,
   });
 
-  /// اسم مستخدم المتدرب على Codeforces بعد تنظيفه من علامة @.
+  /// The trainee's Codeforces username after stripping the @ sign.
   final String handle;
 
-  /// المستوى المختار: مبتدئ أو متوسط أو متقدم.
+  /// Chosen level: beginner, intermediate, or advanced.
   final String level;
 
-  /// ساعات التدريب الأسبوعية المختارة.
+  /// Chosen weekly training hours.
   final int weeklyHours;
 
-  /// أسابيع الخطة الأولى مرتبة من الأول للثالث.
+  /// First-plan weeks ordered from first to third.
   final List<PlanWeek> weeks;
 
   @override

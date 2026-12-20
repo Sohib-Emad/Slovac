@@ -1,36 +1,37 @@
-// إدارة حالة مساحة الكود: اللغة ونص الحل والتلميحات ونتائج المحكّم.
+// State management for the code workspace: language, solution text, hints, and judge results.
 //
-// الـ Cubit يحتفظ بلغة البرمجة المختارة ونص الكود والإدخال المخصص
-// وعدد التلميحات المكشوفة وآخر نتيجة، وينفّذ التشغيل والإرسال عبر
-// مستودع المحكّم. قوالب البداية والحلول الكاملة لكل لغة معرّفة هنا
-// لأن تبديل اللغة والتصفير وكشف التلميح الرابع كلها قرارات حالة.
-// الشاشة تعرض الحالة وترسل أفعال المستخدم فقط.
+// The Cubit holds the chosen programming language, the code text, the custom input,
+// the number of revealed hints, and the latest result, and runs execution and submission through
+// the judge repository. Starter templates and full solutions for each language are defined here
+// because switching language, resetting, and revealing the fourth hint are all state decisions.
+// The screen only displays the state and sends user actions.
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../core/code_runner/code_runner.dart';
 import '../../data/repositories/supabase_workspace_repository.dart';
 import '../../domain/entities/workspace_result.dart';
 import '../../domain/repositories/workspace_repository.dart';
 
-/// لغات البرمجة المتاحة في محرر مساحة الكود.
+/// Programming languages available in the code-workspace editor.
 enum CodeLanguage {
-  /// لغة C++ بمعيار 17، وهي الافتراضية كما في Figma.
+  /// C++ with the 17 standard, the default as in Figma.
   cpp17,
 
-  /// لغة C++ بمعيار 20، وقالبها وحلها نفس نسخة C++17 هنا.
+  /// C++ with the 20 standard; its template and solution are the same as the C++17 version here.
   cpp20,
 
-  /// لغة Python 3.
+  /// Python 3.
   python,
 
-  /// لغة Java.
+  /// Java.
   java,
 }
 
-/// امتداد يعطي كل لغة اسم عرضها واسم ملفها في شريط المحرر.
+/// Extension giving each language its display name and file name in the editor bar.
 extension CodeLanguageLabel on CodeLanguage {
-  /// اسم اللغة كما يظهر في قائمة الاختيار، مثل C++17.
+  /// The language name as shown in the picker, such as C++17.
   String get label => switch (this) {
         CodeLanguage.cpp17 => 'C++17',
         CodeLanguage.cpp20 => 'C++20',
@@ -38,7 +39,7 @@ extension CodeLanguageLabel on CodeLanguage {
         CodeLanguage.java => 'Java',
       };
 
-  /// اسم الملف الافتراضي للغة، يظهر بجانب عدد أسطر الكود.
+  /// The language's default file name, shown beside the code line count.
   String get fileName => switch (this) {
         CodeLanguage.cpp17 || CodeLanguage.cpp20 => 'solution.cpp',
         CodeLanguage.python => 'solution.py',
@@ -46,23 +47,23 @@ extension CodeLanguageLabel on CodeLanguage {
       };
 }
 
-/// العملية الجارية الآن في مساحة الكود، لمنع تداخل العمليات.
+/// The operation currently running in the code workspace, to prevent overlapping operations.
 enum WorkspaceAction {
-  /// لا عملية جارية؛ الأزرار متاحة.
+  /// No operation running; the buttons are available.
   idle,
 
-  /// يجري تشغيل الأمثلة أو الإدخال المخصص.
+  /// The examples or custom input are running.
   running,
 
-  /// يجري إرسال الحل للتحكيم الكامل.
+  /// The solution is being submitted for full judging.
   submitting,
 }
 
-/// حالة مساحة الكود في لحظة معيّنة؛ ثابتة وتتغيّر بنسخ جديدة.
+/// The code-workspace state at a given moment; immutable, changing via new copies.
 class WorkspaceState extends Equatable {
-  /// ينشئ الحالة الابتدائية: C++17 بقالب بدايتها، وإدخال مخصص
-  /// بمثال المسألة، وبلا أي نتيجة أو تلميحات مفتوحة قبل أن
-  /// يشغّل المستخدم حله بنفسه.
+  /// Creates the initial state: C++17 with its starter template, custom input
+  /// with the problem's example, and no result or open hints before the user
+  /// runs their solution themselves.
   const WorkspaceState({
     this.language = CodeLanguage.cpp17,
     this.code = WorkspaceCubit.cppStarter,
@@ -74,55 +75,63 @@ class WorkspaceState extends Equatable {
     this.hintTexts = const [],
     this.starterCpp = '',
     this.starterPython = '',
+    this.starterJava = '',
     this.solutionCpp = '',
     this.solutionPython = '',
+    this.solutionJava = '',
     this.expectedOutput = '',
   });
 
-  /// لغة البرمجة المختارة حاليًّا في المحرر.
+  /// The programming language currently chosen in the editor.
   final CodeLanguage language;
 
-  /// نص الحل الحالي في المحرر كما كتبه المستخدم أو نزل من تلميح.
+  /// The current solution text in the editor, as typed by the user or loaded from a hint.
   final String code;
 
-  /// نص الإدخال المخصص الحالي.
+  /// The current custom-input text.
   final String customInput;
 
-  /// آخر نتيجة محكّم وصلت، أو null قبل أي تشغيل أو إرسال.
+  /// The latest judge result received, or null before any run or submission.
   final WorkspaceResult? result;
 
-  /// العملية الجارية الآن، لتعطيل الأزرار وإظهار الانتظار.
+  /// The operation currently running, to disable buttons and show waiting.
   final WorkspaceAction action;
 
-  /// عدد التلميحات المكشوفة، من صفر إلى أربعة.
+  /// The number of revealed hints, from zero to four.
   final int hints;
 
-  /// عدّاد يتزايد كلما استُبدل الكود من الخارج (تصفير أو تبديل لغة
-  /// أو حل التلميح الرابع)، ليعرف المحرر أن يحدّث نصه المعروض.
+  /// A counter that increments whenever the code is replaced from outside (reset, language switch,
+  /// or the fourth hint's solution), so the editor knows to update its displayed text.
   final int codeRevision;
 
-  /// تلميحات المسألة الحالية من قاعدة البيانات، فارغة قبل تحميلها.
+  /// The current problem's hints from the database, empty before they load.
   final List<String> hintTexts;
 
-  /// قالب بداية C++ الخاص بالمسألة الحالية.
+  /// The current problem's C++ starter template.
   final String starterCpp;
 
-  /// قالب بداية Python الخاص بالمسألة الحالية.
+  /// The current problem's Python starter template.
   final String starterPython;
 
-  /// حل C++ الكامل للمسألة، ينزّل عند كشف التلميح الرابع.
+  /// The problem's full C++ solution, loaded when the fourth hint is revealed.
   final String solutionCpp;
 
-  /// حل Python الكامل للمسألة.
+  /// The problem's full Python solution.
   final String solutionPython;
 
-  /// ناتج مثال المسألة المتوقع لشريط المقارنة أسفل التلميحات.
+  /// The current problem's Java starter template.
+  final String starterJava;
+
+  /// The problem's full Java solution.
+  final String solutionJava;
+
+  /// The problem example's expected output, for the comparison bar below the hints.
   final String expectedOutput;
 
-  /// ينتج نسخة جديدة من الحالة مع استبدال الحقول الممرّرة فقط.
+  /// Produces a new copy of the state with only the passed fields replaced.
   ///
-  /// حقل [result] قابل للإلغاء صراحة، لذلك يُميَّز «لم يُمرَّر» عن
-  /// «مُرِّر null» بقيمة حراسة داخلية.
+  /// The [result] field can be explicitly cleared, so "not passed" is distinguished from
+  /// "passed null" with an internal sentinel value.
   WorkspaceState copyWith({
     CodeLanguage? language,
     String? code,
@@ -134,8 +143,10 @@ class WorkspaceState extends Equatable {
     List<String>? hintTexts,
     String? starterCpp,
     String? starterPython,
+    String? starterJava,
     String? solutionCpp,
     String? solutionPython,
+    String? solutionJava,
     String? expectedOutput,
   }) {
     return WorkspaceState(
@@ -151,16 +162,18 @@ class WorkspaceState extends Equatable {
       hintTexts: hintTexts ?? this.hintTexts,
       starterCpp: starterCpp ?? this.starterCpp,
       starterPython: starterPython ?? this.starterPython,
+      starterJava: starterJava ?? this.starterJava,
       solutionCpp: solutionCpp ?? this.solutionCpp,
       solutionPython: solutionPython ?? this.solutionPython,
+      solutionJava: solutionJava ?? this.solutionJava,
       expectedOutput: expectedOutput ?? this.expectedOutput,
     );
   }
 
-  /// قيمة حراسة داخلية تعني إبقاء النتيجة الحالية كما هي.
+  /// An internal sentinel value meaning keep the current result as is.
   static const Object _keepResult = Object();
 
-  /// الحقول التي تُبنى عليها مساواة حالتين.
+  /// The fields on which equality of two states is based.
   @override
   List<Object?> get props => [
         language,
@@ -173,18 +186,20 @@ class WorkspaceState extends Equatable {
         hintTexts,
         starterCpp,
         starterPython,
+        starterJava,
         solutionCpp,
         solutionPython,
+        solutionJava,
         expectedOutput,
       ];
 }
 
-/// منطق مساحة الكود: تحرير الحل والتلميحات والتشغيل والإرسال.
+/// Code-workspace logic: editing the solution, hints, running, and submitting.
 class WorkspaceCubit extends Cubit<WorkspaceState> {
-  /// ينشئ الـ Cubit بحالته الافتراضية دون أي عملية جارية.
+  /// Creates the Cubit in its default state with no operation running.
   ///
-  /// المستودع قابل للحقن للاختبارات أو ربط محكّم حقيقي،
-  /// وافتراضيًّا هو الحكم الحقيقي عبر خدمة تنفيذ عامة.
+  /// The repository is injectable for tests or wiring a real judge,
+  /// and by default it is real judging through a public execution service.
   WorkspaceCubit([
     WorkspaceRepository? repository,
     this.problemCode = '1730C',
@@ -196,13 +211,13 @@ class WorkspaceCubit extends Cubit<WorkspaceState> {
           ),
         );
 
-  /// مصدر عمليات المحكّم عبر العقد فقط.
+  /// The judge-operations source, through the contract only.
   final WorkspaceRepository _repository;
 
-  /// كود المسألة الحالية في المحرر.
+  /// The code of the current problem in the editor.
   final String problemCode;
 
-  /// قالب بداية عام لباقي المسائل: هيكل قراءة وطباعة ومكان للحل.
+  /// A generic starter template for the other problems: a reading/printing skeleton and a place for the solution.
   static const genericCppStarter = r'''#include <bits/stdc++.h>
 using namespace std;
 
@@ -215,9 +230,9 @@ int main() {
     return 0;
 }''';
 
-  /// حل C++ كما في فريم Figma الحقيقي (solution.cpp)، وهو نفسه الحل
-  /// الكامل الذي ينزّل عند كشف التلميح الرابع. ملحوظة: كود الفريم
-  /// يقرأ dp[i - 2] عند i = 1، فأضفنا حارسًا حتى لا يقرأ خارج المصفوفة.
+  /// The C++ solution as in the real Figma frame (solution.cpp), which is also the full
+  /// solution loaded when the fourth hint is revealed. Note: the frame's code
+  /// reads dp[i - 2] at i = 1, so we added a guard so it does not read outside the array.
   static const cppStarter = r'''#include <bits/stdc++.h>
 using namespace std;
 
@@ -239,7 +254,7 @@ int main() {
     return 0;
 }''';
 
-  /// قالب بداية Python بحل DP نفسه.
+  /// Python starter template with the same DP solution.
   static const pythonStarter = r'''import sys
 
 def main():
@@ -256,24 +271,24 @@ def main():
 if __name__ == "__main__":
     main()''';
 
-  /// قالب بداية Java: كلاس Main ودالة main فارغة مكان الحل.
+  /// Java starter template: a Main class and an empty main method where the solution goes.
   static const javaStarter = r'''import java.util.*;
 
 public class Main {
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
-        // اكتب هنا حساب أكبر مجموع من غير تجاور بـ DP
+        // اكتب هنا قراءة مدخلات المسألة وتطبيق فكرة الشرح البصري
     }
 }''';
 
-  /// حل C++ الكامل الذي ينزّل في المحرر عند كشف التلميح الرابع، وهو
-  /// نفسه المعروض ابتداءً كما في Figma.
+  /// The full C++ solution loaded into the editor when the fourth hint is revealed, the same
+  /// one shown initially as in Figma.
   static const cppSolution = cppStarter;
 
-  /// حل Python الكامل الذي ينزّل في المحرر عند كشف التلميح الرابع.
+  /// The full Python solution loaded into the editor when the fourth hint is revealed.
   static const pythonSolution = pythonStarter;
 
-  /// حل Java الكامل الذي ينزّل في المحرر عند كشف التلميح الرابع.
+  /// The full Java solution loaded into the editor when the fourth hint is revealed.
   static const javaSolution = r'''import java.util.*;
 
 public class Main {
@@ -291,21 +306,21 @@ public class Main {
     }
 }''';
 
-  /// قالب بداية لغة معيّنة؛ نسختا C++ تتشاركان القالب نفسه.
+  /// The starter template for a given language; the two C++ versions share the same template.
   static String starterFor(CodeLanguage language) => switch (language) {
         CodeLanguage.cpp17 || CodeLanguage.cpp20 => cppStarter,
         CodeLanguage.python => pythonStarter,
         CodeLanguage.java => javaStarter,
       };
 
-  /// الحل الكامل بلغة معيّنة؛ نسختا C++ تتشاركان الحل نفسه.
+  /// The full solution in a given language; the two C++ versions share the same solution.
   static String solutionFor(CodeLanguage language) => switch (language) {
         CodeLanguage.cpp17 || CodeLanguage.cpp20 => cppSolution,
         CodeLanguage.python => pythonSolution,
         CodeLanguage.java => javaSolution,
       };
 
-  /// كل قوالب البداية، لمعرفة هل الكود الحالي قالب لم يُعدَّل بعد.
+  /// All starter templates, to know whether the current code is an unmodified template.
   static const _starters = {
     cppStarter,
     genericCppStarter,
@@ -313,18 +328,19 @@ public class Main {
     javaStarter,
   };
 
-  /// قالب بداية اللغة الحالية لهذه المسألة إن حُمّلت بياناتها،
-  /// وإلا القالب الافتراضي حتى لا تفرغ الشاشة أثناء التحميل.
+  /// The current language's starter template for this problem if its data has loaded,
+  /// otherwise the default template so the screen is not empty while loading.
   String _starterForState(CodeLanguage language) => switch (language) {
         CodeLanguage.cpp17 ||
         CodeLanguage.cpp20 =>
           state.starterCpp.isNotEmpty ? state.starterCpp : cppStarter,
         CodeLanguage.python =>
           state.starterPython.isNotEmpty ? state.starterPython : pythonStarter,
-        CodeLanguage.java => javaStarter,
+        CodeLanguage.java =>
+          state.starterJava.isNotEmpty ? state.starterJava : javaStarter,
       };
 
-  /// حل اللغة الحالية لهذه المسألة إن حُمّلت بياناتها.
+  /// The current language's solution for this problem if its data has loaded.
   String _solutionForState(CodeLanguage language) => switch (language) {
         CodeLanguage.cpp17 ||
         CodeLanguage.cpp20 =>
@@ -332,25 +348,29 @@ public class Main {
         CodeLanguage.python => state.solutionPython.isNotEmpty
             ? state.solutionPython
             : pythonSolution,
-        CodeLanguage.java => javaSolution,
+        CodeLanguage.java =>
+          state.solutionJava.isNotEmpty ? state.solutionJava : javaSolution,
       };
 
-  /// هل الكود الحالي قالب بداية لم يلمسه المستخدم بعد؟
+  /// Whether the current code is a starter template the user has not touched yet.
   bool get _codeUntouched =>
       _starters.contains(state.code) ||
       state.code == state.starterCpp ||
-      state.code == state.starterPython;
+      state.code == state.starterPython ||
+      state.code == state.starterJava;
 
-  /// تحميل بيانات المسألة الحالية من قاعدة البيانات في الحالة:
-  /// تلميحاتها وقالبها الخاص وحلها وناتج مثالها، واستبدال القالب
-  /// العام بقالبها إن لم يكن المستخدم قد كتب شيئًا بعد، وضبط
-  /// الإدخال المخصص على مثالها إن كان فارغًا أو مثالًا افتراضيًا.
+  /// Loads the current problem's data from the database into the state:
+  /// its hints, its own template, its solution, and its example output, replacing the generic
+  /// template with its own if the user has not written anything yet, and setting the
+  /// custom input to its example if it is empty or a default example.
   void loadProblem({
     required List<String> hintTexts,
     required String starterCpp,
     required String starterPython,
+    String starterJava = '',
     required String solutionCpp,
     required String solutionPython,
+    String solutionJava = '',
     required String sampleInput,
     required String expectedOutput,
   }) {
@@ -358,15 +378,17 @@ public class Main {
     final starter = switch (state.language) {
       CodeLanguage.cpp17 || CodeLanguage.cpp20 => starterCpp,
       CodeLanguage.python => starterPython,
-      CodeLanguage.java => javaStarter,
+      CodeLanguage.java => starterJava.isNotEmpty ? starterJava : javaStarter,
     };
     emit(
       state.copyWith(
         hintTexts: hintTexts,
         starterCpp: starterCpp,
         starterPython: starterPython,
+        starterJava: starterJava,
         solutionCpp: solutionCpp,
         solutionPython: solutionPython,
+        solutionJava: solutionJava,
         expectedOutput: expectedOutput,
         code: untouched && starter.isNotEmpty ? starter : state.code,
         codeRevision: untouched && starter.isNotEmpty
@@ -380,17 +402,17 @@ public class Main {
     );
   }
 
-  /// يحدّث نص الحل مع كل كتابة في المحرر، دون أي معالجة إضافية.
+  /// Updates the solution text with every keystroke in the editor, with no extra processing.
   void setCode(String value) => emit(state.copyWith(code: value));
 
-  /// يحدّث نص الإدخال المخصص مع كل كتابة في حقله.
+  /// Updates the custom-input text with every keystroke in its field.
   void setInput(String value) => emit(state.copyWith(customInput: value));
 
-  /// يبدّل لغة البرمجة مع الحفاظ على كود المستخدم إن كان قد كتب شيئًا.
+  /// Switches the programming language while preserving the user's code if they have written something.
   ///
-  /// إذا كان الكود الحالي قالب بداية أي لغة دون تعديل، يُستبدل بقالب
-  /// اللغة الجديدة. أما إذا كتب المستخدم حلًّا فلا يُمسّ، حتى لا يضيع
-  /// عمله بمجرد تجربة لغة أخرى.
+  /// If the current code is any language's unmodified starter template, it is replaced with the new
+  /// language's template. But if the user wrote a solution it is not touched, so their work is not lost
+  /// just by trying another language.
   void setLanguage(CodeLanguage value) {
     if (value == state.language) return;
     final untouched = _codeUntouched;
@@ -403,7 +425,7 @@ public class Main {
     );
   }
 
-  /// يصفّر المحرر إلى قالب بداية اللغة الحالية ويمسح آخر نتيجة.
+  /// Resets the editor to the current language's starter template and clears the latest result.
   void reset() {
     emit(
       state.copyWith(
@@ -414,8 +436,8 @@ public class Main {
     );
   }
 
-  /// يكشف التلميح التالي، والرابع منه ينزّل الحل الكامل في المحرر
-  /// كما تعد الشاشة المستخدم نصًّا. لا يتجاوز العدد أربعة تلميحات.
+  /// Reveals the next hint; the fourth one loads the full solution into the editor
+  /// as the screen promises the user in text. The count never exceeds four hints.
   void revealHint() {
     if (state.hints >= 4) return;
     final revealed = state.hints + 1;
@@ -432,7 +454,7 @@ public class Main {
     }
   }
 
-  /// يشغّل الحل على أمثلة المسألة ويعرض النتيجة في حالة المحكّم.
+  /// Runs the solution on the problem's examples and shows the result in the judge state.
   Future<void> runSamples() => _run(
         WorkspaceAction.running,
         () => _repository.runSamples(
@@ -442,7 +464,7 @@ public class Main {
         ),
       );
 
-  /// يشغّل الحل على الإدخال المخصص الحالي ويعرض النتيجة.
+  /// Runs the solution on the current custom input and shows the result.
   Future<void> runCustom() => _run(
         WorkspaceAction.running,
         () => _repository.runCustom(
@@ -453,7 +475,7 @@ public class Main {
         ),
       );
 
-  /// يرسل الحل للتحكيم الكامل ويعرض الحكم النهائي.
+  /// Submits the solution for full judging and shows the final verdict.
   Future<void> submit() => _run(
         WorkspaceAction.submitting,
         () => _repository.submit(
@@ -463,9 +485,9 @@ public class Main {
         ),
       );
 
-  /// ينفّذ عملية محكّم واحدة بأمان: يمنع التداخل، ويمسح النتيجة
-  /// السابقة أثناء الانتظار، ويحوّل أي استثناء إلى نتيجة خطأ مفهومة،
-  /// ولا يصدر حالة إذا أُغلق الـ Cubit أثناء انتظار العملية.
+  /// Runs one judge operation safely: prevents overlap, clears the previous
+  /// result while waiting, turns any exception into an understandable error result,
+  /// and emits no state if the Cubit is closed while waiting for the operation.
   Future<void> _run(
     WorkspaceAction action,
     Future<WorkspaceResult> Function() operation,
@@ -476,6 +498,22 @@ public class Main {
       final result = await operation();
       if (isClosed) return;
       emit(state.copyWith(action: WorkspaceAction.idle, result: result));
+    } on CodeRunnerException catch (error) {
+      // Execution-service failure is not a verdict on the solution: an explicit service error
+      // is shown with its message and an invitation to retry, not Not accepted.
+      if (isClosed) return;
+      emit(
+        state.copyWith(
+          action: WorkspaceAction.idle,
+          result: WorkspaceResult(
+            output: '${error.message} اضغط Run أو Submit تاني.',
+            accepted: false,
+            verdict: 'SERVICE',
+            time: '—',
+            memory: '—',
+          ),
+        ),
+      );
     } catch (_) {
       if (isClosed) return;
       emit(
@@ -484,8 +522,9 @@ public class Main {
           result: const WorkspaceResult(
             output: 'حصلت مشكلة أثناء التشغيل. حاول مرة أخرى.',
             accepted: false,
-            time: '0 ms',
-            memory: '0 MB',
+            verdict: 'SERVICE',
+            time: '—',
+            memory: '—',
           ),
         ),
       );

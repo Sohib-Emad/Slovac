@@ -1,5 +1,5 @@
-// Cubit شاشة الفريق: يحمّل الأعضاء ويدير رسائل نسخ رابط الدعوة
-// وجدولة جلسة المراجعة الجماعية التي تظهر في شريط التنبيه.
+// Team screen Cubit: loads members and manages invite-link copy messages
+// and scheduling the group review session shown in the notice bar.
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,7 +8,7 @@ import '../../data/repositories/supabase_team_repository.dart';
 import '../../domain/entities/team_student.dart';
 import '../../domain/repositories/team_repository.dart';
 
-/// حالة شاشة الفريق: الأعضاء وحالة التحميل والخطأ ورسالة عابرة.
+/// Team screen state: members, loading and error state, and a transient message.
 class TeamState extends Equatable {
   const TeamState({
     this.students = const [],
@@ -17,22 +17,22 @@ class TeamState extends Equatable {
     this.message,
   });
 
-  /// أعضاء الفريق بعد تحميلهم.
+  /// Team members after loading.
   final List<TeamStudent> students;
 
-  /// هل جارٍ تحميل بيانات الفريق الآن؟
+  /// Is team data loading right now?
   final bool loading;
 
-  /// رسالة خطأ عربية عند فشل التحميل، أو null.
+  /// Arabic error message when loading fails, or null.
   final String? error;
 
-  /// رسالة نجاح عابرة تظهر في شريط سفلي، مثل تأكيد نسخ الرابط.
+  /// Transient success message shown in a bottom bar, e.g. link-copy confirmation.
   final String? message;
 
-  /// عدد الأعضاء المتأخرين في موضوع ما، ويُستخدم في تنبيه الكوتش.
+  /// Number of members lagging in some topic, used in the coach alert.
   int get lateCount => students.where((student) => student.isLate).length;
 
-  /// نسخة جديدة من الحالة مع تغيير الحقول الممرَّرة فقط.
+  /// A new copy of the state with only the passed fields changed.
   TeamState copyWith({
     List<TeamStudent>? students,
     bool? loading,
@@ -52,7 +52,7 @@ class TeamState extends Equatable {
   List<Object?> get props => [students, loading, error, message];
 }
 
-/// يدير تحميل أعضاء الفريق وإجراءات الدعوة وجدولة جلسة المراجعة.
+/// Manages loading team members, invite actions, and scheduling the review session.
 class TeamCubit extends Cubit<TeamState> {
   TeamCubit({TeamRepository repository = const SupabaseTeamRepository()})
       : _repository = repository,
@@ -60,10 +60,10 @@ class TeamCubit extends Cubit<TeamState> {
 
   final TeamRepository _repository;
 
-  /// رابط دعوة الفريق المعروض في الكارت الأسود والقابل للنسخ.
+  /// Team invite link shown in the black card and copyable.
   String get inviteLink => _repository.inviteLink;
 
-  /// يحمّل أعضاء الفريق، ويحوّل أي فشل لرسالة عربية واضحة.
+  /// Loads team members, turning any failure into a clear Arabic message.
   Future<void> load() async {
     emit(state.copyWith(loading: true, clearError: true));
     try {
@@ -83,13 +83,13 @@ class TeamCubit extends Cubit<TeamState> {
     }
   }
 
-  /// يؤكد نسخ رابط الدعوة برسالة عابرة؛ النسخ الفعلي للحافظة يتم
-  /// في الواجهة لأنها وحدها تملك الوصول لخدمات النظام.
+  /// Confirms copying the invite link with a transient message; the actual clipboard copy happens
+  /// in the UI because it alone has access to system services.
   void inviteLinkCopied() =>
       emit(state.copyWith(message: 'تم نسخ رابط الدعوة.'));
 
-  /// يجدول جلسة المراجعة الجماعية المقترحة في تنبيه الكوتش
-  /// ويؤكد ذلك برسالة عابرة.
+  /// Schedules the group review session proposed in the coach alert
+  /// and confirms that with a transient message.
   void scheduleReviewSession() => emit(
         state.copyWith(
           message: 'تمت جدولة جلسة المراجعة الجماعية يوم الأربعاء.',

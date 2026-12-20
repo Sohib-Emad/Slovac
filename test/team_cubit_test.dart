@@ -1,4 +1,4 @@
-// اختبارات Cubit الفريق: تحميل الأعضاء ورسائل الدعوة والجدولة.
+// Tests for the team Cubit: loading members, invite messages, and scheduling.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:slovac/features/team/data/repositories/mock_team_repository.dart';

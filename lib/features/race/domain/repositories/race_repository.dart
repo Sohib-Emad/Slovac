@@ -1,27 +1,27 @@
-// عقد مصدر بيانات سباق الشبح.
+// Contract for the ghost-race data source.
 //
-// الشاشة والـ Cubit يتعاملان مع هذه الواجهة فقط، فلا يعرفان إن كان
-// الشبح محاكاة محلية أم خدمة حقيقية لاحقًا؛ يكفي استبدال التنفيذ.
+// The screen and the Cubit deal only with this interface, so they do not know whether the
+// ghost is a local simulation or a real service later; swapping the implementation is enough.
 
 import '../entities/race.dart';
 
-/// مصدر بيانات السباق: المسائل، وسرعة الشبح، وبناء تقرير النهاية.
+/// Race data source: the problems, ghost speed, and building the end report.
 abstract class RaceRepository {
-  /// مسائل السباق الخمس بترتيب ظهورها في قائمة «مسائل السباق»:
-  /// تعريف السباق المحلي (الأكواد والنقاط) قبل تحميل عناوينها
-  /// ومواضيعها الحقيقية من قاعدة البيانات.
+  /// The five race problems in their order of appearance in the "Race problems" list:
+  /// the local race definition (codes and points) before loading their real titles
+  /// and topics from the database.
   List<RaceProblem> get problems;
 
-  /// يجلب عناوين مسائل السباق ومواضيعها من جدول problems،
-  /// ويرجع التعريف المحلي نفسه عند تعذّر الجلب.
+  /// Fetches race problem titles and topics from the problems table,
+  /// and returns the local definition itself if fetching fails.
   Future<List<RaceProblem>> loadProblems();
 
-  /// مقدار تقدّم الشبح في الثانية الواحدة (نسبة من طول المسار)
-  /// بحسب مستوى الصعوبة المختار.
+  /// Amount of ghost progress in one second (a ratio of track length)
+  /// according to the chosen difficulty level.
   double ghostSpeed(RaceDifficulty difficulty);
 
-  /// يبني تقرير ما بعد السباق من زمني اللاعب والشبح وعدد المسائل
-  /// التي حلّها كل منهما فعليًّا عند لحظة الانتهاء.
+  /// Builds the post-race report from the player and ghost times and the number of problems
+  /// each actually solved at the finish moment.
   RaceReport buildReport({
     required int playerSeconds,
     required int ghostSeconds,
@@ -30,9 +30,9 @@ abstract class RaceRepository {
     required int ghostSolved,
   });
 
-  /// يسجّل بدء سباق جديد في قاعدة البيانات عند توفر جلسة.
+  /// Records the start of a new race in the database when a session is available.
   Future<void> recordStart(RaceDifficulty difficulty);
 
-  /// يسجّل إنهاء السباق ونتيجته وتقريره في قاعدة البيانات.
+  /// Records the race finish, its result, and its report in the database.
   Future<void> recordFinish(RaceReport report, RaceDifficulty difficulty);
 }

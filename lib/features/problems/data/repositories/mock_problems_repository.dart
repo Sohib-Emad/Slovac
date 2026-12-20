@@ -1,26 +1,26 @@
-// تنفيذ تجريبي محلي لعقد جلب المسائل، ببيانات مطابقة لفريم Figma الحقيقي.
+// Local mock implementation of the problem-fetching contract, with data matching the real Figma frame.
 //
-// الصفوف الستة هنا هي نفسها الظاهرة في فريم «المسائل» (الأسماء
-// والأكواد والموضوعات والمستويات والحالات الملوّنة)، حتى تطابق
-// الشاشة التصميم أثناء التطوير وقبل ربط API حقيقي. عند الربط
-// يُستبدل هذا التنفيذ وحده ويبقى باقي الكود كما هو.
+// The six rows here are the same ones shown in the "Problems" frame (the names,
+// codes, topics, levels, and colored statuses), so the screen matches
+// the design during development and before a real API is wired up. When it is,
+// only this implementation is replaced and the rest of the code stays as is.
 
 import '../../domain/entities/problem.dart';
 import '../../domain/repositories/problems_repository.dart';
 
-/// مصدر بيانات تجريبي يُرجع عيّنة مسائل ثابتة من الذاكرة.
+/// Mock data source that returns a fixed sample of problems from memory.
 class MockProblemsRepository implements ProblemsRepository {
-  /// منشئ ثابت، لأن التنفيذ لا يحمل أي حالة متغيّرة.
+  /// Const constructor, because the implementation holds no mutable state.
   const MockProblemsRepository();
 
-  /// يُرجع قائمة العيّنة كاملة فورًا دون أي انتظار شبكة.
+  /// Returns the full sample list immediately, with no network wait.
   ///
-  /// القائمة ثابتة لا تتغيّر بين النداءات، فنتائج البحث والفلترة
-  /// في الشاشة قابلة للتنبؤ والاختبار.
+  /// The list is fixed and does not change between calls, so the screen's search
+  /// and filtering results are predictable and testable.
   @override
   Future<List<Problem>> getProblems() async => _problems;
 
-  /// صفوف جدول المسائل الستة كما في Figma، بترتيب ظهورها نفسه.
+  /// The six problem-table rows as in Figma, in the same order they appear.
   static const List<Problem> _problems = [
     Problem(
       id: 'shortest-path-network',

@@ -1,5 +1,5 @@
-// تيستات تطويرات صهيب: لغة الواجهة، سرعة كتابة الشبح،
-// ومسألة الشبح المختلفة عن مسألة اللاعب، ومحرر كل مسألة.
+// Tests for Sohib's upgrades: UI language, ghost typing speed, the
+// ghost's problem differing from the player's, and each problem's editor.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:slovac/core/l10n/app_locale.dart';
@@ -66,7 +66,7 @@ void main() {
   });
 }
 
-/// مستودع وهمي للتيست فقط.
+/// Mock repository for the test only.
 class _FakeWorkspaceRepository implements WorkspaceRepository {
   const _FakeWorkspaceRepository();
 

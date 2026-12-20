@@ -1,10 +1,10 @@
 // ==========================================================================
-// ملف: واجهة (عقد) عمليات المصادقة
+// File: interface (contract) for the authentication operations
 // --------------------------------------------------------------------------
-// الغرض: تعريف العمليات الأربع (تسجيل الدخول، إنشاء الحساب، إرسال
-// رمز الاستعادة، تعيين كلمة مرور جديدة) دون أي تفاصيل تنفيذ، حتى
-// تعتمد الشاشات والـ Cubit على هذه الواجهة فقط ويُستبدل التنفيذ
-// التجريبي بالخادم الحقيقي لاحقًا دون لمس أي شاشة.
+// Purpose: define the four operations (sign in, create account, send
+// recovery code, set a new password) without any implementation details, so
+// the screens and the Cubit depend only on this interface and the mock
+// implementation can later be replaced by the real server without touching any screen.
 // ==========================================================================
 
 /// Contract for every authentication operation in Slovac.
@@ -13,18 +13,18 @@
 /// interface, so swapping the mock implementation for a real API client
 /// later is a one-line change where the cubit is created.
 ///
-/// شرح بالعربية:
-/// هذه الواجهة هي «العقد» بين واجهة المستخدم وطبقة البيانات. التنفيذ
-/// الحالي تجريبي (MockAuthRepository)، وعند توفّر الخادم الحقيقي نكتب
-/// تنفيذًا جديدًا يطبّق الدوال نفسها بطلبات HTTP، ثم نستبدله في مكان
-/// إنشاء الـ Cubit فقط.
+/// Explanation:
+/// This interface is the "contract" between the UI and the data layer. The current
+/// implementation is a mock (MockAuthRepository); when the real server is available we write
+/// a new implementation that applies the same functions with HTTP requests, then swap it in
+/// where the Cubit is created only.
 abstract class AuthRepository {
   /// Signs an existing user in. Throws [AuthException] on bad credentials.
-  /// بالعربية: تسجيل دخول مستخدم موجود؛ يرمي [AuthException] عند خطأ البيانات.
+  /// Sign in an existing user; throws [AuthException] when the credentials are wrong.
   Future<void> signIn({required String email, required String password});
 
   /// Creates a new account. Throws [AuthException] if the email is taken.
-  /// بالعربية: إنشاء حساب جديد؛ يرمي [AuthException] إذا كان البريد مسجّلًا من قبل.
+  /// Create a new account; throws [AuthException] if the email is already registered.
   Future<void> createAccount({
     required String name,
     required String email,
@@ -33,20 +33,20 @@ abstract class AuthRepository {
   });
 
   /// Sends a password-reset code/link to [email].
-  /// بالعربية: إرسال رمز إعادة تعيين كلمة المرور إلى البريد المذكور.
+  /// Send a password-reset code to the given email.
   Future<void> sendPasswordReset({required String email});
 
   /// Completes a password reset using the [code] sent to the user.
-  /// بالعربية: إتمام إعادة التعيين بالرمز المرسل إلى المستخدم وكلمة مرور جديدة.
+  /// Complete the reset with the code sent to the user and a new password.
   Future<void> resetPassword({
     required String code,
     required String newPassword,
   });
 
-  /// بالعربية: تسجيل الخروج وإنهاء الجلسة الحالية.
+  /// Sign out and end the current session.
   Future<void> signOut();
 
-  /// بالعربية: هل توجد جلسة دخول فعّالة الآن؟ يستخدمها حارس الراوتر.
+  /// Is there an active sign-in session right now? Used by the router guard.
   bool get isSignedIn;
 }
 
@@ -55,9 +55,9 @@ abstract class AuthRepository {
 /// [message] is already localized (Egyptian Arabic) and safe to show
 /// directly in the UI.
 ///
-/// بالعربية: خطأ مصادقة «مفهوم للمستخدم»؛ رسالته عربية جاهزة للعرض
-/// كما هي في الشاشة، وأي خطأ آخر غير متوقّع يحوّله الـ Cubit إلى
-/// رسالة عامة بدل عرض تفاصيل تقنية.
+/// A "user-understandable" auth error; its message is Arabic and ready to display
+/// as-is on screen, and any other unexpected error is turned by the Cubit into
+/// a generic message instead of showing technical details.
 class AuthException implements Exception {
   final String message;
 

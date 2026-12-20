@@ -1,25 +1,25 @@
-// عقد مستودع مسار التعلم: الدروس من قاعدة البيانات، وتقدم كل
-// مستخدم محفوظ باسمه فقط (RLS مالك فقط).
+// Learning-path repository contract: lessons from the database, and each user's
+// progress saved under their name only (owner-only RLS).
 
 import '../entities/learning_lesson.dart';
 
-/// مصدر دروس المسار وتقدم المستخدم فيها.
+/// Source of the path lessons and the user's progress in them.
 abstract class LearningRepository {
-  /// كل دروس المسار مرتبة بمراحلها وترتيبها داخل المرحلة.
+  /// All path lessons ordered by stage and by their order inside the stage.
   Future<List<LearningLesson>> getLessons();
 
-  /// معرّفات الدروس التي أكملها المستخدم الحالي.
+  /// Identifiers of the lessons the current user has completed.
   Future<Set<String>> getCompletedSlugs();
 
-  /// حفظ إكمال درس مع نتيجة سؤاله التفاعلي.
+  /// Saves a lesson completion with its interactive-question result.
   Future<void> markCompleted(String slug, {required bool correct});
 
-  /// حفظ إتمام التدريب العملي داخل درس مع كود الطالب.
+  /// Saves completion of the hands-on practice inside a lesson, with the student's code.
   Future<void> markPracticeCompleted(String slug, {required String code});
 
-  /// لغة البرمجة المختارة في بروفايل المستخدم، والافتراضي C++.
+  /// The programming language chosen in the user's profile, defaulting to C++.
   Future<ProgrammingLanguage> getPreferredLanguage();
 
-  /// حفظ لغة البرمجة المختارة في بروفايل المستخدم.
+  /// Saves the chosen programming language in the user's profile.
   Future<void> setPreferredLanguage(ProgrammingLanguage language);
 }

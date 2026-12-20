@@ -1,5 +1,5 @@
-// سكرين شوتس مشاهد الشرح البصري للمراجعة البصرية: ثلاث مسائل من
-// مواضيع مختلفة، كل واحدة في إطارين مختلفين ليظهر تغير الحالة.
+// Screenshots of the visual explanation scenes for visual review: three
+// problems from different topics, each in two frames so the state change shows.
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -16,7 +16,7 @@ import 'problem_details_test.dart' show FixtureProblemRepository;
 void main() {
   setUpAll(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
-    // تحميل خطوط المشروع المحلية حتى تظهر اللقطات مقروءة لا بلوكات.
+    // Load the project's local fonts so the shots are readable, not blocks.
     for (final (family, files) in [
       (
         'Cairo',
@@ -45,7 +45,7 @@ void main() {
       }
       await loader.load();
     }
-    // أسماء عائلات Google Fonts بوزنها، كما يطلبها الثيم في الأزرار.
+    // Google Fonts family names with their weights, as the theme requests them in buttons.
     for (final (family, file) in [
       ('monospace', 'Cairo-Regular'),
       ('Cairo_regular', 'Cairo-Regular'),
@@ -63,7 +63,7 @@ void main() {
     }
   });
 
-  // (كود المسألة، عدد ضغطات التالي للوصول للإطار، اسم اللقطة)
+  // (problem code, number of Next presses to reach the frame, shot name)
   const shots = [
     ('1730C', 0, 'dp-start'),
     ('1730C', 4, 'dp-decision'),
@@ -97,7 +97,7 @@ void main() {
       await tester.pumpAndSettle();
       for (var i = 0; i < taps; i++) {
         await tester.tap(find.text('التالي'));
-        // انتظار انتهاء حركة تلوين المشهد حتى تظهر حالته النهائية.
+        // Wait for the scene coloring animation to finish so its final state shows.
         await tester.pumpAndSettle();
       }
       await tester.runAsync(() => GoogleFonts.pendingFonts());

@@ -1,4 +1,4 @@
-// توليد سكرين شوتس التطويرات للمراجعة البصرية.
+// Generating screenshots of the upgrades for visual review.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -68,57 +68,65 @@ void main() {
     );
   });
 
-  // شرح مسألتين مختلفتين بمحتوى مختلف فعلًا.
+  // Explanations of two different problems with genuinely different content.
   for (final code in ['1730C', '1791F']) {
     testWidgets('shot statement-$code', (tester) async {
       AppLocale.set('ar');
       tester.view.physicalSize = const Size(1440, 1024);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(MaterialApp(
-        theme: SlovacTheme.light,
-        home: Directionality(
-          textDirection: TextDirection.rtl,
-          child: ProblemStatementPage(
-            repository: const _DistinctStatementRepository(),
-            problemCode: code,
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: SlovacTheme.light,
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: ProblemStatementPage(
+              repository: const _DistinctStatementRepository(),
+              problemCode: code,
+            ),
           ),
         ),
-      ),);
+      );
       await tester.pump(const Duration(milliseconds: 700));
       await tester.runAsync(() => GoogleFonts.pendingFonts());
       await tester.pump();
-      await expectLater(find.byType(MaterialApp),
-          matchesGoldenFile('shots/upgrade-statement-$code.png'),);
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('shots/upgrade-statement-$code.png'),
+      );
     });
   }
 
-  // سباق شغال فعليًا والشبح بيكتب جنب محرر الطالب.
+  // A race actually running, with the ghost typing beside the student's editor.
   testWidgets('shot race-running', (tester) async {
     AppLocale.set('ar');
     tester.view.physicalSize = const Size(1440, 1400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(
-      theme: SlovacTheme.light,
-      home: const Directionality(
-        textDirection: TextDirection.rtl,
-        child: RacePage(),
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: SlovacTheme.light,
+        home: const Directionality(
+          textDirection: TextDirection.rtl,
+          child: RacePage(),
+        ),
       ),
-    ),);
+    );
     await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.text('ابدأ السباق').last);
-    // عد تنازلي 3 ثوانٍ ثم كتابة الشبح ثوانٍ.
+    // A 3-second countdown, then a few seconds of ghost typing.
     await tester.pump(const Duration(seconds: 3));
     await tester.pump(const Duration(seconds: 4));
     await tester.runAsync(() => GoogleFonts.pendingFonts());
     await tester.pump();
-    await expectLater(find.byType(MaterialApp),
-        matchesGoldenFile('shots/upgrade-race-running.png'),);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('shots/upgrade-race-running.png'),
+    );
   });
 }
 
-/// مستودع شرح بمحتوى مختلف لكل مسألة، للسكرين شوتس فقط.
+/// Explanation repository with different content per problem, for screenshots only.
 class _DistinctStatementRepository implements ProblemStatementRepository {
   const _DistinctStatementRepository();
 
@@ -143,14 +151,17 @@ class _DistinctStatementRepository implements ProblemStatementRepository {
           'ليه الطريقة دي؟',
           'التنفيذ',
         ])
-          ExplanationStep(title: title, frames: [
-            ExplanationFrame(
-              heading: title,
-              body: graphs
-                  ? 'شرح $title لمسألة المكونات: البحث من عقدة بيكتشف كل اللي يوصلها.'
-                  : 'شرح $title لمسألة أكبر مجموع: قرار كل عنصر تاخده ولا تتخطاه.',
-            ),
-          ],),
+          ExplanationStep(
+            title: title,
+            frames: [
+              ExplanationFrame(
+                heading: title,
+                body: graphs
+                    ? 'شرح $title لمسألة المكونات: البحث من عقدة بيكتشف كل اللي يوصلها.'
+                    : 'شرح $title لمسألة أكبر مجموع: قرار كل عنصر تاخده ولا تتخطاه.',
+              ),
+            ],
+          ),
       ],
       referenceCode: graphs
           ? '// BFS من كل عقدة غير مُزارة'

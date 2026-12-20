@@ -1,6 +1,6 @@
-// اختبار واجهة شاشة سباق الشبح: حالة فريم Figma
-// «06 Race — Miron Amgad» الافتراضية، ثم بدء سباق فعلي وإنهاؤه
-// وعرض التقرير، ثم إعادة الشاشة لحالة الفريم، دون فيض.
+// Widget test for the ghost race screen: the default state of the Figma
+// frame '06 Race - Miron Amgad', then starting and finishing a real race
+// and showing the report, then resetting to the frame state, with no overflow.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,8 +31,8 @@ void main() {
       );
       await tester.pump();
 
-      // عنوان الفريم ووصفه (العنوان يظهر أيضًا في الشريط الجانبي
-      // على الشاشات الواسعة، لذا نقبل أكثر من نتيجة).
+      // The frame title and its description (the title also appears in the
+      // sidebar on wide screens, so we accept more than one match).
       expect(find.text('أنت هنا: سباق الشبح'), findsWidgets);
       expect(
         find.text(
@@ -40,17 +40,17 @@ void main() {
         ),
         findsOneWidget,
       );
-      // الكارت الأسود: العداد الضخم وكبسولة LIVE وشريطا السباق.
+      // The black card: the huge timer, the LIVE pill, and the two race bars.
       expect(find.text('الوقت المتبقي'), findsOneWidget);
       expect(find.text('02:00:00'), findsOneWidget);
       expect(find.text('LIVE'), findsOneWidget);
       expect(find.text('أنت'), findsOneWidget);
-      // قبل أي سباق: اللاعب والشبح عند المسألة الأولى.
+      // Before any race: the player and the ghost are at the first problem.
       expect(find.text('الشبح'), findsOneWidget);
       expect(find.text('1 / 5'), findsNWidgets(2));
       expect(find.text('المسألة الحالية: DP — 1730C'), findsOneWidget);
       expect(find.text('إنهاء السباق'), findsOneWidget);
-      // كارتا التقرير والمسائل بشارات الفريم.
+      // The report and problems cards with the frame badges.
       expect(find.text('تقرير السباق'), findsOneWidget);
       expect(
         find.text('لسه مفيش سباق خلص — ابدأ أول سباق شبح'),
@@ -63,15 +63,15 @@ void main() {
       expect(find.text('اتحلت'), findsNothing);
       expect(find.text('جارية'), findsOneWidget);
       expect(find.text('التالي'), findsNWidgets(4));
-      // اختيار الصعوبة وزر البدء متاحان قبل الانطلاق.
+      // The difficulty choice and start button are available before the start.
       expect(find.text('متوسط'), findsOneWidget);
-      // زر البدء يظهر أيضًا في كارت الشريط الجانبي على الواسعة.
+      // The start button also appears in the sidebar card on wide screens.
       expect(find.text('ابدأ السباق'), findsWidgets);
       expect(tester.takeException(), isNull);
 
-      // انتظار اكتمال تحميل خطوط Google Fonts ثم رسم إطار أخير؛
-      // بدون ذلك يفشل الاختبار بخطأ
-      // «animation still running after dispose».
+      // Wait for Google Fonts to finish loading, then draw a final frame;
+      // otherwise the test fails with the error
+      // 'animation still running after dispose'.
       await tester.runAsync(() => GoogleFonts.pendingFonts());
       await tester.pump();
     });
@@ -94,21 +94,21 @@ void main() {
     );
     await tester.pump();
 
-    // بدء السباق: عدّ تنازلي ثلاث ثوانٍ ثم انطلاق.
-    // آخر زر «ابدأ السباق» هو زر كبسولات التحكم بجانب العنوان،
-    // والأول زر كارت الشريط الجانبي.
+    // Starting the race: a three-second countdown, then the start.
+    // The last 'Start race' button is the control-pills button beside the
+    // title, and the first is the sidebar card button.
     await tester.tap(find.text('ابدأ السباق').last);
     await tester.pump();
-    // أثناء العد التنازلي يتحول زر البدء إلى «استعد…».
+    // During the countdown the start button becomes 'Get ready...'.
     expect(find.text('استعد…'), findsOneWidget);
     await tester.pump(const Duration(seconds: 3));
-    // بعد الانطلاق يتحرك العداد من مدة السباق (ساعتين) نزولًا.
+    // After the start, the timer counts down from the race duration (two hours).
     expect(find.text('السباق جارٍ'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
     expect(find.text('02:00:00'), findsNothing);
     expect(tester.takeException(), isNull);
 
-    // إنهاء السباق يعرض تقريرًا مبنيًّا من النتيجة ويوقف المؤقّت.
+    // Finishing the race shows a report built from the result and stops the timer.
     await tester.tap(find.text('إنهاء السباق'));
     await tester.pump();
     expect(find.text('انتهى'), findsOneWidget);
@@ -116,7 +116,7 @@ void main() {
     expect(find.text('سباق جديد'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    // «سباق جديد» يعيد حالة الاستعداد بأصفار ويمسح التقرير.
+    // 'New race' restores the ready state with zeros and clears the report.
     await tester.tap(find.text('سباق جديد'));
     await tester.pump();
     expect(find.text('02:00:00'), findsOneWidget);

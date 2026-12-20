@@ -1,10 +1,10 @@
 // =============================================================================
-// شاشة البداية (Splash) لمنصة Slovac
+// Splash screen for the Slovac platform
 // -----------------------------------------------------------------------------
-// أول شاشة يراها المستخدم: مسرح أسود فيه شعار S على هيئة مسار سباق،
-// والشبح Slo، وشارات VISUAL / CODE / RACE، وشريط تحميل متحرّك.
-// بعد انتهاء المؤقّت تنتقل الشاشة تلقائيًا إلى صفحة الهبوط، ويمكن
-// للمستخدم تخطّي الانتظار باللمس في أي مكان أو بزر «تخطي».
+// The first screen the user sees: a black stage with the S logo as a race track,
+// the ghost Slo, VISUAL / CODE / RACE badges, and an animated loading bar.
+// After the timer ends the screen moves automatically to the landing page, and the user can
+// skip the wait by tapping anywhere or with the "Skip" button.
 // =============================================================================
 
 import 'dart:async';
@@ -22,55 +22,55 @@ import '../../../../core/widgets/slovac_logo.dart';
 
 /// Main splash: black stage, S-track logo, Slo, loading bar,
 /// then auto-navigate to Landing. Tap / button skips.
-/// شاشة البداية السوداء بهوية Slovac.
+/// Black splash screen with the Slovac identity.
 ///
-/// تعرض الشعار وSlo وشريط التحميل، ثم تنتقل تلقائيًا إلى صفحة
-/// الهبوط بعد نحو 2.4 ثانية، أو فورًا عند اللمس أو الضغط على «تخطي».
+/// Shows the logo, Slo, and the loading bar, then moves automatically to the landing
+/// page after about 2.4 seconds, or immediately on tap or pressing "Skip".
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key, this.signedInOverride});
 
-  /// حالة تسجيل دخول محقونة للتيستات فقط؛ null يعني الحالة الحقيقية.
+  /// Injected sign-in state for tests only; null means the real state.
   final bool? signedInOverride;
 
   @override
   State<SplashPage> createState() => _SplashPageState();
 }
 
-// حالة الشاشة: مسؤولة عن حركة شريط التحميل ومؤقّت الانتقال التلقائي.
+// Screen state: responsible for the loading-bar animation and the automatic-transition timer.
 class _SplashPageState extends State<SplashPage>
     with SingleTickerProviderStateMixin {
-  // متحكّم حركة شريط التحميل: يتحرّك من 0 إلى 1 خلال 2200 مللي ثانية،
-  // أي ينتهي قبل الانتقال بقليل حتى يرى المستخدم الشريط مكتملًا.
+  // Loading-bar animation controller: moves from 0 to 1 over 2200 milliseconds,
+  // ending a little before the transition so the user sees the bar complete.
   late final AnimationController _progress = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2200),
   );
-  // مؤقّت الانتقال التلقائي؛ يُحفظ هنا حتى نتمكّن من إلغائه عند إغلاق
-  // الشاشة مبكرًا فلا يحدث تنقّل بعد اختفائها.
+  // Automatic-transition timer; kept here so we can cancel it when the screen
+  // closes early, so no navigation happens after it disappears.
   Timer? _timer;
 
   @override
-  // عند ظهور الشاشة: نبدأ حركة الشريط، ونضبط الانتقال بعد 2400 مللي
-  // ثانية (أطول من الحركة بـ 200 مللي ثانية لعرض نسبة 100% لحظة قصيرة).
+  // When the screen appears: we start the bar animation and set the transition after 2400 milli-
+  // seconds (200 milliseconds longer than the animation, to show 100% briefly).
   void initState() {
     super.initState();
     _progress.forward();
     _timer = Timer(const Duration(milliseconds: 2400), _goLanding);
   }
 
-  // الانتقال إلى صفحة الهبوط مع استبدال الشاشة الحالية في مكدّس
-  // التنقّل (go)، فلا يعود زر الرجوع إلى شاشة البداية. ونتحقق من
-  // mounted لأن المؤقّت قد ينطلق بعد مغادرة الشاشة أصلًا.
+  // Moving to the landing page while replacing the current screen in the navigation
+  // stack (go), so the back button does not return to the splash screen. We check
+  // mounted because the timer may fire after the screen has already been left.
   void _goLanding() {
     if (!mounted) return;
-    // المسجل دخوله يفتح على لوحة التحكم مباشرة، والزائر على الهبوط.
+    // A signed-in user opens directly on the dashboard, and a visitor on the landing page.
     final signedIn = widget.signedInOverride ??
         (SupabaseConfig.isReady && SupabaseConfig.isSignedIn);
     context.go(signedIn ? AppRoutes.dashboard : AppRoutes.landing);
   }
 
   @override
-  // تنظيف الموارد عند إزالة الشاشة: إلغاء المؤقّت وإيقاف المتحكّم.
+  // Cleaning up resources when the screen is removed: cancelling the timer and disposing the controller.
   void dispose() {
     _timer?.cancel();
     _progress.dispose();
@@ -79,16 +79,16 @@ class _SplashPageState extends State<SplashPage>
 
   @override
   Widget build(BuildContext context) {
-    // خلفية سوداء (ink) تجعل الشعار والليموني واللافندر يبرزون بوضوح.
+    // Black (ink) background making the logo, lime, and lavender stand out clearly.
     return Scaffold(
       backgroundColor: AppColors.ink,
-      // لمس أي مكان في الشاشة يتخطّى الانتظار وينتقل فورًا للهبوط.
+      // Tapping anywhere on the screen skips the wait and moves immediately to the landing page.
       body: GestureDetector(
         onTap: _goLanding,
         child: Stack(
           children: [
-            // دائرتان زخرفيتان كبيرتان تخرجان جزئيًا عن حواف الشاشة:
-            // ليمونية في الأعلى ولافندر في الأسفل، خلف المحتوى.
+            // Two large decorative circles partly extending beyond the screen edges:
+            // lime at the top and lavender at the bottom, behind the content.
             // Decorative circles.
             PositionedDirectional(
               top: -120,
@@ -100,8 +100,8 @@ class _SplashPageState extends State<SplashPage>
               end: -60,
               child: _circle(340, AppColors.lavender.withValues(alpha: 0.85)),
             ),
-            // المحتوى الرئيسي في المنتصف، داخل المنطقة الآمنة بعيدًا
-            // عن النتوءات وشريط الحالة.
+            // Main content in the center, inside the safe area away
+            // from notches and the status bar.
             SafeArea(
               child: Center(
                 child: Padding(
@@ -109,11 +109,11 @@ class _SplashPageState extends State<SplashPage>
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      // الشعار كبيرًا بنسخته المخصّصة للخلفيات الداكنة.
+                      // The logo large, in its version for dark backgrounds.
                       const SlovacLogo(size: 120, onDark: true),
                       const SizedBox(height: 8),
-                      // اسم المنصة بالإنجليزية، لذلك يُعرض باتجاه LTR
-                      // صريح حتى لا يتأثر باتجاه الواجهة العربي RTL.
+                      // Platform name in English, so it is shown in explicit LTR
+                      // direction so the Arabic RTL UI direction does not affect it.
                       Directionality(
                         textDirection: TextDirection.ltr,
                         child: Text(
@@ -133,12 +133,12 @@ class _SplashPageState extends State<SplashPage>
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 28),
-                      // Slo، الشبح التميمة، بجسم أبيض يناسب الخلفية السوداء.
+                      // Slo, the mascot ghost, with a white body suiting the black background.
                       const SloMascot(size: 150, bodyColor: Colors.white),
                       const SizedBox(height: 28),
-                      // الشارات الثلاث التي تلخّص فكرة المنصة: شرح بصري،
-                      // وكود، وسباق ضد الشبح. Wrap يلفّها لسطر جديد عند
-                      // ضيق الشاشة بدل أن تفيض عن الحواف.
+                      // The three badges summarizing the platform idea: visual explanation,
+                      // code, and racing the ghost. Wrap wraps them to a new line when
+                      // the screen is narrow instead of overflowing the edges.
                       const Wrap(
                         spacing: 10,
                         children: [
@@ -151,20 +151,20 @@ class _SplashPageState extends State<SplashPage>
                         ],
                       ),
                       const SizedBox(height: 40),
-                      // شريط التحميل بعرض ثابت: AnimatedBuilder يعيد بناء
-                      // هذا الجزء فقط مع كل نبضة من متحكّم الحركة، دون
-                      // إعادة بناء الشاشة كلها.
+                      // Fixed-width loading bar: AnimatedBuilder rebuilds
+                      // only this part with every tick of the animation controller, without
+                      // rebuilding the whole screen.
                       SizedBox(
                         width: 320,
                         child: AnimatedBuilder(
                           animation: _progress,
                           builder: (context, _) {
-                            // تحويل قيمة الحركة (0..1) إلى نسبة مئوية صحيحة.
+                            // Converting the animation value (0..1) into a whole percentage.
                             final pct = (_progress.value * 100).round();
                             return Column(
                               children: [
-                                // صف «LOADING» والنسبة باتجاه LTR لأن
-                                // النص والرقم إنجليزيان/جدوليان.
+                                // The "LOADING" and percentage row in LTR direction because
+                                // the text and number are English/tabular.
                                 Directionality(
                                   textDirection: TextDirection.ltr,
                                   child: Row(
@@ -190,8 +190,8 @@ class _SplashPageState extends State<SplashPage>
                                   ),
                                 ),
                                 const SizedBox(height: 10),
-                                // قصّ أطراف الشريط بنصف قطر كبير جدًا
-                                // ليبدو على شكل كبسولة مستديرة تمامًا.
+                                // Clipping the bar ends with a very large radius
+                                // so it looks like a fully rounded pill.
                                 ClipRRect(
                                   borderRadius: BorderRadius.circular(999),
                                   child: LinearProgressIndicator(
@@ -207,8 +207,8 @@ class _SplashPageState extends State<SplashPage>
                         ),
                       ),
                       const SizedBox(height: 24),
-                      // زر تخطٍّ صريح لمن لا يريد الانتظار ولا يعرف أن
-                      // اللمس في أي مكان يعمل أيضًا.
+                      // Explicit skip button for someone who does not want to wait and does not know that
+                      // tapping anywhere also works.
                       TextButton(
                         onPressed: _goLanding,
                         child: const Text(
@@ -227,8 +227,8 @@ class _SplashPageState extends State<SplashPage>
     );
   }
 
-  // دالة مساعدة صغيرة لبناء دائرة زخرفية بلون وحجم معيّنين، حتى لا
-  // نكرّر نفس الحاوية مرتين في الأعلى.
+  // Small helper function to build a decorative circle with a given color and size, so we do not
+  // repeat the same container twice above.
   Widget _circle(double size, Color color) => Container(
         width: size,
         height: size,

@@ -1,6 +1,6 @@
-// اختبار واجهة شاشة تحليل الأداء: كروت فريم Figma
-// «05 Analysis — Miron Amgad» بأرقام فترة «شهر»، وتبديل الفترة
-// إلى «أسبوع» يغيّر الأرقام فعليًّا، دون فيض على الهاتف والفريم.
+// Widget test for the performance analysis screen: the cards from the
+// Figma frame '05 Analysis - Miron Amgad' with the 'month' period
+// figures, and switching to 'week' changes them, with no overflow on phone or frame.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,11 +30,11 @@ void main() {
           ),
         ),
       );
-      // انتظار وصول تقرير المستودع التجريبي ثم رسم إطار أخير.
+      // Wait for the mock repository report to arrive, then draw a final frame.
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pump();
 
-      // عنوان الفريم ووصفه بعدد محاولات فترة «شهر».
+      // The frame title and its description with the 'month' attempt count.
       expect(find.text('أنت هنا: تحليل أدائك'), findsOneWidget);
       expect(
         find.text(
@@ -42,7 +42,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      // الكروت الأربعة الصغيرة بأرقام الفريم.
+      // The four small cards with the frame figures.
       expect(find.text('أقوى موضوع'), findsOneWidget);
       expect(find.text('متوسط الوقت'), findsOneWidget);
       expect(find.text('24m'), findsOneWidget);
@@ -50,7 +50,7 @@ void main() {
       expect(find.text('1.8'), findsOneWidget);
       expect(find.text('نسبة القبول'), findsOneWidget);
       expect(find.text('68%'), findsOneWidget);
-      // كارتا النشاط والقوة وبانر الخلاصة.
+      // The activity and strength cards and the summary banner.
       expect(find.text('نشاط آخر 8 أسابيع'), findsOneWidget);
       expect(find.text('سلسلة 12 يوم'), findsOneWidget);
       expect(find.text('قوتك حسب الموضوع'), findsOneWidget);
@@ -59,7 +59,7 @@ void main() {
       expect(find.text('افتح خطة تدريبك'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      // تبديل الفترة إلى «أسبوع» يعيد تحميل التقرير بأرقام مختلفة.
+      // Switching the period to 'week' reloads the report with different figures.
       await tester.tap(find.text('أسبوع'));
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pump();
@@ -72,9 +72,9 @@ void main() {
       expect(find.text('64%'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
-      // انتظار اكتمال تحميل خطوط Google Fonts ثم رسم إطار أخير؛
-      // بدون ذلك يفشل الاختبار بخطأ
-      // «animation still running after dispose».
+      // Wait for Google Fonts to finish loading, then draw a final frame;
+      // otherwise the test fails with the error
+      // 'animation still running after dispose'.
       await tester.runAsync(() => GoogleFonts.pendingFonts());
       await tester.pump();
     });

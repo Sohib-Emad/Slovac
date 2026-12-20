@@ -1,13 +1,13 @@
-// خطة التدريب الحقيقية من training_plans وtraining_tasks.
-// إن لم تكن للمستخدم خطة بعد، ننشئ له خطة أسبوع أولى بمهامها
-// في قاعدة البيانات حتى تبدأ الشاشة من بياناته هو. عند فشل
-// الشبكة يصل الخطأ للشاشة مع إعادة محاولة.
+// Real training plan from training_plans and training_tasks.
+// If the user has no plan yet, we create a first-week plan with its tasks
+// in the database so the screen starts from their own data. On network
+// failure the error reaches the screen with a retry.
 
 import '../../../../core/supabase/supabase_config.dart';
 import '../../domain/entities/training_data.dart';
 import '../../domain/repositories/training_repository.dart';
 
-/// مصدر خطة تدريب حقيقي من Supabase فقط.
+/// Real training-plan source from Supabase only.
 class SupabaseTrainingRepository implements TrainingRepository {
   const SupabaseTrainingRepository();
 
@@ -56,7 +56,7 @@ class SupabaseTrainingRepository implements TrainingRepository {
         commitmentPercent:
             sessions.isEmpty ? 0 : (doneCount * 100 / sessions.length).round(),
         commitmentDeltaPercent: 0,
-        // ساعات منجزة تقديرية: ساعة ونصف لكل جلسة مكتملة.
+        // Estimated completed hours: an hour and a half per completed session.
         hoursDone: doneCount * 1.5,
         hoursGoal: goal,
         focusTopic: focusTopics.isEmpty ? '—' : focusTopics.first,
@@ -82,11 +82,11 @@ class SupabaseTrainingRepository implements TrainingRepository {
           .eq('day_label', day)
           .eq('title', task);
     } catch (_) {
-      // فشل الحفظ لا يعطّل الواجهة؛ الحالة المحلية تظهر الإكمال.
+      // A save failure does not break the UI; local state shows the completion.
     }
   }
 
-  /// إنشاء خطة أسبوع أولى بمهام فريم Figma للمستخدم الجديد.
+  /// Creating a first-week plan with the Figma frame tasks for a new user.
   Future<Map<String, dynamic>> _createDefaultPlan(String userId) async {
     final client = SupabaseConfig.client;
     final plan = await client

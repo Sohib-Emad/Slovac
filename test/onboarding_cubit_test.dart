@@ -1,4 +1,4 @@
-// اختبارات Cubit إعداد الحساب: التحقق من الهاندل وإنشاء الخطة الأولى.
+// Tests for the onboarding Cubit: handle validation and first-plan creation.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:slovac/features/onboarding/data/repositories/mock_onboarding_repository.dart';

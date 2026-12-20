@@ -1,5 +1,5 @@
-// تيستات مسار التعلم: كل درس كامل بمشهد وسؤال، والخريطة تعرض
-// المراحل واختيارات البداية، والدرس يعرض مشهده وسؤاله ويحفظ تقدمه.
+// Learning path tests: every lesson is complete with a scene and a
+// question, the map shows the stages and starting choices, and the lesson shows its scene and question and saves progress.
 import 'dart:convert';
 import 'dart:io';
 
@@ -15,8 +15,8 @@ import 'package:slovac/features/learning/presentation/pages/lesson_page.dart';
 import 'package:slovac/features/problem_statement/domain/entities/problem_statement.dart';
 import 'package:slovac/features/problem_statement/presentation/widgets/visual_scene_view.dart';
 
-/// مستودع دروس من ملف fixture يطابق محتوى قاعدة البيانات،
-/// ويحفظ الإكمال في الذاكرة لفحص حفظ التقدم.
+/// Lesson repository from a fixture file matching the database content,
+/// saving completion in memory so progress persistence can be checked.
 class FixtureLearningRepository implements LearningRepository {
   FixtureLearningRepository([Set<String>? completed])
       : completed = completed ?? <String>{};
@@ -169,7 +169,7 @@ void main() {
       expect(lesson.question.answer, inInclusiveRange(0, 2),
           reason: lesson.slug);
     }
-    // الدروس الأساسية المطلوبة موجودة فعلًا لا عناوين فارغة.
+    // The required basic lessons really exist, not just empty titles.
     final slugs = lessons.map((l) => l.slug).toSet();
     expect(
       slugs,
@@ -201,7 +201,7 @@ void main() {
     expect(find.textContaining('هياكل البيانات'), findsWidgets);
     expect(find.textContaining('الخوارزميات'), findsWidgets);
     expect(find.textContaining('مسائل ICPC'), findsWidgets);
-    // الدرس التالي بعد إكمال أول درسين هو أنواع البيانات.
+    // The next lesson after completing the first two is data types.
     expect(find.textContaining('درسُك التالي'), findsOneWidget);
     expect(find.textContaining('أنواع البيانات'), findsWidgets);
     expect(find.textContaining('ابدأ درسك التالي'), findsOneWidget);
@@ -221,7 +221,7 @@ void main() {
     expect(find.byType(VisualSceneView), findsOneWidget);
     expect(find.textContaining('شغّل المشهد'), findsOneWidget);
     expect(find.textContaining('جرّب بنفسك'), findsOneWidget);
-    // الإجابة الصحيحة: 4 مرات.
+    // The correct answer: 4 times.
     await tester.tap(find.text('4 مرات'));
     await tester.pump(const Duration(milliseconds: 600));
     expect(find.textContaining('صح!'), findsOneWidget);

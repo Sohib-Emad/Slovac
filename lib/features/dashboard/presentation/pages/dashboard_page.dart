@@ -1,15 +1,15 @@
-// شاشة لوحة التدريب (Dashboard)، منفَّذة على فريم Figma
+// Training dashboard screen (Dashboard), implemented from the Figma frame
 // «04 Dashboard — Miron Amgad» (1440×1024).
 //
-// التخطيط كما في الفريم: هيكل التطبيق المشترك (سايدبار أسود شمالًا
-// وشريط علوي)، ثم في المحتوى: يمينًا كارتان أبيضان صغيران («أسرع حل»
-// و«الدقة») وتحتهما كارت أسود عريض («تحليل الأداء» بأعمدة النشاط)،
-// وشمالًا كارت أبيض طويل («مسائل اتحلت» برقم ضخم وثلاث دوائر ملوّنة
-// متداخلة للموضوعات وشريطا تقدم)، وأسفل الكل بانر ليموني للجلسة
-// القادمة. على الشاشات الضيقة تترتب الكروت عموديًّا بنفس الترتيب.
+// Layout as in the frame: the shared app scaffold (black sidebar on the left
+// and a top bar), then in the content: on the right two small white cards ("Fastest solve"
+// and "Accuracy") with a wide black card below them ("Performance analysis" with activity columns),
+// and on the left a tall white card ("Problems solved" with a huge number, three overlapping colored
+// topic circles, and two progress bars), and below everything a lime banner for the next
+// session. On narrow screens the cards stack vertically in the same order.
 //
-// البيانات تأتي من [DashboardCubit] عبر مستودع تجريبي حاليًّا،
-// والشاشة ترسم الحالات الثلاث: تحميل، وخطأ مع إعادة محاولة، ومحتوى.
+// Data comes from [DashboardCubit] through a mock repository currently,
+// and the screen draws the three states: loading, error with retry, and content.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -28,16 +28,16 @@ import '../../../learning/domain/entities/learning_lesson.dart';
 import '../../../learning/domain/repositories/learning_repository.dart';
 import '../cubit/dashboard_cubit.dart';
 
-/// نقطة دخول شاشة لوحة التدريب: تنشئ الـ Cubit الذي يبدأ تحميل
-/// لقطة الملخّص فور فتح الشاشة، وتعرض جسم الشاشة بداخله.
+/// Training dashboard screen entry point: creates the Cubit, which starts loading
+/// the summary snapshot as soon as the screen opens, and shows the screen body inside it.
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key, this.repository, this.learningRepository});
 
-  /// مصدر البيانات؛ null يعني مستودع Supabase الحقيقي،
-  /// والتيستات تمرّر مستودعها التجريبي هنا.
+  /// Data source; null means the real Supabase repository,
+  /// and tests pass their mock repository here.
   final DashboardRepository? repository;
 
-  /// مصدر دروس المسار لبطاقة الدرس التالي؛ يُحقن في التيستات فقط.
+  /// Path-lessons source for the next-lesson card; injected only in tests.
   final LearningRepository? learningRepository;
 
   @override
@@ -49,8 +49,8 @@ class DashboardPage extends StatelessWidget {
       );
 }
 
-/// جسم الشاشة داخل هيكل التطبيق المشترك، ويعيد البناء مع كل حالة
-/// جديدة من الـ Cubit (تحميل أو خطأ أو بيانات جاهزة).
+/// Screen body inside the shared app scaffold, rebuilding with every new
+/// state from the Cubit (loading, error, or ready data).
 class _DashboardView extends StatelessWidget {
   const _DashboardView({this.learningRepository});
 
@@ -60,8 +60,8 @@ class _DashboardView extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<DashboardCubit, DashboardState>(
       builder: (context, state) {
-        // اختيار المحتوى بحسب الحالة: مؤشر تحميل، أو رسالة خطأ مع
-        // زر إعادة محاولة، أو كروت الفريم عند وصول البيانات.
+        // Choosing content by state: a loading indicator, an error message with
+        // a retry button, or the frame cards when the data arrives.
         final Widget body;
         if (state.loading && state.snapshot == null) {
           body = const Padding(
@@ -110,24 +110,24 @@ class _DashboardView extends StatelessWidget {
   }
 }
 
-/// محتوى الفريم نفسه: صف الكروت الرئيسي ثم بانر الجلسة القادمة.
+/// The frame content itself: the main cards row, then the next-session banner.
 ///
-/// على العرض الواسع يقف الكارت الأبيض الطويل شمالًا وبجانبه يمينًا
-/// الكارتان الصغيران والكارت الأسود، وعلى العرض الضيق تترتب الكروت
-/// عموديًّا: الصغيران، فالأسود، فالطويل، ثم البانر.
+/// On wide width the tall white card stands on the left with the two small cards and the black card
+/// beside it on the right, and on narrow width the cards stack
+/// vertically: the small ones, then the black one, then the tall one, then the banner.
 class _DashboardContent extends StatelessWidget {
   const _DashboardContent({required this.data, this.learningRepository});
 
   final LearningRepository? learningRepository;
 
-  /// لقطة الملخّص الجاهزة التي تُرسم أرقامها في الكروت.
+  /// The ready summary snapshot whose numbers are drawn in the cards.
   final DashboardSnapshot data;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        // نقطة التحوّل: دون 900 بكسل لا يتّسع الصف لعمودين مريحين.
+        // Breakpoint: below 900 pixels the row does not fit two comfortable columns.
         final wide = constraints.maxWidth >= 900;
         final banner = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -152,12 +152,12 @@ class _DashboardContent extends StatelessWidget {
           );
         }
 
-        // في RTL أول عنصر في الصف هو الأيمن: عمود الكارتين الصغيرين
-        // والكارت الأسود يمينًا، والكارت الطويل شمالًا كما في الفريم.
-        // ارتفاع الصف محسوب من ارتفاع الكارت الطويل الطبيعي (وفيه
-        // عنقود الدوائر الذي يصغر تناسبيًّا مع عرض الكارت)، فيتمدّد
-        // الكارت الأسود ليملأ الفراغ تحت الكارتين الصغيرين، ويمتص
-        // فراغ مرن داخل الكارت الطويل أي فروق بسيطة في ارتفاع النص.
+        // In RTL the first element in the row is the rightmost: the column of the two small cards
+        // and the black card on the right, and the tall card on the left as in the frame.
+        // Row height is computed from the tall card's natural height (which contains
+        // the circle cluster that scales proportionally with the card width), so the black card
+        // stretches to fill the space under the two small cards, and flexible
+        // space inside the tall card absorbs any small text-height differences.
         final tallInnerWidth = (constraints.maxWidth - 20) * 5 / 12 - 56;
         final circleScale = (tallInnerWidth / 370).clamp(0.72, 1.0);
         final rowHeight = 355 + 300 * circleScale;
@@ -199,17 +199,17 @@ class _DashboardContent extends StatelessWidget {
   }
 }
 
-/// صف الكارتين الأبيضين الصغيرين أعلى يمين الفريم:
-/// «أسرع حل» بشارة لافندر، و«الدقة» بشارة ليمونية.
+/// Row of the two small white cards at the frame's top right:
+/// "Fastest solve" with a lavender badge, and "Accuracy" with a lime badge.
 class _SmallStatsRow extends StatelessWidget {
   const _SmallStatsRow({required this.data});
 
-  /// لقطة الملخّص التي تُؤخذ منها قيمتا الكارتين وشارتاهما.
+  /// The summary snapshot from which the two cards' values and badges are taken.
   final DashboardSnapshot data;
 
   @override
   Widget build(BuildContext context) {
-    // في RTL أول كارت يظهر يمينًا: «أسرع حل» ثم «الدقة» كما في الفريم.
+    // In RTL the first card appears on the right: "Fastest solve", then "Accuracy", as in the frame.
     final cards = <Widget>[
       _StatCard(
         label: context.t('أسرع حل مقبول', 'Fastest accepted solve'),
@@ -217,7 +217,7 @@ class _SmallStatsRow extends StatelessWidget {
           'أقل زمن تنفيذ لحل AC سجلته',
           'Lowest runtime of an accepted solve',
         ),
-        // زمن أسرع حل برقمين عشريين ووحدة ثانية لاتينية كما في الفريم.
+        // Fastest solve time with two decimal places and a Latin second unit as in the frame.
         value: '${data.fastestSeconds.toStringAsFixed(2)}s',
         badge: 'AC',
         badgeColor: AppColors.lavender,
@@ -236,7 +236,7 @@ class _SmallStatsRow extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // على أضيق الشاشات يقف الكارتان فوق بعضهما حتى لا ينضغط الرقم.
+        // On the narrowest screens the two cards stack so the number is not squeezed.
         if (constraints.maxWidth < 330) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -258,7 +258,7 @@ class _SmallStatsRow extends StatelessWidget {
   }
 }
 
-/// كارت إحصائية صغير: عنوان رمادي، ورقم ضخم بخط Cairo، وشارة ملوّنة.
+/// Small statistic card: a gray title, a huge Cairo number, and a colored badge.
 class _StatCard extends StatelessWidget {
   const _StatCard({
     required this.label,
@@ -268,19 +268,19 @@ class _StatCard extends StatelessWidget {
     required this.badgeColor,
   });
 
-  /// معنى الرقم بجملة قصيرة حتى لا يكون رقمًا مبهمًا.
+  /// The number's meaning in a short sentence so it is not a vague number.
   final String meaning;
 
-  /// عنوان الإحصائية (مثل «أسرع حل»).
+  /// Statistic title (e.g. "Fastest solve").
   final String label;
 
-  /// القيمة المعروضة برقم ضخم (مثل «0.42s» أو «78%»).
+  /// Value shown as a huge number (e.g. "0.42s" or "78%").
   final String value;
 
-  /// نص الشارة الصغيرة أسفل الرقم (مثل «AC» أو «+10%»).
+  /// Small badge text below the number (e.g. "AC" or "+10%").
   final String badge;
 
-  /// لون خلفية الشارة من ألوان الهوية.
+  /// Badge background color from the identity colors.
   final Color badgeColor;
 
   @override
@@ -299,8 +299,8 @@ class _StatCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          // الرقم لاتيني الاتجاه دائمًا حتى لا تنعكس وحدته أو علامته،
-          // ويصغر تناسبيًّا على الكروت الضيقة بدل أن يفيض أو يلف.
+          // The number is always Latin-direction so its unit or sign is not reversed,
+          // and scales down proportionally on narrow cards instead of overflowing or wrapping.
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: AlignmentDirectional.centerStart,
@@ -334,21 +334,21 @@ class _StatCard extends StatelessWidget {
   }
 }
 
-/// الكارت الأسود العريض «تحليل الأداء»: رقمان أبيضان كبيران
-/// (قوة الحل وساعات تدريب الأسبوع) وأعمدة نشاط الأيام الستة.
+/// The wide black "Performance analysis" card: two large white numbers
+/// (solving strength and the week's training hours) and the six days' activity columns.
 class _PerformanceCard extends StatelessWidget {
   const _PerformanceCard({required this.data, required this.fill});
 
-  /// لقطة الملخّص التي تُؤخذ منها الأرقام ونسب أعمدة النشاط.
+  /// The summary snapshot from which the numbers and activity-column ratios are taken.
   final DashboardSnapshot data;
 
-  /// هل يملأ الكارت ارتفاعًا محددًا من الصف الواسع؟ عندها تتمدد
-  /// منطقة الأعمدة، وإلا تأخذ ارتفاعًا ثابتًا على الشاشات الضيقة.
+  /// Does the card fill a fixed height from the wide row? Then the columns area
+  /// stretches; otherwise it takes a fixed height on narrow screens.
   final bool fill;
 
   @override
   Widget build(BuildContext context) {
-    // تحويل دقائق الأسبوع إلى صيغة الفريم «7h 15m».
+    // Converting the week's minutes into the frame format "7h 15m".
     final hours = data.weeklyMinutes ~/ 60;
     final minutes = data.weeklyMinutes % 60;
 
@@ -358,8 +358,8 @@ class _PerformanceCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // الترويسة: العنوان أبيض يمينًا، وكبسولة «أسبوعي» رمادية
-          // غامقة في الطرف المقابل كما في الفريم.
+          // Header: the title in white on the right, and a dark-gray "Weekly" pill
+          // at the opposite end as in the frame.
           Row(
             children: [
               Expanded(
@@ -391,7 +391,7 @@ class _PerformanceCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 18),
-          // الرقمان الكبيران جنبًا إلى جنب، وكل رقم تحته وصفه.
+          // The two large numbers side by side, each with its description below it.
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -412,8 +412,8 @@ class _PerformanceCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 22),
-          // أعمدة النشاط تملأ باقي ارتفاع الكارت عند تمدّده في الصف
-          // الواسع، وبارتفاع ثابت مريح على الشاشات الضيقة.
+          // Activity columns fill the rest of the card height when it stretches in the wide
+          // row, and at a comfortable fixed height on narrow screens.
           if (fill)
             Expanded(child: _ActivityChart(values: data.activity))
           else
@@ -427,14 +427,14 @@ class _PerformanceCard extends StatelessWidget {
   }
 }
 
-/// رقم أبيض كبير ووصفه الرمادي تحته، داخل الكارت الأسود.
+/// A large white number with its gray description below it, inside the black card.
 class _DarkNumber extends StatelessWidget {
   const _DarkNumber({required this.value, required this.label});
 
-  /// القيمة المعروضة (مثل «85%» أو «7h 15m»).
+  /// Displayed value (e.g. "85%" or "7h 15m").
   final String value;
 
-  /// وصف القيمة أسفلها (مثل «قوة الحل»).
+  /// Description of the value below it (e.g. "Solving strength").
   final String label;
 
   @override
@@ -442,8 +442,8 @@ class _DarkNumber extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // القيمة تصغر تناسبيًّا على الشاشات الضيقة بدل أن تلف سطرين
-        // مثل «7h 15m» على الهاتف.
+        // The value scales down proportionally on narrow screens instead of wrapping to two lines
+        // like "7h 15m" on a phone.
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: AlignmentDirectional.centerStart,
@@ -472,21 +472,21 @@ class _DarkNumber extends StatelessWidget {
   }
 }
 
-/// أعمدة نشاط الأسبوع الستة داخل الكارت الأسود.
+/// The six weekly-activity columns inside the black card.
 ///
-/// الأعمدة رمادية غامقة، وأطولها ليموني والذي يليه مباشرة لافندر
-/// كما في الفريم، وكلها مستديرة الحواف ومصطفّة على خط قاعدة واحد.
+/// The columns are dark gray, the tallest lime and the next one lavender
+/// as in the frame, all with rounded corners aligned on a single baseline.
 class _ActivityChart extends StatelessWidget {
   const _ActivityChart({required this.values});
 
-  /// نسب ارتفاع الأعمدة بين صفر وواحد، بترتيب الأيام.
+  /// Column height ratios between zero and one, in day order.
   final List<double> values;
 
   @override
   Widget build(BuildContext context) {
-    // تحديد أطول عمود لتلوينه بالليموني، والذي يليه باللافندر.
-    // بلا أي نشاط (كل القيم صفر) لا يُلوَّن أي عمود حتى لا يبدو
-    // وكأن هناك نشاطًا وهميًا.
+    // Identifying the tallest column to color it lime, and the next one lavender.
+    // With no activity at all (all values zero) no column is colored, so it does not look
+    // as if there were fake activity.
     var tallest = -1;
     for (var i = 0; i < values.length; i++) {
       if (values[i] > 0 && (tallest < 0 || values[i] > values[tallest])) {
@@ -498,9 +498,9 @@ class _ActivityChart extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // ارتفاع منطقة الأعمدة: المتاح فعليًّا، وبحد أدنى حتى لا
-        // تنكمش الأعمدة على الشاشات القصيرة، وبحد أقصى حتى لا
-        // تتمدد بلا داعٍ على الشاشات الطويلة.
+        // Column-area height: what is actually available, with a minimum so the
+        // columns do not shrink on short screens, and a maximum so they do not
+        // stretch needlessly on tall screens.
         final chartHeight = constraints.maxHeight.isFinite
             ? constraints.maxHeight.clamp(120.0, 220.0)
             : 160.0;
@@ -514,7 +514,7 @@ class _ActivityChart extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     child: Container(
-                      // حد أدنى للارتفاع حتى يظل أضعف يوم ظاهرًا.
+                      // Minimum height so even the weakest day stays visible.
                       height: 26 + (chartHeight - 26) * values[i],
                       decoration: BoxDecoration(
                         color: i == tallest
@@ -535,21 +535,21 @@ class _ActivityChart extends StatelessWidget {
   }
 }
 
-/// الكارت الأبيض الطويل شمال الفريم: «مسائل اتحلت» ورقم ضخم وشارة
-/// نمو، وثلاث دوائر ملوّنة متداخلة للموضوعات، وشريطا تقدم أسفله.
+/// The tall white card on the frame's left: "Problems solved", a huge number and a growth
+/// badge, three overlapping colored topic circles, and two progress bars below it.
 class _SolvedCard extends StatelessWidget {
   const _SolvedCard({required this.data, required this.fill});
 
-  /// لقطة الملخّص التي تُؤخذ منها الأرقام والموضوعات.
+  /// The summary snapshot from which the numbers and topics are taken.
   final DashboardSnapshot data;
 
-  /// هل يملأ الكارت ارتفاع الصف الواسع؟ عندها فراغ مرن قبل شريطي
-  /// التقدم يمتص فروق الارتفاع، وإلا مسافة ثابتة على الشاشات الضيقة.
+  /// Does the card fill the wide row's height? Then flexible space before the two progress
+  /// bars absorbs height differences; otherwise a fixed distance on narrow screens.
   final bool fill;
 
   @override
   Widget build(BuildContext context) {
-    // ألوان شريطي التقدم بالترتيب كما في الفريم: لافندر ثم أسود.
+    // Progress-bar colors in order as in the frame: lavender, then black.
     const barColors = [AppColors.lavender, AppColors.ink];
 
     return BentoCard(
@@ -557,13 +557,12 @@ class _SolvedCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // الترويسة: العنوان يمينًا وشارة النمو الليمونية مقابله.
+          // Header: the title on the right and the lime growth badge opposite it.
           Row(
             children: [
               Expanded(
                 child: Text(
-                  context.t('مسائل حللتها وقُبلت',
-                      'Solved & accepted'),
+                  context.t('مسائل حللتها وقُبلت', 'Solved & accepted'),
                   style: GoogleFonts.cairo(
                     color: context.text,
                     fontSize: 24,
@@ -578,7 +577,7 @@ class _SolvedCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          // الرقم الضخم الذي يتصدّر الكارت كما في الفريم.
+          // The huge number heading the card as in the frame.
           Directionality(
             textDirection: TextDirection.ltr,
             child: Text(
@@ -592,11 +591,11 @@ class _SolvedCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          // الدوائر الثلاث المتداخلة في وسط الكارت.
+          // The three overlapping circles in the middle of the card.
           _TopicCircles(topics: data.topics),
           if (fill) const Spacer() else const SizedBox(height: 24),
           if (fill) const SizedBox(height: 24),
-          // شريطا تقدم أول موضوعين أسفل الكارت.
+          // Progress bars for the first two topics below the card.
           for (var i = 0; i < 2 && i < data.topics.length; i++) ...[
             if (i > 0) const SizedBox(height: 18),
             _TopicBar(topic: data.topics[i], color: barColors[i]),
@@ -607,26 +606,26 @@ class _SolvedCard extends StatelessWidget {
   }
 }
 
-/// ثلاث دوائر ملوّنة متداخلة تعرض توزيع المسائل على الموضوعات:
-/// لافندر كبيرة لأول موضوع، وسوداء متوسطة للثاني بنص أبيض،
-/// وليمونية صغيرة للثالث، وكل دائرة فيها العدد واسم الموضوع.
+/// Three overlapping colored circles showing the distribution of problems across topics:
+/// large lavender for the first topic, medium black for the second with white text,
+/// and small lime for the third, each circle holding the count and topic name.
 class _TopicCircles extends StatelessWidget {
   const _TopicCircles({required this.topics});
 
-  /// الموضوعات الثلاثة بترتيب الدوائر من الأكبر إلى الأصغر.
+  /// The three topics in circle order from largest to smallest.
   final List<TopicProgress> topics;
 
   @override
   Widget build(BuildContext context) {
-    // ألوان الدوائر بالترتيب كما في الفريم.
+    // Circle colors in order as in the frame.
     const colors = [AppColors.lavender, AppColors.ink, AppColors.lime];
-    // ألوان النص داخل كل دائرة: داكن على الفاتح، وأبيض على السوداء.
+    // Text colors inside each circle: dark on light, and white on the black one.
     const textColors = [AppColors.ink, Colors.white, AppColors.onLime];
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // تصغير العنقود كله تناسبيًّا على الكروت الأضيق من الفريم
-        // حتى لا تفيض الدوائر خارج حدود الكارت على الهاتف.
+        // Scaling the whole cluster down proportionally on cards narrower than the frame
+        // so the circles do not overflow the card bounds on a phone.
         final scale = (constraints.maxWidth / 370).clamp(0.72, 1.0);
         double s(double value) => value * scale;
 
@@ -634,7 +633,7 @@ class _TopicCircles extends StatelessWidget {
           height: s(300),
           child: Stack(
             children: [
-              // الدائرة اللافندر الكبيرة أعلى اليمين.
+              // The large lavender circle at the top right.
               Positioned(
                 right: s(24),
                 top: 0,
@@ -646,7 +645,7 @@ class _TopicCircles extends StatelessWidget {
                   numberSize: s(56),
                 ),
               ),
-              // الدائرة السوداء المتوسطة تتداخل معها من الشمال.
+              // The medium black circle overlapping it from the left.
               Positioned(
                 left: 0,
                 top: s(78),
@@ -658,7 +657,7 @@ class _TopicCircles extends StatelessWidget {
                   numberSize: s(44),
                 ),
               ),
-              // الدائرة الليمونية الصغيرة في المقدمة أسفل الوسط.
+              // The small lime circle in front at the bottom center.
               Positioned(
                 left: s(118),
                 bottom: 0,
@@ -678,7 +677,7 @@ class _TopicCircles extends StatelessWidget {
   }
 }
 
-/// دائرة موضوع واحدة: العدد بخط Cairo عريض واسم الموضوع تحته.
+/// One topic circle: the count in bold Cairo and the topic name below it.
 class _Circle extends StatelessWidget {
   const _Circle({
     required this.topic,
@@ -688,19 +687,19 @@ class _Circle extends StatelessWidget {
     required this.numberSize,
   });
 
-  /// بيانات الموضوع المعروض داخل الدائرة.
+  /// Data of the topic shown inside the circle.
   final TopicProgress topic;
 
-  /// قطر الدائرة بالبكسل.
+  /// Circle diameter in pixels.
   final double diameter;
 
-  /// لون خلفية الدائرة.
+  /// Circle background color.
   final Color color;
 
-  /// لون النص داخل الدائرة بما يناسب خلفيتها.
+  /// Text color inside the circle, suiting its background.
   final Color textColor;
 
-  /// حجم خط العدد داخل الدائرة.
+  /// Font size of the count inside the circle.
   final double numberSize;
 
   @override
@@ -742,15 +741,15 @@ class _Circle extends StatelessWidget {
   }
 }
 
-/// شريط تقدم موضوع واحد أسفل كارت المسائل: الاسم والنسبة فوق
-/// شريط ملوّن يمتلئ من جهة البداية (اليمين في RTL).
+/// One topic's progress bar below the problems card: name and percentage above
+/// a colored bar filling from the start side (the right in RTL).
 class _TopicBar extends StatelessWidget {
   const _TopicBar({required this.topic, required this.color});
 
-  /// بيانات الموضوع: الاسم ونسبة الإتقان.
+  /// Topic data: name and mastery percentage.
   final TopicProgress topic;
 
-  /// لون الجزء الممتلئ من الشريط.
+  /// Color of the filled part of the bar.
   final Color color;
 
   @override
@@ -760,8 +759,8 @@ class _TopicBar extends StatelessWidget {
       children: [
         Row(
           children: [
-            // اسم الموضوع عند جهة البداية (اليمين في RTL)، ويُكتب
-            // كفقرة عربية الاتجاه حتى يستقر عند البداية لا عند النسبة.
+            // Topic name at the start side (the right in RTL), written
+            // as an Arabic-direction paragraph so it settles at the start, not at the percentage.
             Expanded(
               child: Text(
                 topic.name,
@@ -786,7 +785,7 @@ class _TopicBar extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        // مسار رمادي فاتح وجزء ملوّن بعرض النسبة من جهة البداية.
+        // Light-gray track and a colored part as wide as the percentage from the start side.
         LayoutBuilder(
           builder: (context, constraints) {
             return Stack(
@@ -819,18 +818,18 @@ class _TopicBar extends StatelessWidget {
   }
 }
 
-/// البانر الليموني أسفل الشاشة: «جلستك الجاية» ووصف المحاكاة،
-/// وكبسولة بيضاء بالموعد، وزر أسود يفتح شاشة التدريب.
+/// The lime banner at the bottom of the screen: "Your next session", the simulation description,
+/// a white pill with the time, and a black button opening the training screen.
 class _NextSessionBanner extends StatelessWidget {
   const _NextSessionBanner({required this.data});
 
-  /// لقطة الملخّص التي يُؤخذ منها وصف الجلسة وموعدها.
+  /// The summary snapshot from which the session description and time are taken.
   final DashboardSnapshot data;
 
   @override
   Widget build(BuildContext context) {
-    // أضعف موضوع من بيانات المستخدم هو سبب الخطوة التالية،
-    // والحساب الفارغ يرشد لأول فعل محدد بدل أرقام صفر مبهمة.
+    // The weakest topic from the user's data is the reason for the next step,
+    // and an empty account is guided to a first concrete action instead of vague zero numbers.
     final weakest = data.topics.isEmpty
         ? null
         : data.topics.reduce((a, b) => a.percent <= b.percent ? a : b);
@@ -871,7 +870,7 @@ class _NextSessionBanner extends StatelessWidget {
       ],
     );
 
-    // كبسولة الموعد البيضاء.
+    // The white time pill.
     final whenPill = Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
       decoration: BoxDecoration(
@@ -888,7 +887,7 @@ class _NextSessionBanner extends StatelessWidget {
       ),
     );
 
-    // زر بدء المحاكاة الأسود، وينقّل إلى شاشة التدريب.
+    // The black start-simulation button, navigating to the training screen.
     final startButton = FilledButton(
       onPressed: () => context.go(AppRoutes.problems),
       style: FilledButton.styleFrom(
@@ -909,8 +908,8 @@ class _NextSessionBanner extends StatelessWidget {
       padding: const EdgeInsets.all(28),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // على العرض الواسع: النص يمينًا، والموعد والزر في الطرف
-          // المقابل كما في الفريم؛ وعلى الضيق يترتب الكل عموديًّا.
+          // On wide width: text on the right, and the time and button at the opposite
+          // end as in the frame; on narrow width everything stacks vertically.
           if (constraints.maxWidth >= 700) {
             return Row(
               children: [
@@ -941,14 +940,14 @@ class _NextSessionBanner extends StatelessWidget {
   }
 }
 
-/// شارة كبسولة صغيرة ملوّنة بنص داكن، مثل «+12%» أو «AC».
+/// Small colored pill badge with dark text, e.g. "+12%" or "AC".
 class _Badge extends StatelessWidget {
   const _Badge({required this.label, required this.color});
 
-  /// نص الشارة.
+  /// Badge text.
   final String label;
 
-  /// لون خلفية الشارة من ألوان الهوية الفاتحة.
+  /// Badge background color from the light identity colors.
   final Color color;
 
   @override
@@ -975,10 +974,9 @@ class _Badge extends StatelessWidget {
   }
 }
 
-
-/// بطاقة الدرس التالي من مسار التعلم: أول درس لم يُكمل بعد مع
-/// هدفه ونسبة إتمام مرحلته، محسوبة من تقدم المستخدم الحقيقي.
-/// عند تعذر التحميل تختفي البطاقة بدل عرض بيانات تجريبية.
+/// Next-lesson card from the learning path: the first not-yet-completed lesson with
+/// its goal and its stage completion percentage, computed from the user's real progress.
+/// When loading fails the card disappears instead of showing mock data.
 class _NextLessonCard extends StatefulWidget {
   const _NextLessonCard({this.repository});
 
@@ -1001,8 +999,7 @@ class _NextLessonCardState extends State<_NextLessonCard> {
   }
 
   Future<void> _load() async {
-    final repository =
-        widget.repository ?? const SupabaseLearningRepository();
+    final repository = widget.repository ?? const SupabaseLearningRepository();
     try {
       final lessons = await repository.getLessons();
       final completed = await repository.getCompletedSlugs();
@@ -1024,7 +1021,7 @@ class _NextLessonCardState extends State<_NextLessonCard> {
             stageLessons.where((l) => completed.contains(l.slug)).length;
       });
     } catch (_) {
-      // بلا بيانات حقيقية لا نعرض بطاقة درس تجريبية.
+      // Without real data we do not show a mock lesson card.
     }
   }
 

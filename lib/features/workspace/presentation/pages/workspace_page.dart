@@ -1,15 +1,16 @@
-// شاشة مساحة الكود كما في فريم Figma الحقيقي، دون شريط جانبي.
+// Code-workspace screen as in the real Figma frame, with no sidebar.
 //
-// التخطيط: شريط علوي أسود فيه Slovac وعنوان المسألة وأزرار اللغات
-// (C++17 أبيض نشط وPython) وRun أبيض وSubmit ليموني. أسفله ثلاثة
-// أعمدة: «التلميحات» على اليمين (2 من 4، تلميحان مفتوحان واثنان
-// مقفولان، وكارت أسود «حالة الجاج Accepted» وشريط Expected/Output)،
-// والمحرر الأسود solution.cpp في النص، وعمود «المسألة» على الشمال
-// فيه نصها ومثالها وقيودها ومشهدها الجرافيكي المصغر المتحرك.
-// بيانات المسألة تأتي من قاعدة البيانات، والمنطق في WorkspaceCubit:
-// تبديل اللغة وكشف التلميحات والتشغيل والإرسال.
+// Layout: a black top bar with Slovac, the problem title, and language buttons
+// (C++17 white and active, and Python), a white Run, and a lime Submit. Below it, three
+// columns: "Hints" on the right (2 of 4, two hints open and two
+// locked, a black "Judge status: Accepted" card, and an Expected/Output bar),
+// the black solution.cpp editor in the middle, and the "Problem" column on the left
+// with its statement, example, constraints, and its animated miniature graphic scene.
+// The problem data comes from the database, and the logic is in WorkspaceCubit:
+// switching language, revealing hints, running, and submitting.
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -31,8 +32,8 @@ import '../../data/repositories/supabase_workspace_repository.dart';
 import '../../domain/repositories/workspace_repository.dart';
 import '../cubit/workspace_cubit.dart';
 
-/// شاشة مساحة الكود: محرر وتلميحات ونص المسألة ومشهدها المصغر،
-/// وكلها من بيانات المسألة الحالية في قاعدة البيانات.
+/// Code-workspace screen: editor, hints, problem statement, and its miniature scene,
+/// all from the current problem's data in the database.
 class WorkspacePage extends StatelessWidget {
   const WorkspacePage({
     super.key,
@@ -41,14 +42,14 @@ class WorkspacePage extends StatelessWidget {
     this.workspaceRepository,
   });
 
-  /// كود المسألة الحالية في المحرر.
+  /// The code of the current problem in the editor.
   final String problemCode;
 
-  /// مصدر بيانات المسألة؛ null يعني مستودع Supabase الحقيقي،
-  /// والتيستات تمرّر مستودعها التجريبي هنا.
+  /// The problem-data source; null means the real Supabase repository,
+  /// and tests pass their mock repository here.
   final ProblemStatementRepository? statementRepository;
 
-  /// مصدر الحكم؛ null يعني الحكم الحقيقي، والتيستات تمرّر وهميًا.
+  /// The judging source; null means real judging, and tests pass a fake.
   final WorkspaceRepository? workspaceRepository;
 
   @override
@@ -66,18 +67,18 @@ class WorkspacePage extends StatelessWidget {
   }
 }
 
-/// جسم الشاشة بعد إنشاء الـ Cubit؛ يحتفظ بمتحكم نص المحرر ويزامنه
-/// مع كود الحالة عند استبداله من الخارج (تبديل لغة أو تلميح رابع).
+/// The screen body after creating the Cubit; it holds the editor text controller and syncs it
+/// with the state code when it is replaced from outside (language switch or fourth hint).
 class _WorkspaceView extends StatefulWidget {
   const _WorkspaceView({
     required this.problemCode,
     this.statementRepository,
   });
 
-  /// كود المسألة الحالية.
+  /// The current problem's code.
   final String problemCode;
 
-  /// مصدر بيانات المسألة أو null للمستودع الحقيقي.
+  /// The problem-data source, or null for the real repository.
   final ProblemStatementRepository? statementRepository;
 
   @override
@@ -88,11 +89,17 @@ class _WorkspaceViewState extends State<_WorkspaceView> {
   late final TextEditingController _codeController;
   late final TextEditingController _inputController;
 
-  /// بيانات المسألة المحملة من قاعدة البيانات، أو null أثناء التحميل.
+  /// The problem data loaded from the database, or null while loading.
   ProblemStatement? _statement;
 
-  /// خطأ تحميل بيانات المسألة إن حدث، لعرضه مع إعادة محاولة.
+  /// The problem-data load error if one occurred, to show it with a retry option.
   String? _statementError;
+
+  /// Whether the celebration confetti is currently showing after an Accepted from Submit.
+  bool _celebrating = false;
+
+  /// Timer for returning to the dashboard after the celebration ends.
+  Timer? _celebrationTimer;
 
   @override
   void initState() {
@@ -104,8 +111,8 @@ class _WorkspaceViewState extends State<_WorkspaceView> {
     _loadStatement();
   }
 
-  /// فتح المحرر بلغة البرمجة التي اختارها الطالب في مسار التعلم
-  /// وحفظها في بروفايله، قبل أن يبدّلها يدويًا إن أراد.
+  /// Open the editor in the programming language the student chose in the learning path
+  /// and saved in their profile, before they switch it manually if they want.
   Future<void> _loadPreferredLanguage() async {
     try {
       final language =
@@ -117,12 +124,12 @@ class _WorkspaceViewState extends State<_WorkspaceView> {
             ProgrammingLanguage.python => CodeLanguage.python,
           });
     } catch (_) {
-      // فشل قراءة اللغة يبقي الافتراضي C++ ولا يوقف المساحة.
+      // Failure to read the language keeps the C++ default and does not stop the workspace.
     }
   }
 
-  /// تحميل نص المسألة ومشهدها وتلميحاتها وقالبها من قاعدة البيانات،
-  /// وتمريرها للـ Cubit حتى يفتح المحرر بقالبها الخاص لا قالب عام.
+  /// Loads the problem statement, scene, hints, and template from the database,
+  /// and passes them to the Cubit so the editor opens with its own template, not a generic one.
   Future<void> _loadStatement() async {
     final repository = widget.statementRepository ??
         const SupabaseProblemStatementRepository();
@@ -134,8 +141,10 @@ class _WorkspaceViewState extends State<_WorkspaceView> {
         hintTexts: statement.hints,
         starterCpp: statement.starterCpp,
         starterPython: statement.starterPython,
+        starterJava: statement.starterJava,
         solutionCpp: statement.solutionCpp,
         solutionPython: statement.solutionPython,
+        solutionJava: statement.solutionJava,
         sampleInput: statement.sampleInput,
         expectedOutput: statement.sampleOutput,
       );
@@ -155,98 +164,134 @@ class _WorkspaceViewState extends State<_WorkspaceView> {
 
   @override
   void dispose() {
+    _celebrationTimer?.cancel();
     _codeController.dispose();
     _inputController.dispose();
     super.dispose();
   }
 
+  /// Accepted from a Submit over all cases, not from a Run on the example alone.
+  bool _isSubmitAccepted(WorkspaceState state) {
+    final result = state.result;
+    return result != null &&
+        result.verdict == 'AC' &&
+        result.totalTests != null &&
+        result.totalTests! > 1 &&
+        result.passedTests == result.totalTests;
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<WorkspaceCubit, WorkspaceState>(
-      // مزامنة المحرر فقط عندما يُستبدل الكود من الخارج، حتى لا
-      // يقفز مؤشر الكتابة أثناء كتابة المستخدم نفسه.
+      // Sync the editor only when the code is replaced from outside, so the typing
+      // cursor does not jump while the user themselves is typing.
       listenWhen: (previous, current) =>
-          previous.codeRevision != current.codeRevision,
+          previous.codeRevision != current.codeRevision ||
+          _isSubmitAccepted(current) && !_isSubmitAccepted(previous),
       listener: (context, state) {
         _codeController.text = state.code;
+        if (_isSubmitAccepted(state) && !_celebrating) {
+          // Colored confetti for a few seconds, then back home
+          // (the dashboard), as Sohib asked on a successful Submit.
+          setState(() => _celebrating = true);
+          _celebrationTimer?.cancel();
+          _celebrationTimer = Timer(const Duration(milliseconds: 2800), () {
+            if (!mounted) return;
+            setState(() => _celebrating = false);
+            try {
+              context.go(AppRoutes.dashboard);
+            } catch (_) {
+              // With no router (snapshot tests), the student stays where they are.
+            }
+          });
+        }
       },
       builder: (context, state) {
         final cubit = context.read<WorkspaceCubit>();
         final busy = state.action != WorkspaceAction.idle;
         return Scaffold(
           backgroundColor: context.bg,
-          body: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _TopBar(
-                    problemCode: widget.problemCode,
-                    language: state.language,
-                    busy: busy,
-                    onLanguage: cubit.setLanguage,
-                    onRun: cubit.runSamples,
-                    onSubmit: cubit.submit,
-                  ),
-                  const SizedBox(height: 14),
-                  const JourneyStrip(activeStep: 2),
-                  const SizedBox(height: 12),
-                  _EditorGuide(problemCode: widget.problemCode),
-                  const SizedBox(height: 14),
-                  Expanded(
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final hints = _HintsColumn(
-                          state: state,
-                          cubit: cubit,
-                          inputController: _inputController,
-                        );
-                        final editor = _Editor(
-                          state: state,
-                          controller: _codeController,
-                          onChanged: cubit.setCode,
-                        );
-                        final problem = _ProblemColumn(
-                          problemCode: widget.problemCode,
-                          statement: _statement,
-                          error: _statementError,
-                          onRetry: _loadStatement,
-                        );
-                        // على الشاشات الضيقة الأعمدة تحت بعضها قابلة
-                        // للتمرير، وعلى الواسعة ثلاثة أعمدة كما في Figma:
-                        // التلميحات يمينًا والمحرر نصًّا والمسألة شمالًا
-                        // (أول عنصر في RTL هو الأيمن).
-                        if (constraints.maxWidth < 980) {
-                          return SingleChildScrollView(
-                            child: Column(
+          body: Stack(
+            children: [
+              SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _TopBar(
+                        problemCode: widget.problemCode,
+                        language: state.language,
+                        busy: busy,
+                        onLanguage: cubit.setLanguage,
+                        onRun: cubit.runSamples,
+                        onSubmit: cubit.submit,
+                      ),
+                      const SizedBox(height: 14),
+                      const JourneyStrip(activeStep: 2),
+                      const SizedBox(height: 12),
+                      _EditorGuide(problemCode: widget.problemCode),
+                      const SizedBox(height: 14),
+                      Expanded(
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final hints = _HintsColumn(
+                              state: state,
+                              cubit: cubit,
+                              inputController: _inputController,
+                            );
+                            final editor = _Editor(
+                              state: state,
+                              controller: _codeController,
+                              onChanged: cubit.setCode,
+                            );
+                            final problem = _ProblemColumn(
+                              problemCode: widget.problemCode,
+                              statement: _statement,
+                              error: _statementError,
+                              onRetry: _loadStatement,
+                            );
+                            // On narrow screens the columns stack and are
+                            // scrollable; on wide ones, three columns as in Figma:
+                            // hints on the right, the editor in the middle, and the problem on the left
+                            // (the first element in RTL is the rightmost).
+                            if (constraints.maxWidth < 980) {
+                              return SingleChildScrollView(
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    SizedBox(height: 520, child: editor),
+                                    const SizedBox(height: 18),
+                                    hints,
+                                    const SizedBox(height: 18),
+                                    problem,
+                                  ],
+                                ),
+                              );
+                            }
+                            return Row(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                SizedBox(height: 520, child: editor),
-                                const SizedBox(height: 18),
-                                hints,
-                                const SizedBox(height: 18),
-                                problem,
+                                Expanded(flex: 30, child: hints),
+                                const SizedBox(width: 18),
+                                Expanded(flex: 42, child: editor),
+                                const SizedBox(width: 18),
+                                Expanded(flex: 28, child: problem),
                               ],
-                            ),
-                          );
-                        }
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(flex: 30, child: hints),
-                            const SizedBox(width: 18),
-                            Expanded(flex: 42, child: editor),
-                            const SizedBox(width: 18),
-                            Expanded(flex: 28, child: problem),
-                          ],
-                        );
-                      },
-                    ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ),
+              if (_celebrating)
+                const Positioned.fill(
+                  child: IgnorePointer(child: _ConfettiOverlay()),
+                ),
+            ],
           ),
         );
       },
@@ -254,8 +299,104 @@ class _WorkspaceViewState extends State<_WorkspaceView> {
   }
 }
 
-/// الشريط العلوي الأسود: Slovac وعنوان المسألة يمينًا، وأزرار
-/// اللغات وRun وSubmit شمالًا كما في Figma.
+/// Colored confetti in Slovac's identity falling from the top of the screen in celebration
+/// of Accepted, with one light animation and no external libraries.
+class _ConfettiOverlay extends StatefulWidget {
+  const _ConfettiOverlay();
+
+  @override
+  State<_ConfettiOverlay> createState() => _ConfettiOverlayState();
+}
+
+class _ConfettiOverlayState extends State<_ConfettiOverlay>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2800),
+    )..forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) => CustomPaint(
+        key: const ValueKey('slovac-confetti'),
+        painter: _ConfettiPainter(_controller.value),
+        size: Size.infinite,
+      ),
+    );
+  }
+}
+
+/// Confetti painting: small rectangular lime, lavender, black, and white pieces
+/// falling at different fixed-seed speeds and rotations so the scene looks natural.
+class _ConfettiPainter extends CustomPainter {
+  const _ConfettiPainter(this.progress);
+
+  /// Animation progress from zero to one.
+  final double progress;
+
+  static const _colors = [
+    AppColors.lime,
+    AppColors.lavender,
+    AppColors.ink,
+    Colors.white,
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final random = math.Random(42);
+    final paint = Paint();
+    for (var i = 0; i < 110; i++) {
+      final startX = random.nextDouble() * size.width;
+      final delay = random.nextDouble() * 0.35;
+      final speed = 0.75 + random.nextDouble() * 0.6;
+      final sway = 18 + random.nextDouble() * 42;
+      final pieceWidth = 6 + random.nextDouble() * 7;
+      final pieceHeight = 9 + random.nextDouble() * 10;
+      final rotationSpeed = (random.nextDouble() - 0.5) * 14;
+      paint.color = _colors[i % _colors.length];
+      final t = ((progress - delay) * speed).clamp(0.0, 1.2);
+      if (t <= 0) continue;
+      final x = startX + math.sin((progress * 6) + i) * sway * t;
+      final y = -30 + t * (size.height + 60);
+      canvas.save();
+      canvas.translate(x, y);
+      canvas.rotate(rotationSpeed * progress + i);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: Offset.zero,
+            width: pieceWidth,
+            height: pieceHeight,
+          ),
+          const Radius.circular(2),
+        ),
+        paint,
+      );
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ConfettiPainter oldDelegate) =>
+      oldDelegate.progress != progress;
+}
+
+/// The black top bar: Slovac and the problem title on the right, and the language,
+/// Run, and Submit buttons on the left, as in Figma.
 class _TopBar extends StatelessWidget {
   const _TopBar({
     required this.problemCode,
@@ -275,7 +416,7 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // على الشاشات الضيقة يختفي الاسم والعنوان وتبقى الأزرار.
+    // On narrow screens the name and title disappear and the buttons remain.
     final narrow = MediaQuery.sizeOf(context).width < 760;
     return Container(
       padding: EdgeInsets.symmetric(horizontal: narrow ? 12 : 26, vertical: 14),
@@ -285,7 +426,7 @@ class _TopBar extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // علامة دائرية ليمونية واسم Slovac وعنوان المسألة يمينًا.
+          // A lime circular mark, the Slovac name, and the problem title on the right.
           if (!narrow)
             Container(
               width: 34,
@@ -331,7 +472,7 @@ class _TopBar extends StatelessWidget {
             const LanguageToggle(dark: true),
             const SizedBox(width: 12),
           ],
-          // أزرار اللغات: النشطة بيضاء بنص أسود، وغيرها داكنة.
+          // Language buttons: the active one white with black text, the others dark.
           _PillButton(
             label: 'C++17',
             active: language == CodeLanguage.cpp17,
@@ -352,7 +493,7 @@ class _TopBar extends StatelessWidget {
           const SizedBox(width: 18),
           _PillButton(label: 'Run', active: true, onTap: busy ? null : onRun),
           const SizedBox(width: 10),
-          // Submit ليموني كما في Figma، في أقصى الشمال.
+          // Submit in lime as in Figma, at the far left.
           SizedBox(
             height: 46,
             child: FilledButton(
@@ -378,7 +519,7 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-/// زر كبسولة في الشريط العلوي: أبيض عند النشاط أو الإتاحة، وداكن لغيره.
+/// A pill button in the top bar: white when active or available, dark otherwise.
 class _PillButton extends StatelessWidget {
   const _PillButton({
     required this.label,
@@ -392,7 +533,7 @@ class _PillButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // حشوة أضيق على الشاشات الضيقة حتى تتسع الأزرار الأربعة.
+    // Narrower padding on narrow screens so the four buttons fit.
     final narrow = MediaQuery.sizeOf(context).width < 760;
     return SizedBox(
       height: 46,
@@ -420,8 +561,8 @@ class _PillButton extends StatelessWidget {
   }
 }
 
-/// عمود التلميحات الأيمن: عنوان وشارة عدد، وأربعة تلميحات، وكارت
-/// حالة الجاج الأسود، وشريط Expected/Output أسفله.
+/// The right hints column: a title and count badge, four hints, the black judge-status
+/// card, and the Expected/Output bar below it.
 class _HintsColumn extends StatelessWidget {
   const _HintsColumn({
     required this.state,
@@ -432,10 +573,10 @@ class _HintsColumn extends StatelessWidget {
   final WorkspaceState state;
   final WorkspaceCubit cubit;
 
-  /// متحكم حقل الإدخال المخصص، يملكه جسم الشاشة حتى لا يُعاد إنشاؤه.
+  /// Controller for the custom-input field, owned by the screen body so it is not recreated.
   final TextEditingController inputController;
 
-  /// تلميحات احتياطية قبل تحميل بيانات المسألة من قاعدة البيانات.
+  /// Fallback hints before the problem data loads from the database.
   static const _fallbackHints = [
     'فكّر في قرار كل عنصر: تاخده ولا تتخطاه؟',
     'عرّف dp[i] كأفضل نتيجة لأول i عنصر.',
@@ -479,8 +620,8 @@ class _HintsColumn extends StatelessWidget {
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Directionality(
-                    // اتجاه لاتيني حتى لا تنعكس الأرقام حول «من» في RTL
-                    // ويظهر العدّاد «0 من 4» كما يُقرأ.
+                    // Latin direction so the numbers do not flip around the Arabic word for "of" in RTL
+                    // and the "0 of 4" counter shows as it is read.
                     textDirection: TextDirection.ltr,
                     child: Text(
                       context.t('${state.hints} من 4', '${state.hints} of 4'),
@@ -495,13 +636,13 @@ class _HintsColumn extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 22),
-            // التلميحات: المفتوح رمادي فاتح برقم لافندر ونصه،
-            // والمقفول أفتح برقم رمادي ونص «مقفول»، والضغط على
-            // المقفول التالي يكشفه عبر الـ Cubit.
+            // The hints: the open one light gray with a lavender number and its text,
+            // the locked one lighter with a gray number and "Locked" text, and tapping the
+            // next locked one reveals it through the Cubit.
             for (var i = 0; i < hints.length; i++) ...[
               _HintCard(
                 number: i + 1,
-                // المقفول لا يكشف نصه؛ يظهر فقط أنه مقفول وقابل للكشف.
+                // A locked hint does not reveal its text; it only shows that it is locked and can be revealed.
                 text: i < state.hints
                     ? hints[i]
                     : (i == 3
@@ -518,7 +659,7 @@ class _HintsColumn extends StatelessWidget {
               ),
               const SizedBox(height: 14),
             ],
-            // إدخال مخصص: الطالب يجرب حله على بيانات من عنده.
+            // Custom input: the student tries their solution on data of their own.
             Text(
               context.t('إدخال مخصص للتجربة', 'Custom test input'),
               style: GoogleFonts.ibmPlexSansArabic(
@@ -554,7 +695,7 @@ class _HintsColumn extends StatelessWidget {
               label: Text(context.t('تشغيل مخصص', 'Run custom')),
             ),
             const SizedBox(height: 16),
-            // كارت حالة الجاج الأسود: Accepted ليموني ووقت وذاكرة واختبارات.
+            // The black judge-status card: lime Accepted, time, memory, and tests.
             Container(
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
@@ -587,6 +728,7 @@ class _HintsColumn extends StatelessWidget {
                               'CE' => 'Compilation Error',
                               'TLE' => 'Time Limit Exceeded',
                               'RE' => 'Runtime Error',
+                              'SERVICE' => 'Service unavailable',
                               _ =>
                                 result.accepted ? 'Finished' : 'Not accepted',
                             },
@@ -628,7 +770,7 @@ class _HintsColumn extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
-            // شريط مقارنة المتوقع بالناتج كما في Figma.
+            // The expected-vs-output comparison bar, as in Figma.
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
               decoration: BoxDecoration(
@@ -656,7 +798,7 @@ class _HintsColumn extends StatelessWidget {
   }
 }
 
-/// كارت تلميح واحد: رقم داخل دائرة ونص التلميح بجانبه.
+/// A single hint card: a number inside a circle with the hint text beside it.
 class _HintCard extends StatelessWidget {
   const _HintCard({
     required this.number,
@@ -721,8 +863,8 @@ class _HintCard extends StatelessWidget {
   }
 }
 
-/// المحرر الأسود: اسم الملف وشارة اللغة الليموني فوق، وأرقام أسطر
-/// وحقل كود قابل للتحرير بخط ثابت العرض.
+/// The black editor: the file name and lime language badge on top, line numbers,
+/// and an editable code field in a monospace font.
 class _Editor extends StatelessWidget {
   const _Editor({
     required this.state,
@@ -748,7 +890,7 @@ class _Editor extends StatelessWidget {
         children: [
           Row(
             children: [
-              // شارة اللغة الليموني على اليمين كما في Figma.
+              // The lime language badge on the right, as in Figma.
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 26, vertical: 9),
@@ -789,7 +931,7 @@ class _Editor extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // أرقام الأسطر رمادية بجانب الكود.
+                  // Line numbers in gray beside the code.
                   Text(
                     [for (var i = 1; i <= lines; i++) '$i'].join('\n'),
                     style: const TextStyle(
@@ -810,8 +952,8 @@ class _Editor extends StatelessWidget {
                       style: const TextStyle(
                         color: Color(0xFFF2F2EC),
                         fontFamily: 'monospace',
-                        // خط احتياطي عربي لتعليقات الكود العربية حتى
-                        // لا تظهر مربعات.
+                        // An Arabic fallback font for Arabic code comments so they do not
+                        // show as boxes.
                         fontFamilyFallback: [
                           'IBMPlexSansArabic_regular',
                           'IBMPlexSansArabic',
@@ -819,7 +961,7 @@ class _Editor extends StatelessWidget {
                         fontSize: 14.5,
                         height: 1.65,
                       ),
-                      // بلا تعبئة ولا حدود: المحرر نفسه هو الخلفية السوداء.
+                      // No fill and no borders: the editor itself is the black background.
                       decoration: const InputDecoration(
                         filled: false,
                         border: InputBorder.none,
@@ -840,10 +982,10 @@ class _Editor extends StatelessWidget {
   }
 }
 
-/// عمود المسألة في مساحة الكود: نصها الكافي والمثال والقيود،
-/// والمشهد الجرافيكي الحقيقي مصغرًا ومتحركًا بين إطاراته داخل
-/// المساحة نفسها، مع زر فتح الشرح الكامل. كل المحتوى من بيانات
-/// المسألة في قاعدة البيانات، لا نصوص عامة ولا وصف للمشهد.
+/// The problem column in the code workspace: its full statement, example, and constraints,
+/// and the real graphic scene in miniature, animated between its frames inside the
+/// workspace itself, with a button to open the full explanation. All content is from the problem's
+/// data in the database, with no generic text and no scene description.
 class _ProblemColumn extends StatefulWidget {
   const _ProblemColumn({
     required this.problemCode,
@@ -852,16 +994,16 @@ class _ProblemColumn extends StatefulWidget {
     required this.onRetry,
   });
 
-  /// كود المسألة الحالية.
+  /// The current problem's code.
   final String problemCode;
 
-  /// بيانات المسألة المحملة، أو null أثناء التحميل.
+  /// The loaded problem data, or null while loading.
   final ProblemStatement? statement;
 
-  /// خطأ التحميل إن حدث.
+  /// The load error if one occurred.
   final String? error;
 
-  /// إعادة محاولة تحميل بيانات المسألة.
+  /// Retry loading the problem data.
   final VoidCallback onRetry;
 
   @override
@@ -869,13 +1011,13 @@ class _ProblemColumn extends StatefulWidget {
 }
 
 class _ProblemColumnState extends State<_ProblemColumn> {
-  /// رقم الإطار الحالي في المشهد المصغر، عبر كل خطوات الشرح.
+  /// The current frame number in the miniature scene, across all explanation steps.
   int _frameIndex = 0;
 
-  /// هل المشهد المصغر يعمل تلقائيًا الآن؟
+  /// Whether the miniature scene is currently playing automatically.
   bool _playing = false;
 
-  /// مؤقت تشغيل إطارات المشهد المصغر.
+  /// Timer for playing the miniature scene's frames.
   Timer? _timer;
 
   @override
@@ -884,13 +1026,13 @@ class _ProblemColumnState extends State<_ProblemColumn> {
     super.dispose();
   }
 
-  /// كل إطارات الشرح مسطحة بترتيبها، للتنقل داخل المشهد المصغر.
+  /// All explanation frames flattened in order, for navigating inside the miniature scene.
   List<ExplanationFrame> get _frames => [
         for (final step in widget.statement?.steps ?? const <ExplanationStep>[])
           ...step.frames,
       ];
 
-  /// تشغيل أو إيقاف تقدم المشهد المصغر إطارًا كل ثانية ونصف.
+  /// Play or pause the miniature scene's advance, one frame every second and a half.
   void _togglePlay() {
     if (_playing) {
       _timer?.cancel();
@@ -971,7 +1113,7 @@ class _ProblemColumnState extends State<_ProblemColumn> {
                 label: Text(context.t('حاول تاني', 'Retry')),
               ),
             ] else ...[
-              // نص المسألة نفسه: المطلوب كاملًا من قاعدة البيانات.
+              // The problem statement itself: the full task from the database.
               Text(
                 statement.description,
                 style: GoogleFonts.ibmPlexSansArabic(
@@ -1050,8 +1192,8 @@ class _ProblemColumnState extends State<_ProblemColumn> {
                   title: context.t('القيود', 'Constraints'),
                   body: statement.constraints,
                 ),
-              // المشهد الجرافيكي الحقيقي مصغرًا داخل المساحة،
-              // يتنقل الطالب بين إطاراته أو يشغّله وهو بيكتب.
+              // The real graphic scene in miniature inside the workspace;
+              // the student moves between its frames or plays it while writing.
               Row(
                 children: [
                   Flexible(
@@ -1177,7 +1319,7 @@ class _ProblemColumnState extends State<_ProblemColumn> {
   }
 }
 
-/// شارة صغيرة في عمود المسألة: موضوعها أو تقييمها.
+/// A small badge in the problem column: its topic or rating.
 class _MiniChip extends StatelessWidget {
   const _MiniChip({required this.label, required this.color});
 
@@ -1207,7 +1349,7 @@ class _MiniChip extends StatelessWidget {
   }
 }
 
-/// قسم صغير في عمود المسألة: عنوان ونصه.
+/// A small section in the problem column: a title and its text.
 class _MiniSection extends StatelessWidget {
   const _MiniSection({required this.title, required this.body});
 
@@ -1244,7 +1386,7 @@ class _MiniSection extends StatelessWidget {
   }
 }
 
-/// صندوق مثال صغير في عمود المسألة.
+/// A small example box in the problem column.
 class _MiniSample extends StatelessWidget {
   const _MiniSample({
     required this.label,
@@ -1294,12 +1436,12 @@ class _MiniSample extends StatelessWidget {
   }
 }
 
-/// دليل سريع مشروح لكل حاجة في مساحة الكود: الأزرار والتلميحات
-/// والتيستات والحكم، حتى لا يتوه الطالب أول مرة.
+/// A quick explained guide to everything in the code workspace: the buttons, hints,
+/// tests, and judging, so the student does not get lost the first time.
 class _EditorGuide extends StatelessWidget {
   const _EditorGuide({required this.problemCode});
 
-  /// كود المسألة الحالية لزر الرجوع لشرحها.
+  /// The current problem's code, for the button back to its explanation.
   final String problemCode;
 
   @override

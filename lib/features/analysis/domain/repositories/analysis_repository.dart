@@ -1,12 +1,12 @@
-// عقد مصدر بيانات تقرير تحليل الأداء.
+// Contract for the performance-analysis report data source.
 //
-// الشاشة والـ Cubit يتعاملان مع هذه الواجهة فقط، فلا يعرفان إن كان
-// التقرير محسوبًا من بيانات تجريبية أم من سجل محاولات حقيقي لاحقًا.
+// The screen and the Cubit deal only with this interface, so they do not know whether the
+// report is computed from mock data or from a real attempts record later.
 
 import '../entities/analysis_report.dart';
 
-/// مصدر تقرير التحليل: يبني التقرير عن الفترة الزمنية المطلوبة.
+/// Analysis report source: builds the report for the requested time period.
 abstract class AnalysisRepository {
-  /// يجلب تقرير تحليل الأداء عن [period] (أسبوع أو شهر أو الكل).
+  /// Fetches the performance-analysis report for [period] (week, month, or all).
   Future<AnalysisReport> loadReport(AnalysisPeriod period);
 }

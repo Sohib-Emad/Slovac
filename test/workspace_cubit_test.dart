@@ -1,4 +1,4 @@
-// اختبارات منطق مساحة الكود: اللغة والتلميحات والتشغيل والإرسال.
+// Tests for the code workspace logic: language, hints, running, and submitting.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:slovac/features/workspace/data/repositories/mock_workspace_repository.dart';
@@ -19,12 +19,12 @@ void main() {
     test('تبديل اللغة يستبدل القالب غير المعدّل فقط', () {
       final cubit = WorkspaceCubit(const MockWorkspaceRepository());
       addTearDown(cubit.close);
-      // قالب لم يُلمس: يتبدّل لقالب Python ثم لقالب Java.
+      // An untouched template: it switches to the Python template, then the Java one.
       cubit.setLanguage(CodeLanguage.python);
       expect(cubit.state.code, WorkspaceCubit.pythonStarter);
       cubit.setLanguage(CodeLanguage.java);
       expect(cubit.state.code, WorkspaceCubit.javaStarter);
-      // كود كتبه المستخدم: لا يُمسّ عند تبديل اللغة.
+      // Code written by the user: it is not touched when switching language.
       cubit.setCode('// حلي الخاص');
       cubit.setLanguage(CodeLanguage.cpp17);
       expect(cubit.state.code, '// حلي الخاص');
@@ -43,7 +43,7 @@ void main() {
     test('التلميح الرابع ينزّل الحل الكامل في المحرر', () {
       final cubit = WorkspaceCubit(const MockWorkspaceRepository());
       addTearDown(cubit.close);
-      // يبدأ بلا تلميحات مفتوحة، ويكشفها واحدًا واحدًا.
+      // Starts with no hints open, and reveals them one by one.
       cubit.revealHint();
       cubit.revealHint();
       cubit.revealHint();
@@ -52,7 +52,7 @@ void main() {
       cubit.revealHint();
       expect(cubit.state.hints, 4);
       expect(cubit.state.code, WorkspaceCubit.cppSolution);
-      // كشف إضافي بعد الرابع لا يغيّر شيئًا.
+      // Revealing again after the fourth changes nothing.
       cubit.revealHint();
       expect(cubit.state.hints, 4);
     });
@@ -79,15 +79,15 @@ void main() {
       final cubit = WorkspaceCubit(const MockWorkspaceRepository());
       addTearDown(cubit.close);
       cubit.setCode(WorkspaceCubit.cppSolution);
-      // إدخال Figma الافتراضي: 2 + 9 + 1 = 12.
+      // The default Figma input: 2 + 9 + 1 = 12.
       await cubit.runCustom();
       expect(cubit.state.result?.accepted, isTrue);
       expect(cubit.state.result?.output, '12');
-      // إدخال آخر: أفضل اختيار 2 + 4 = 6.
+      // Another input: the best choice is 2 + 4 = 6.
       cubit.setInput('4\n1 2 3 4');
       await cubit.runCustom();
       expect(cubit.state.result?.output, '6');
-      // صيغة ناقصة تعيد خطأ صيغة لا نتيجة مضللة.
+      // A malformed formula returns a format error, not a misleading result.
       cubit.setInput('3\n1 2');
       await cubit.runCustom();
       expect(cubit.state.result?.accepted, isFalse);

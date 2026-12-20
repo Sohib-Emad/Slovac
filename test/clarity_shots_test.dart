@@ -1,5 +1,5 @@
-// سكرين شوتس إثبات مرور الوضوح: Landing برسالتها ومشهدها الحي،
-// وDashboard بخطوتها التالية، ومساحة كود 1846E بنصها ومشهدها.
+// Screenshots proving the clarity pass: Landing with its message and
+// live scene, Dashboard with its next step, and the 1846E workspace with its statement and scene.
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -24,7 +24,7 @@ import 'problem_details_test.dart' show FixtureProblemRepository;
 void main() {
   setUpAll(() async {
     GoogleFonts.config.allowRuntimeFetching = false;
-    // تحميل خطوط المشروع المحلية حتى تظهر اللقطات مقروءة لا بلوكات.
+    // Load the project's local fonts so the shots are readable, not blocks.
     for (final (family, files) in [
       (
         'Cairo',
@@ -107,7 +107,7 @@ void main() {
       const LandingPage(),
       const Size(1440, 1500),
       'visual2-landing',
-      // ثانيتان حتى يتقدم المشهد الحي إطارًا ويظهر الاختيار والرفض.
+      // Two seconds so the live scene advances a frame and shows the choice and rejection.
       settle: const Duration(milliseconds: 2300),
     );
   });

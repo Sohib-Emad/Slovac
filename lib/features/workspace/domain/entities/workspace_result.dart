@@ -1,14 +1,14 @@
-// نموذج نتيجة تشغيل أو إرسال في مساحة الكود.
+// Result model for a run or submission in the code workspace.
 //
-// النتيجة تحمل ما تعرضه الشاشة بعد أي عملية حكم حقيقية: نص
-// الناتج، والحكم، وعدد حالات الاختبار الناجحة، ووقت التنفيذ
-// والذاكرة بصيغ عرض جاهزة.
+// The result carries what the screen shows after any real judging operation: the
+// output text, the verdict, the number of passed test cases, and the execution time
+// and memory in ready-to-display formats.
 
 import 'package:equatable/equatable.dart';
 
-/// نتيجة عملية واحدة في مساحة الكود: تشغيل أمثلة أو إدخال مخصص أو إرسال.
+/// The result of one operation in the code workspace: running examples, custom input, or submitting.
 class WorkspaceResult extends Equatable {
-  /// ينشئ نتيجة بكل حقولها؛ كلها مطلوبة لعرض حالة الحكم كاملة.
+  /// Creates a result with all its fields; all are required to show the full judging state.
   const WorkspaceResult({
     required this.output,
     required this.accepted,
@@ -20,31 +20,31 @@ class WorkspaceResult extends Equatable {
     this.runtimeMs,
   });
 
-  /// نص الناتج الظاهر للمستخدم، أو رسالة توضح سبب عدم القبول.
+  /// The output text shown to the user, or a message explaining why it was not accepted.
   final String output;
 
-  /// هل نجحت العملية وقُبل الحل في هذه المحاولة؟
+  /// Whether the operation succeeded and the solution was accepted in this attempt.
   final bool accepted;
 
-  /// وقت التنفيذ بصيغة عرض جاهزة، مثل 42 ms.
+  /// Execution time in ready-to-display form, such as 42 ms.
   final String time;
 
-  /// الذاكرة المستهلكة بصيغة عرض جاهزة، مثل 8.1 MB.
+  /// Memory used in ready-to-display form, such as 8.1 MB.
   final String memory;
 
-  /// الحكم المختصر: AC أو WA أو CE أو TLE أو RE أو RUN.
+  /// The short verdict: AC, WA, CE, TLE, RE, or RUN.
   final String verdict;
 
-  /// عدد حالات الاختبار الناجحة عند الإرسال.
+  /// The number of passed test cases on submission.
   final int? passedTests;
 
-  /// إجمالي حالات اختبار المسألة عند الإرسال.
+  /// The total number of the problem's test cases on submission.
   final int? totalTests;
 
-  /// زمن التنفيذ بالمللي ثانية لحفظه مع التسليم.
+  /// Execution time in milliseconds, to save with the submission.
   final int? runtimeMs;
 
-  /// الحقول التي تُبنى عليها مساواة نتيجتين.
+  /// The fields on which equality of two results is based.
   @override
   List<Object?> get props => [
         output,

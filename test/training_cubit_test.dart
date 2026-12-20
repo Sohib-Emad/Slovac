@@ -1,4 +1,4 @@
-// اختبارات Cubit التدريب: تحميل الخطة وعدّاد محاكاة المسابقة.
+// Tests for the training Cubit: loading the plan and the contest-simulation timer.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:slovac/features/training/domain/entities/training_data.dart';

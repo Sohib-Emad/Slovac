@@ -1,14 +1,14 @@
-// تحليل الأداء الحقيقي من تسليمات المستخدم في Supabase:
-// قوة المواضيع والدقة ومتوسط المحاولات وسلسلة الأيام ونشاط
-// 8 أسابيع، كلها محسوبة من submissions. بلا تسليمات بعد يرى
-// المستخدم أصفارًا حقيقية وخلاصة تشجعه يبدأ، وعند فشل الشبكة
-// يصل الخطأ للشاشة مع إعادة محاولة.
+// Real performance analysis from the user's submissions in Supabase:
+// topic strength, accuracy, average attempts, day streak, and 8 weeks of
+// activity, all computed from submissions. With no submissions yet the user sees
+// real zeros and a summary encouraging them to start, and on network failure
+// the error reaches the screen with a retry.
 
 import '../../../../core/supabase/user_stats.dart';
 import '../../domain/entities/analysis_report.dart';
 import '../../domain/repositories/analysis_repository.dart';
 
-/// مصدر تحليل أداء حقيقي من Supabase فقط.
+/// Real performance-analysis source from Supabase only.
 class SupabaseAnalysisRepository implements AnalysisRepository {
   const SupabaseAnalysisRepository();
 
@@ -18,7 +18,7 @@ class SupabaseAnalysisRepository implements AnalysisRepository {
     if (stats == null) {
       throw StateError('لا توجد جلسة دخول');
     }
-    // تصفية التسليمات حسب الفترة المختارة.
+    // Filtering submissions by the chosen period.
     final cutoff = switch (period) {
       AnalysisPeriod.week => DateTime.now().subtract(const Duration(days: 7)),
       AnalysisPeriod.month => DateTime.now().subtract(const Duration(days: 30)),
@@ -38,8 +38,8 @@ class SupabaseAnalysisRepository implements AnalysisRepository {
       attemptsCount: rows.length,
       strongestTopic: strongest?.key ?? '—',
       strongestScore: strongest?.value ?? 0,
-      // تقدير متوسط زمن الحل: ربع ساعة لكل تسليم، وصفر بلا
-      // تسليمات حتى لا يظهر رقم وهمي للمستخدم الجديد.
+      // Average solve-time estimate: a quarter hour per submission, and zero with no
+      // submissions so no fake number appears for a new user.
       averageMinutes: rows.isEmpty ? 0 : 15,
       averageAttempts:
           attemptedProblems == 0 ? 0 : rows.length / attemptedProblems,

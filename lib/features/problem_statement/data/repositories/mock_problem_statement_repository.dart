@@ -1,20 +1,20 @@
-// تنفيذ تجريبي محلي لمحتوى مسألة «أكبر مجموع من غير تجاور» 1730C.
+// Local mock implementation of the content of problem 1730C, "Largest sum with no two adjacent".
 //
-// المحتوى مطابق لفريم Figma الحقيقي لشاشة شرح المسألة: مصفوفة من n
-// عنصر، وكل خطوة تأخذ العنصر الحالي أو تتخطاه، وممنوع أخذ عنصرين
-// متجاورين، والمطلوب أكبر مجموع ممكن. الحل DP بتعريف dp[i] أفضل
-// نتيجة حتى العنصر i، وعلاقته dp[i] = max(dp[i-1], dp[i-2] + a[i-1]).
-// المثال: [2, 7, 9, 3, 1] وأفضل مجموع 2 + 9 + 1 = 12.
+// The content matches the real Figma frame for the problem-explanation screen: an array of n
+// elements, where each step takes the current element or skips it, taking two adjacent
+// elements is forbidden, and the goal is the largest possible sum. The solution is DP with dp[i] defined as the best
+// result up to element i, with the relation dp[i] = max(dp[i-1], dp[i-2] + a[i-1]).
+// The example: [2, 7, 9, 3, 1], and the best sum is 2 + 9 + 1 = 12.
 
 import '../../domain/entities/problem_statement.dart';
 import '../../domain/repositories/problem_statement_repository.dart';
 
-/// مصدر محتوى تجريبي يُرجع مسألة 1730C ثابتة من الذاكرة.
+/// Mock content source that returns a fixed problem 1730C from memory.
 class MockProblemStatementRepository implements ProblemStatementRepository {
-  /// منشئ ثابت، لأن التنفيذ لا يحمل أي حالة متغيّرة.
+  /// Const constructor, because the implementation holds no mutable state.
   const MockProblemStatementRepository();
 
-  /// محتوى المسألة الكامل كما يظهر في الشاشة، بلا أي تغيير بين النداءات.
+  /// The full problem content as shown on screen, unchanged between calls.
   static const _statement = ProblemStatement(
     title: 'أكبر مجموع من غير تجاور',
     description:
@@ -114,7 +114,7 @@ def main():
 if __name__ == "__main__":
     main()''',
     steps: [
-      // الخطوة الأولى: فهم نص المسألة قبل أي خوارزمية.
+      // Step one: understand the problem statement before any algorithm.
       ExplanationStep(
         title: 'معنى النص',
         frames: [
@@ -134,7 +134,7 @@ if __name__ == "__main__":
           ),
         ],
       ),
-      // الخطوة الثانية: تحويل النص إلى نموذج DP.
+      // Step two: turn the statement into a DP model.
       ExplanationStep(
         title: 'تحويله لموديل',
         frames: [
@@ -154,7 +154,7 @@ if __name__ == "__main__":
           ),
         ],
       ),
-      // الخطوة الثالثة: لماذا تنجح علاقة DP هذه؟
+      // Step three: why does this DP relation work?
       ExplanationStep(
         title: 'ليه الطريقة دي؟',
         frames: [
@@ -174,7 +174,7 @@ if __name__ == "__main__":
           ),
         ],
       ),
-      // الخطوة الرابعة: تنفيذ العلاقة في كود.
+      // Step four: implement the relation in code.
       ExplanationStep(
         title: 'التنفيذ',
         frames: [
@@ -225,7 +225,7 @@ int main() {
     quickRule: 'قراران عند كل عنصر (تاخده أو تتخطاه) يعني DP غالبًا.',
   );
 
-  /// يُرجع محتوى المسألة فورًا دون أي انتظار شبكة.
+  /// Returns the problem content immediately, with no network wait.
   @override
   Future<ProblemStatement> getStatement(String problemId) async => _statement;
 }

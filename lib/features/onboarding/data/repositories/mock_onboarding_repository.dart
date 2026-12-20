@@ -1,14 +1,14 @@
-// مستودع تجريبي لإعداد المتدرب يعيد خطة أولى ثابتة الأسابيع مطابقة
-// للكارت الأسود في فريم Figma «07 Onboarding — Haneen».
+// Mock trainee-setup repository returning a first plan with fixed weeks matching
+// the black card in the Figma frame "07 Onboarding — Haneen".
 
 import '../../domain/entities/training_plan.dart';
 import '../../domain/repositories/onboarding_repository.dart';
 
-/// يحاكي إنشاء الخطة دون اتصال بخادم، مع تأخير قصير لإظهار حالة الإرسال.
+/// Simulates creating the plan without connecting to a server, with a short delay to show the sending state.
 class MockOnboardingRepository implements OnboardingRepository {
   const MockOnboardingRepository();
 
-  /// أسابيع الخطة الأولى كما تظهر في فريم Figma حرفيًا.
+  /// First-plan weeks exactly as they appear in the Figma frame.
   static const weeks = <PlanWeek>[
     PlanWeek(title: 'أسبوع 1', detail: 'أساسيات DP بالشرح البصري — 6 مسائل'),
     PlanWeek(title: 'أسبوع 2', detail: 'Graphs و BFS — 5 مسائل + سباق شبح'),
@@ -21,7 +21,7 @@ class MockOnboardingRepository implements OnboardingRepository {
     required String level,
     required int weeklyHours,
   }) async {
-    // تأخير قصير لإظهار حالة الإرسال كما سيحدث عند استدعاء خدمة حقيقية.
+    // Short delay to show the sending state, as will happen when calling a real service.
     await Future<void>.delayed(const Duration(milliseconds: 350));
     return TrainingPlan(
       handle: handle,

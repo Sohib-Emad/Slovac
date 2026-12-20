@@ -1,5 +1,5 @@
-// اختبار واجهة شاشة لوحة التدريب: كروت فريم Figma
-// «04 Dashboard — Miron Amgad» على مقاس الفريم وعلى الهاتف دون فيض.
+// Widget test for the training dashboard screen: the cards from the
+// Figma frame '04 Dashboard - Miron Amgad' at the frame size and on a phone, with no overflow.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,29 +28,29 @@ void main() {
           ),
         ),
       );
-      // انتظار وصول بيانات المستودع التجريبي ثم رسم إطار أخير.
+      // Wait for the mock repository data to arrive, then draw a final frame.
       await tester.pump(const Duration(milliseconds: 500));
       await tester.pump();
-      // انتظار اكتمال تحميل خطوط Google Fonts ثم رسم إطار أخير؛ بدون
-      // ذلك تصل رسالة تغيّر خطوط النظام بعد إغلاق الشاشة فيفشل
-      // الاختبار بخطأ «animation still running after dispose».
+      // Wait for Google Fonts to finish loading, then draw a final frame;
+      // otherwise the system-fonts-changed message arrives after the screen
+      // is closed and the test fails with 'animation still running after dispose'.
       await tester.runAsync(() => GoogleFonts.pendingFonts());
       await tester.pump();
 
-      // عنوان الفريم ووصفه.
+      // The frame title and its description.
       expect(find.text('أنت هنا: لوحة تدريبك'), findsOneWidget);
       expect(
         find.text('خطوتك التالية في الأعلى، وأرقامك تحتها بمعنى كل رقم'),
         findsOneWidget,
       );
-      // الكارت الأبيض الطويل: الرقم الضخم والدوائر وشريطا التقدم.
+      // The long white card: the huge number, the circles, and the two progress bars.
       expect(find.text('مسائل حللتها وقُبلت'), findsOneWidget);
       expect(find.text('128'), findsOneWidget);
       expect(find.text('+12%'), findsOneWidget);
       expect(find.text('64'), findsOneWidget);
       expect(find.text('41'), findsOneWidget);
       expect(find.text('23'), findsOneWidget);
-      // الكارتان الصغيران والكارت الأسود.
+      // The two small cards and the black card.
       expect(find.text('أسرع حل مقبول'), findsOneWidget);
       expect(find.text('0.42s'), findsOneWidget);
       expect(find.text('دقة تسليماتك'), findsOneWidget);
@@ -58,7 +58,7 @@ void main() {
       expect(find.text('تحليل الأداء'), findsOneWidget);
       expect(find.text('85%'), findsOneWidget);
       expect(find.text('7h 15m'), findsOneWidget);
-      // بانر الجلسة القادمة وزر المحاكاة.
+      // The next-session banner and the simulation button.
       expect(find.text('خطوتك التالية الآن'), findsOneWidget);
       expect(find.text('اليوم 7 مساءً'), findsOneWidget);
       expect(find.text('افتح مسألة اليوم'), findsOneWidget);

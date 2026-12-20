@@ -1,5 +1,5 @@
-// زرّا Slovac الأساسيان على شكل كبسولة: أساسي ليموني وثانوي بإطار.
-// استخدمهما بدل بناء أزرار جديدة في الشاشات حتى يظل الشكل موحّدًا.
+// Slovac's two main pill-shaped buttons: primary lime and secondary outlined.
+// Use them instead of building new buttons in screens so the look stays unified.
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -7,8 +7,8 @@ import 'package:google_fonts/google_fonts.dart';
 import '../theme/app_colors.dart';
 
 /// Lime pill primary action. One per card/screen section.
-/// زر الإجراء الأساسي بالليموني على شكل كبسولة.
-/// يُفضَّل زر أساسي واحد فقط في كل بطاقة أو قسم حتى يظل الإجراء الأهم واضحًا.
+/// The primary lime action button, pill-shaped.
+/// Prefer only one primary button per card or section so the most important action stays clear.
 class PrimaryButton extends StatelessWidget {
   const PrimaryButton({
     super.key,
@@ -22,21 +22,21 @@ class PrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
-  // expanded يجعل الزر بعرض الحاوية كاملًا (مفيد في النماذج وعلى الموبايل)،
-  // وبدونه يأخذ الزر عرض محتواه فقط.
+  // expanded makes the button span the full container width (useful in forms and
+  // on mobile); without it, the button takes only its content width.
   final bool expanded;
-  // أثناء التحميل يتعطّل الزر ويظهر مؤشر دوران بدل النص حتى لا يُضغط مرتين.
+  // While loading, the button is disabled and shows a spinner instead of text so it is not tapped twice.
   final bool loading;
 
   @override
   Widget build(BuildContext context) {
     final button = FilledButton(
-      // تمرير null يعطّل الزر في فلاتر؛ نستغل ذلك أثناء التحميل.
+      // Passing null disables a button in Flutter; we use that while loading.
       onPressed: loading ? null : onPressed,
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.lime,
         foregroundColor: AppColors.onLime,
-        // لون أبهت قليلًا عند التعطيل حتى يبدو الزر غير متاح دون أن يختفي.
+        // A slightly duller color when disabled, so the button looks unavailable without disappearing.
         disabledBackgroundColor: AppColors.lime.withValues(alpha: 0.55),
         padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 18),
         shape: const StadiumBorder(),
@@ -45,7 +45,7 @@ class PrimaryButton extends StatelessWidget {
           fontWeight: FontWeight.w700,
         ),
       ),
-      // المحتوى: مؤشر تحميل أثناء الانتظار، أو أيقونة اختيارية يليها نص الزر.
+      // Content: a loading indicator while waiting, or an optional icon followed by the button text.
       child: loading
           ? const SizedBox(
               width: 22,
@@ -67,13 +67,13 @@ class PrimaryButton extends StatelessWidget {
               ],
             ),
     );
-    // التمدّد اختياري كما شرحنا عند تعريف expanded أعلاه.
+    // Expansion is optional, as explained at the expanded definition above.
     return expanded ? SizedBox(width: double.infinity, child: button) : button;
   }
 }
 
 /// Outlined pill secondary action.
-/// زر إجراء ثانوي بإطار على شكل كبسولة، للخيارات الأقل أهمية بجانب الأساسي.
+/// A secondary outlined pill action button, for less important options beside the primary.
 class SecondaryButton extends StatelessWidget {
   const SecondaryButton({
     super.key,
@@ -93,7 +93,7 @@ class SecondaryButton extends StatelessWidget {
     final button = OutlinedButton(
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
-        // ألوانه تتبع الثيم (نص وإطار شبه شفاف) فيعمل في الوضعين الفاتح والداكن.
+        // Its colors follow the theme (semi-transparent text and border), so it works in both modes.
         foregroundColor: context.text,
         side: BorderSide(color: context.subText.withValues(alpha: 0.45)),
         padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 18),

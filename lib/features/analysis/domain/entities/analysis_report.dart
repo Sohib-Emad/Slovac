@@ -1,40 +1,40 @@
-// كيانات بيانات شاشة تحليل الأداء (Analysis).
+// Data entities for the performance-analysis screen (Analysis).
 //
-// تصف هذه الكلاسات شكل التقرير الذي ترسمه الشاشة كما في فريم Figma
-// «05 Analysis — Miron Amgad»: أربعة كروت إحصائية صغيرة، وشبكة نشاط
-// آخر 8 أسابيع، وأشرطة قوة الموضوعات، وبانر الخلاصة الأسود.
-// التقرير يُبنى لفترة زمنية يختارها المتدرّب (أسبوع أو شهر أو الكل)،
-// وأرقام فترة «شهر» هي أرقام الفريم نفسها.
+// These classes describe the shape of the report the screen draws as in the Figma frame
+// "05 Analysis — Miron Amgad": four small statistic cards, a last-8-weeks activity
+// grid, topic-strength bars, and the black summary banner.
+// The report is built for a time period the trainee chooses (week, month, or all),
+// and the "month" period's numbers are the frame's own numbers.
 
 import 'package:equatable/equatable.dart';
 
-/// الفترة الزمنية التي يُحسب تقرير التحليل عنها.
+/// The time period the analysis report is computed for.
 enum AnalysisPeriod {
-  /// آخر أسبوع.
+  /// The last week.
   week,
 
-  /// آخر شهر، وهي الفترة الافتراضية وأرقامها أرقام فريم Figma.
+  /// The last month, the default period whose numbers are the Figma frame numbers.
   month,
 
-  /// كل محاولات المتدرّب منذ بدء التدريب.
+  /// All the trainee's attempts since training began.
   all,
 }
 
-/// قوة المتدرّب في موضوع واحد كما تظهر في أشرطة «قوتك حسب الموضوع».
+/// The trainee's strength in one topic as shown in the "Your strength by topic" bars.
 class AnalysisTopic extends Equatable {
   const AnalysisTopic({required this.name, required this.score});
 
-  /// اسم الموضوع بالإنجليزية كما هو متعارف عليه في مسائل ICPC.
+  /// Topic name in English as commonly used in ICPC problems.
   final String name;
 
-  /// نسبة إتقان الموضوع من صفر إلى مئة، وهي طول الشريط ونسبته المعروضة.
+  /// Topic mastery percentage from zero to one hundred; it is the bar length and its displayed percentage.
   final int score;
 
   @override
   List<Object?> get props => [name, score];
 }
 
-/// تقرير تحليل الأداء الكامل لفترة واحدة، ويغذي كل كروت الشاشة.
+/// The full performance-analysis report for one period, feeding all the screen cards.
 class AnalysisReport extends Equatable {
   const AnalysisReport({
     required this.attemptsCount,
@@ -50,40 +50,40 @@ class AnalysisReport extends Equatable {
     required this.summary,
   });
 
-  /// عدد المحاولات التي بُني عليها التقرير، ويظهر في وصف الشاشة
-  /// بصيغة «تقرير مبني على آخر 42 محاولة».
+  /// Number of attempts the report is built on, shown in the screen description
+  /// in the form "Report based on the last 42 attempts".
   final int attemptsCount;
 
-  /// اسم أقوى موضوع عند المتدرّب، وهو قيمة كارت «أقوى موضوع».
+  /// Name of the trainee's strongest topic, the value of the "Strongest topic" card.
   final String strongestTopic;
 
-  /// نسبة إتقان أقوى موضوع، وتظهر في شارة الكارت الليمونية.
+  /// Strongest topic's mastery percentage, shown in the card's lime badge.
   final int strongestScore;
 
-  /// متوسط زمن حل المسألة بالدقائق، ويظهر بصيغة «24m».
+  /// Average problem solve time in minutes, shown in "24m" format.
   final int averageMinutes;
 
-  /// متوسط عدد المحاولات لكل مسألة (مثل 1.8).
+  /// Average number of attempts per problem (e.g. 1.8).
   final double averageAttempts;
 
-  /// نسبة قبول الحلول بالنسبة المئوية، وهي قيمة كارت «نسبة القبول».
+  /// Solution acceptance rate as a percentage, the value of the "Acceptance rate" card.
   final int acceptanceRate;
 
-  /// نسبة تحسّن القبول مقارنة بالفترة السابقة، وتظهر في شارة «+6%».
+  /// Acceptance improvement percentage compared with the previous period, shown in a "+6%" badge.
   final int acceptanceDeltaPercent;
 
-  /// طول سلسلة أيام التدريب المتواصلة، وتظهر في كبسولة «سلسلة 12 يوم».
+  /// Length of the continuous training-day streak, shown in a "12-day streak" pill.
   final int streakDays;
 
-  /// مستويات نشاط آخر 8 أسابيع لشبكة النقاط: 56 قيمة (8 أسابيع في
-  /// 7 أيام) كل منها بين صفر وثلاثة، وكلما زاد المستوى اشتدّ لون
-  /// النقطة اللافندر. الترتيب أسبوعًا بعد أسبوع من الأقدم إلى الأحدث.
+  /// Last-8-weeks activity levels for the dot grid: 56 values (8 weeks by
+  /// 7 days), each between zero and three; the higher the level, the stronger the lavender
+  /// dot color. Order is week by week from oldest to newest.
   final List<int> activityLevels;
 
-  /// قوة الموضوعات الخمسة بترتيب ظهور أشرطتها في الفريم.
+  /// Strength of the five topics in the order their bars appear in the frame.
   final List<AnalysisTopic> topics;
 
-  /// نص الخلاصة في البانر الأسود أسفل الشاشة.
+  /// Summary text in the black banner at the bottom of the screen.
   final String summary;
 
   @override

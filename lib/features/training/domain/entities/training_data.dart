@@ -1,22 +1,22 @@
-// كيانات خطة التدريب: جلسات الأسبوع وإحصاءات الالتزام والتركيز.
-// هذه الكيانات مستقلة عن شكل العرض، وتملأها طبقة البيانات (تجريبية
-// حاليًا) لتعرضها الشاشة كما هي في فريم Figma «08 Training».
+// Training-plan entities: the week's sessions and adherence/focus statistics.
+// These entities are independent of display shape, filled by the data layer (mock
+// currently) for the screen to show as in the Figma frame "08 Training".
 
 import 'package:equatable/equatable.dart';
 
-/// حالة جلسة تدريب واحدة داخل أسبوع الخطة.
+/// Status of one training session within the plan week.
 enum TrainingSessionStatus {
-  /// جلسة منجزة، وتظهر بكبسولة «تم».
+  /// Completed session, shown with a "Done" pill.
   done,
 
-  /// جلسة اليوم الحالي، وتُميَّز بخلفية فاتحة وكبسولة ليمونية «اليوم».
+  /// Today's session, highlighted with a light background and a lime "Today" pill.
   today,
 
-  /// جلسة قادمة لم يحن وقتها، وتظهر بكبسولة «التالي».
+  /// Upcoming session whose time has not come, shown with a "Next" pill.
   upcoming,
 }
 
-/// جلسة تدريب واحدة في خطة الأسبوع: اليوم ووصف المهمة وحالتها.
+/// One training session in the week plan: the day, task description, and status.
 class TrainingSession extends Equatable {
   const TrainingSession({
     required this.day,
@@ -24,21 +24,21 @@ class TrainingSession extends Equatable {
     required this.status,
   });
 
-  /// اسم اليوم بالعربية، مثل «السبت».
+  /// Day name in Arabic, e.g. "Saturday".
   final String day;
 
-  /// وصف المهمة، مثل «شرح بصري + 3 مسائل — DP».
+  /// Task description, e.g. "Visual explanation + 3 problems — DP".
   final String task;
 
-  /// حالة الجلسة: منجزة أو اليوم أو قادمة.
+  /// Session status: completed, today, or upcoming.
   final TrainingSessionStatus status;
 
   @override
   List<Object?> get props => [day, task, status];
 }
 
-/// بيانات خطة التدريب كاملة كما تعرضها الشاشة: جلسات الأسبوع
-/// وإحصاءات الالتزام وساعات الأسبوع وموضوع التركيز.
+/// Full training-plan data as the screen shows it: the week's sessions
+/// and adherence statistics, week hours, and focus topic.
 class TrainingPlanData extends Equatable {
   const TrainingPlanData({
     required this.weekLabel,
@@ -51,28 +51,28 @@ class TrainingPlanData extends Equatable {
     required this.focusProgress,
   });
 
-  /// تسمية الأسبوع الحالي، مثل «أسبوع 4».
+  /// Current week label, e.g. "Week 4".
   final String weekLabel;
 
-  /// جلسات الأسبوع مرتبة من أول يوم لآخر يوم.
+  /// Week sessions ordered from first day to last day.
   final List<TrainingSession> sessions;
 
-  /// نسبة الالتزام بالخطة (0–100).
+  /// Plan adherence percentage (0-100).
   final int commitmentPercent;
 
-  /// مقدار تحسّن الالتزام عن الأسبوع الماضي بالنقاط المئوية.
+  /// Amount adherence improved over last week, in percentage points.
   final int commitmentDeltaPercent;
 
-  /// ساعات التدريب المنجزة هذا الأسبوع.
+  /// Training hours completed this week.
   final double hoursDone;
 
-  /// هدف ساعات التدريب لهذا الأسبوع.
+  /// Training-hours goal for this week.
   final double hoursGoal;
 
-  /// موضوع التركيز الحالي، وهو أضعف موضوع عند المتدرب.
+  /// Current focus topic, the trainee's weakest topic.
   final String focusTopic;
 
-  /// تقدّم إتقان موضوع التركيز بين 0 و1، ويُرسم شريطًا بنفسجيًا.
+  /// Focus-topic mastery progress between 0 and 1, drawn as a violet bar.
   final double focusProgress;
 
   @override

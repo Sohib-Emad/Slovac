@@ -1,15 +1,15 @@
-// دروس مسار التعلم وتقدم المستخدم من Supabase.
+// Learning-path lessons and user progress from Supabase.
 //
-// الدروس مقروءة للجميع ولا تُكتب من العميل، والتقدم في جدول
-// lesson_progress بسياسة RLS مالك فقط: كل مستخدم يرى ويكتب
-// تقدمه وحده. لا محتوى تجريبي عند فشل الشبكة؛ الخطأ يصل للشاشة.
+// Lessons are readable by everyone and not written from the client, and progress is in the
+// lesson_progress table with an owner-only RLS policy: each user sees and writes
+// only their own progress. No mock content on network failure; the error reaches the screen.
 
 import '../../../../core/supabase/supabase_config.dart';
 import '../../../problem_statement/domain/entities/problem_statement.dart';
 import '../../domain/entities/learning_lesson.dart';
 import '../../domain/repositories/learning_repository.dart';
 
-/// مصدر مسار التعلم الحقيقي من قاعدة البيانات فقط.
+/// Real learning-path source backed only by the database.
 class SupabaseLearningRepository implements LearningRepository {
   const SupabaseLearningRepository();
 
@@ -49,7 +49,7 @@ class SupabaseLearningRepository implements LearningRepository {
     if (userId == null) {
       throw StateError('سجّل دخولك لحفظ تقدمك');
     }
-    // upsert على المفتاح المركب: إعادة الدرس تحدّث نتيجته ولا تكرره.
+    // Upsert on the composite key: redoing a lesson updates its result instead of duplicating it.
     await SupabaseConfig.client.from('lesson_progress').upsert({
       'user_id': userId,
       'lesson_slug': slug,
@@ -69,7 +69,7 @@ class SupabaseLearningRepository implements LearningRepository {
     if (userId == null) {
       throw StateError('سجّل دخولك لحفظ تقدمك');
     }
-    // upsert على المفتاح المركب: إتمام التدريب يُحفظ مع تقدم الدرس.
+    // Upsert on the composite key: practice completion is saved with the lesson progress.
     await SupabaseConfig.client.from('lesson_progress').upsert({
       'user_id': userId,
       'lesson_slug': slug,
@@ -104,13 +104,13 @@ class SupabaseLearningRepository implements LearningRepository {
     if (userId == null) {
       throw StateError('سجّل دخولك لحفظ لغتك المختارة');
     }
-    // سياسة RLS على profiles مالك فقط: كل مستخدم يعدّل بروفايله وحده.
+    // RLS policy on profiles is owner-only: each user edits only their own profile.
     await SupabaseConfig.client
         .from('profiles')
         .update({'preferred_language': language.dbValue}).eq('id', userId);
   }
 
-  // تحويل صف الدرس من قاعدة البيانات إلى كيان الشاشة.
+  // Converts a lesson row from the database into a screen entity.
   LearningLesson _parseLesson(Map<String, dynamic> row) {
     final frames = <ExplanationFrame>[];
     for (final raw in (row['frames'] as List? ?? const [])) {

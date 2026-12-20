@@ -1,9 +1,9 @@
-// شاشة الفريق والكوتش، منفَّذة على فريم Figma «09 Team — Haneen».
+// Team and coach screen, implemented from the Figma frame "09 Team — Haneen".
 //
-// التخطيط كما في الفريم: هيكل التطبيق المشترك، ثم صف فيه كارت أسود
-// لدعوة الطلاب يمينًا وكارت أبيض بجدول الأعضاء يسارًا، وأسفلًا شريط
-// ليموني عريض بتنبيه للكوتش وزر جدولة جلسة المراجعة. على الشاشات
-// الضيقة تترتب الكروت عموديًا بنفس الترتيب.
+// Layout as in the frame: the shared app scaffold, then a row with a black card
+// for inviting students on the right and a white card with the members table on the left, and below, a wide
+// lime bar with a coach alert and a button to schedule the review session. On narrow
+// screens the cards stack vertically in the same order.
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -19,13 +19,13 @@ import '../../domain/entities/team_student.dart';
 import '../cubit/team_cubit.dart';
 import '../../domain/repositories/team_repository.dart';
 
-/// نقطة دخول شاشة الفريق: تنشئ الـ Cubit بالمستودع التجريبي
-/// وتبدأ تحميل الأعضاء فور فتح الشاشة.
+/// Team screen entry point: creates the Cubit with the mock repository
+/// and starts loading members as soon as the screen opens.
 class TeamPage extends StatelessWidget {
   const TeamPage({super.key, this.repository});
 
-  /// مصدر البيانات؛ null يعني مستودع Supabase الحقيقي،
-  /// والتيستات تمرّر مستودعها التجريبي هنا.
+  /// Data source; null means the real Supabase repository,
+  /// and tests pass their mock repository here.
   final TeamRepository? repository;
 
   @override
@@ -37,15 +37,15 @@ class TeamPage extends StatelessWidget {
       );
 }
 
-/// جسم الشاشة داخل هيكل التطبيق المشترك، مع شريط رسائل سفلي
-/// لتأكيد نسخ الرابط وجدولة الجلسة.
+/// Screen body inside the shared app scaffold, with a bottom message bar
+/// to confirm link copying and session scheduling.
 class _TeamView extends StatelessWidget {
   const _TeamView();
 
   @override
   Widget build(BuildContext context) {
     return BlocListener<TeamCubit, TeamState>(
-      // الرسالة تظهر مرة واحدة عند تغيّرها، لا مع كل إعادة بناء.
+      // The message appears once when it changes, not with every rebuild.
       listenWhen: (before, after) =>
           before.message != after.message && after.message != null,
       listener: (context, state) => ScaffoldMessenger.of(context).showSnackBar(
@@ -87,8 +87,8 @@ class _TeamView extends StatelessWidget {
                     ],
                   );
                 }
-                // في RTL أول عنصر يظهر يمينًا: كارت الدعوة الأسود يمينًا
-                // كما في الفريم، وجدول الأعضاء الأوسع يسارًا.
+                // In RTL the first element appears on the right: the black invite card on the right
+                // as in the frame, and the wider members table on the left.
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -113,7 +113,7 @@ class _TeamView extends StatelessWidget {
   }
 }
 
-/// الكارت الأسود لدعوة الطلاب: رابط الدعوة وزر نسخه وقاعدة الخصوصية.
+/// Black student-invite card: the invite link, its copy button, and the privacy rule.
 class _InviteCard extends StatelessWidget {
   const _InviteCard();
 
@@ -139,7 +139,7 @@ class _InviteCard extends StatelessWidget {
             style: TextStyle(color: Colors.white70, height: 1.5),
           ),
           const SizedBox(height: 20),
-          // حقل داكن يعرض رابط الدعوة بالليموني واتجاه LTR.
+          // Dark field showing the invite link in lime and LTR direction.
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
             decoration: BoxDecoration(
@@ -160,7 +160,7 @@ class _InviteCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           FilledButton(
-            // النسخ الفعلي للحافظة هنا في الواجهة، والـ Cubit يؤكد برسالة.
+            // The actual clipboard copy is here in the UI, and the Cubit confirms with a message.
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: cubit.inviteLink));
               cubit.inviteLinkCopied();
@@ -199,7 +199,7 @@ class _InviteCard extends StatelessWidget {
   }
 }
 
-/// الكارت الأبيض بجدول أعضاء الفريق: الطالب، الخطة، متأخر في، آخر نشاط.
+/// White card with the team members table: student, plan, lagging in, last activity.
 class _MembersTable extends StatelessWidget {
   const _MembersTable({required this.students});
 
@@ -219,7 +219,7 @@ class _MembersTable extends StatelessWidget {
   }
 }
 
-/// صف عناوين أعمدة الجدول الأربعة كما في الفريم.
+/// Row of the table's four column headings as in the frame.
 class _HeaderRow extends StatelessWidget {
   const _HeaderRow();
 
@@ -253,14 +253,14 @@ class _HeaderRow extends StatelessWidget {
   }
 }
 
-/// صف عضو واحد: أفاتار واسم وشريط تقدم، ثم النسبة وكبسولة الموضوع
-/// المتأخر فيه وآخر نشاط.
+/// One member row: avatar, name, and progress bar, then the percentage, the lagging-topic
+/// pill, and last activity.
 class _StudentRow extends StatelessWidget {
   const _StudentRow({required this.student});
 
   final TeamStudent student;
 
-  /// لون شريط التقدم بحسب حالة العضو كما حددتها البيانات.
+  /// Progress-bar color according to the member's state as defined by the data.
   Color get _barColor => switch (student.progressTone) {
         TeamProgressTone.lime => AppColors.lime,
         TeamProgressTone.lavender => AppColors.lavenderDeep,
@@ -276,7 +276,7 @@ class _StudentRow extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // عمود الطالب: أفاتار بالحرف الأول، والاسم وشريط التقدم بجانبه.
+          // Student column: avatar with the first letter, with the name and progress bar beside it.
           Expanded(
             flex: 4,
             child: Row(
@@ -319,7 +319,7 @@ class _StudentRow extends StatelessWidget {
               ],
             ),
           ),
-          // عمود الخطة: نسبة الإنجاز رقمًا واضحًا.
+          // Plan column: completion percentage as a clear number.
           Expanded(
             flex: 2,
             child: Directionality(
@@ -334,7 +334,7 @@ class _StudentRow extends StatelessWidget {
               ),
             ),
           ),
-          // عمود «متأخر في»: كبسولة بالموضوع أو شرطة عند عدم التأخر.
+          // "Lagging in" column: a pill with the topic, or a dash when not lagging.
           Expanded(
             flex: 2,
             child: Center(
@@ -362,7 +362,7 @@ class _StudentRow extends StatelessWidget {
                     ),
             ),
           ),
-          // عمود آخر نشاط بصيغة عربية قصيرة.
+          // Last-activity column in short Arabic form.
           Expanded(
             flex: 2,
             child: Text(
@@ -377,7 +377,7 @@ class _StudentRow extends StatelessWidget {
   }
 }
 
-/// الشريط الليموني العريض أسفل الشاشة: تنبيه للكوتش وزر جدولة الجلسة.
+/// The wide lime bar at the bottom of the screen: a coach alert and the session-scheduling button.
 class _CoachAlert extends StatelessWidget {
   const _CoachAlert();
 
@@ -432,7 +432,7 @@ class _CoachAlert extends StatelessWidget {
               children: [text, const SizedBox(height: 16), button],
             );
           }
-          // الزر الأسود في الطرف المقابل للنص كما في الفريم.
+          // The black button at the opposite end from the text as in the frame.
           return Row(
             children: [
               Expanded(child: text),

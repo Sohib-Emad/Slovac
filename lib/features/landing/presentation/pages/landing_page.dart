@@ -1,20 +1,20 @@
 // =============================================================================
-// صفحة الهبوط (Landing) لمنصة Slovac — مطابقة لفريم Figma
+// Landing page for the Slovac platform — matching the Figma frame
 // «10 Landing — Sohib» (1440×5360).
 // -----------------------------------------------------------------------------
-// صفحة عربية RTL طويلة قابلة للتمرير، أقسامها بالترتيب كما في الفريم:
-// هيدر أسود كبسولة، هيرو بعنوان ضخم وكارت شرح بصري (دوائر متداخلة
-// وأعمدة)، أرقام وكبسولات موضوعات، المميزات الست، بانل أسود «إزاي
-// Slovac بيشتغل؟»، قسم الشرح البصري مع كارت كود، شريط أرقام ليموني،
-// الكوتش والفريق، الأسئلة الشائعة، دعوة أخيرة سوداء، ثم فوتر أسود.
+// A long scrollable Arabic RTL page; its sections in order as in the frame:
+// a black pill header, a hero with a huge title and a visual-explanation card (overlapping circles
+// and columns), numbers and topic pills, the six features, a black "How does
+// Slovac work?" panel, the visual-explanation section with a code card, a lime numbers strip,
+// coach and team, FAQs, a final black call to action, then a black footer.
 //
-// الألوان هنا مأخوذة حرفيًا من فريم Figma (ليموني #D9F24F ولافندر
-// #B9B0F2 وبنفسجي #7C6FE0...)، وهي تختلف قليلًا عن رموز التطبيق
-// العامة، فعُرّفت محليًا في هذا الملف حتى لا تتأثر باقي الشاشات.
+// The colors here are taken literally from the Figma frame (lime #D9F24F, lavender
+// #B9B0F2, violet #7C6FE0, ...), and differ slightly from the app's general
+// tokens, so they are defined locally in this file so the other screens are unaffected.
 //
-// التجاوب: العرض 900 فأكثر تخطيط واسع كما في الفريم، وأقل من 640
-// جوال (عمود واحد وخطوط أصغر، يناسب 390)، وبينهما تخطيط متوسط.
-// المحتوى نفسه لا يتغيّر؛ تتغيّر فقط طريقة ترتيبه وعدد الأعمدة.
+// Responsiveness: width 900+ is the wide layout as in the frame, below 640 is
+// mobile (one column and smaller fonts, fitting 390), and between them a medium layout.
+// The content itself does not change; only its arrangement and column count change.
 // =============================================================================
 
 import 'dart:async';
@@ -28,32 +28,32 @@ import 'package:slovac/core/widgets/slovac_logo.dart';
 import 'package:slovac/features/problem_statement/domain/entities/problem_statement.dart';
 import 'package:slovac/features/problem_statement/presentation/widgets/visual_scene_view.dart';
 
-// ألوان فريم Figma حرفيًا، معرّفة محليًا لهذه الصفحة فقط.
-const Color _bg = Color(0xFFE9E9E7); // خلفية الصفحة رمادية فاتحة.
-const Color _ink = Color(0xFF151515); // الأسود الأساسي للنصوص والبانلات.
-const Color _lime = Color(0xFFD9F24F); // الليموني الأساسي في الهوية.
-const Color _lavender = Color(0xFFB9B0F2); // اللافندر الثانوي.
-const Color _violet = Color(0xFF7C6FE0); // بنفسجي التسميات الصغيرة.
-const Color _gray = Color(0xFF6B7280); // رمادي النصوص الشارحة.
-const Color _gray2 = Color(0xFF6F6F6F); // رمادي ثانٍ أفتح قليلًا.
-const Color _gray3 = Color(0xFF9AA0AA); // رمادي باهت للفواصل والتفاصيل.
-const Color _darkPill = Color(0xFF2A2A2A); // كبسولة غامقة فوق الأسود.
+// Figma frame colors literally, defined locally for this page only.
+const Color _bg = Color(0xFFE9E9E7); // Page background: light gray.
+const Color _ink = Color(0xFF151515); // The primary black for text and panels.
+const Color _lime = Color(0xFFD9F24F); // The primary identity lime.
+const Color _lavender = Color(0xFFB9B0F2); // The secondary lavender.
+const Color _violet = Color(0xFF7C6FE0); // Violet for small labels.
+const Color _gray = Color(0xFF6B7280); // Gray for explanatory text.
+const Color _gray2 = Color(0xFF6F6F6F); // A second, slightly lighter gray.
+const Color _gray3 = Color(0xFF9AA0AA); // Pale gray for dividers and details.
+const Color _darkPill = Color(0xFF2A2A2A); // Dark pill over black.
 
-/// صفحة الهبوط العامة لمنصة Slovac، مطابقة لفريم Figma.
+/// Public landing page for the Slovac platform, matching the Figma frame.
 ///
-/// الصفحة عربية وRTL بالكامل (الاتجاه مضبوط من جذر التطبيق)، والأرقام
-/// والمصطلحات الإنجليزية داخل جزر LTR صريحة حتى لا يتلخبط ترتيبها.
+/// The page is fully Arabic and RTL (direction set from the app root), and numbers
+/// and English terms sit inside explicit LTR islands so their order is not scrambled.
 class LandingPage extends StatelessWidget {
   const LandingPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // نقاط التحوّل المتجاوبة: واسعة من 900، وجوال أقل من 640.
+    // Responsive breakpoints: wide from 900, mobile below 640.
     final double width = MediaQuery.sizeOf(context).width;
     final bool isWide = width >= 900;
     final bool isMobile = width < 640;
     final double pagePadding = isMobile ? 16 : 40;
-    // عرض المحتوى الفعلي بعد الحشوة، لحساب عرض بطاقات الشبكات بدقة.
+    // The actual content width after padding, to compute grid card widths accurately.
     final double contentWidth = math.min(width, 1360.0) - (pagePadding * 2);
     final double sectionGap = isMobile ? 56 : 96;
 
@@ -63,8 +63,8 @@ class LandingPage extends StatelessWidget {
         child: ListView(
           padding: EdgeInsets.zero,
           children: <Widget>[
-            // المحتوى محصور بعرض أقصى 1360 في المنتصف كفريم Figma،
-            // والفوتر وحده يمتد بعرض الشاشة كاملًا كما في الفريم.
+            // Content is capped at a maximum width of 1360 centered as in the Figma frame,
+            // and only the footer stretches the full screen width as in the frame.
             Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 1360),
@@ -117,10 +117,10 @@ class LandingPage extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// أدوات تنسيق مشتركة
+// Shared styling tools
 // -----------------------------------------------------------------------------
 
-/// نمط العناوين: خط Cairo بوزن عريض كما في الفريم.
+/// Heading style: Cairo font in a bold weight as in the frame.
 TextStyle _heading(double size, {Color color = _ink, double height = 1.2}) {
   return GoogleFonts.cairo(
     fontSize: size,
@@ -130,7 +130,7 @@ TextStyle _heading(double size, {Color color = _ink, double height = 1.2}) {
   );
 }
 
-/// نمط النصوص الشارحة: IBM Plex Sans Arabic بارتفاع سطر مريح.
+/// Explanatory-text style: IBM Plex Sans Arabic with a comfortable line height.
 TextStyle _body(
   double size, {
   Color color = _gray,
@@ -145,10 +145,10 @@ TextStyle _body(
   );
 }
 
-/// نمط التسميات الإنجليزية الصغيرة (eyebrow/tags): خط أحادي المسافة.
+/// Style for small English labels (eyebrow/tags): monospace font.
 TextStyle _mono(double size, {Color color = _violet}) {
-  // Cairo بوزن عريض وتباعد حروف يعطي إحساس التسمية التقنية
-  // دون الحاجة لخط إضافي يُحمّل من الإنترنت.
+  // Bold Cairo with letter spacing gives a technical-label feel
+  // without needing an extra font loaded from the internet.
   return GoogleFonts.cairo(
     fontSize: size,
     fontWeight: FontWeight.w700,
@@ -157,12 +157,12 @@ TextStyle _mono(double size, {Color color = _violet}) {
   );
 }
 
-/// تسمية قسم إنجليزية صغيرة على الطرف الأيسر كما في الفريم.
+/// Small English section label on the left edge as in the frame.
 class _Eyebrow extends StatelessWidget {
   const _Eyebrow(this.label, {this.onDark = false});
 
   final String label;
-  // على البانلات السوداء تكون التسمية ليمونية بدل البنفسجية.
+  // On black panels the label is lime instead of violet.
   final bool onDark;
 
   @override
@@ -177,7 +177,7 @@ class _Eyebrow extends StatelessWidget {
   }
 }
 
-/// ترويسة قسم: عنوان ووصف محاذيان يمينًا، والتسمية الإنجليزية يسارًا.
+/// Section header: title and description aligned right, English label on the left.
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({
     required this.eyebrow,
@@ -198,7 +198,7 @@ class _SectionHeader extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        // في RTL أول عنصر في الصف يظهر يمينًا: العنوان والوصف.
+        // In RTL the first element in the row appears on the right: the title and description.
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -236,7 +236,7 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
-/// زر كبسولة بلون وخلفية قابلين للضبط، يُستخدم في كل أقسام الصفحة.
+/// Pill button with adjustable color and background, used in every page section.
 class _PillButton extends StatelessWidget {
   const _PillButton({
     required this.label,
@@ -250,7 +250,7 @@ class _PillButton extends StatelessWidget {
   final Color background;
   final Color foreground;
   final VoidCallback onPressed;
-  // compact للأزرار الصغيرة داخل الهيدر.
+  // compact for the small buttons inside the header.
   final bool compact;
 
   @override
@@ -281,7 +281,7 @@ class _PillButton extends StatelessWidget {
   }
 }
 
-/// دائرة مرقّمة صغيرة تتناوب بين الليموني واللافندر كما في الفريم.
+/// Small numbered circle alternating between lime and lavender as in the frame.
 class _NumberCircle extends StatelessWidget {
   const _NumberCircle(this.label, {required this.lime, this.size = 46});
 
@@ -316,11 +316,11 @@ class _NumberCircle extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// الهيدر: شريط أسود كبسولة
+// Header: black pill bar
 // -----------------------------------------------------------------------------
 
-/// هيدر الصفحة: شريط أسود مدوّر الحواف داخل حواف الصفحة، الشعار
-/// والتنقّل يمينًا وزرّا الدخول والبدء يسارًا كما في الفريم.
+/// Page header: a black rounded bar inside the page edges, with the logo
+/// and navigation on the right and the sign-in and start buttons on the left as in the frame.
 class _Header extends StatelessWidget {
   const _Header({required this.isWide, required this.isMobile});
 
@@ -340,7 +340,7 @@ class _Header extends StatelessWidget {
       ),
       child: Row(
         children: <Widget>[
-          // الشعار: حرف S داخل مربع ليموني مدوّر وبجانبه اسم Slovac.
+          // Logo: the letter S inside a rounded lime square with the Slovac name beside it.
           Container(
             width: 38,
             height: 38,
@@ -364,8 +364,8 @@ class _Header extends StatelessWidget {
               ),
             ),
           ),
-          // روابط التنقّل تظهر على الشاشات الواسعة فقط حتى لا يزدحم
-          // الهيدر على الجوال؛ الأقسام نفسها موجودة في الفوتر.
+          // Navigation links appear only on wide screens so the header does not get crowded
+          // on mobile; the sections themselves are in the footer.
           if (isWide) ...<Widget>[
             const SizedBox(width: 40),
             _HeaderLink('المسائل', AppRoutes.problems),
@@ -374,7 +374,7 @@ class _Header extends StatelessWidget {
             _HeaderLink('الفريق', AppRoutes.team),
           ],
           const Spacer(),
-          // على الجوال تصغر حشوة الأزرار حتى يتسع الهيدر كله.
+          // On mobile the button padding shrinks so the whole header fits.
           _PillButton(
             label: 'تسجيل الدخول',
             background: _darkPill,
@@ -396,7 +396,7 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// رابط تنقّل نصي أبيض داخل الهيدر الأسود.
+/// White text navigation link inside the black header.
 class _HeaderLink extends StatelessWidget {
   const _HeaderLink(this.label, this.route);
 
@@ -416,11 +416,11 @@ class _HeaderLink extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// الهيرو: عنوان ضخم ووصف وأزرار
+// Hero: huge title, description, and buttons
 // -----------------------------------------------------------------------------
 
-/// قسم الهيرو: عنوان ضخم بسطرين محاذى يمينًا مع شريط ليموني سميك
-/// تحت نهاية السطر الثاني، ثم وصف وزرّا بدء كما في الفريم.
+/// Hero section: a huge two-line title aligned right with a thick lime bar
+/// under the end of the second line, then a description and two start buttons as in the frame.
 class _Hero extends StatelessWidget {
   const _Hero({required this.isMobile});
 
@@ -437,8 +437,8 @@ class _Hero extends StatelessWidget {
           style: _heading(titleSize, height: 1.25),
         ),
         const SizedBox(height: 14),
-        // الشريط الليموني السميك القصير تحت نهاية السطر الثاني من
-        // جهة اليسار كما في الفريم؛ محاذاته فيزيائية يسارًا عمدًا.
+        // The short thick lime bar under the end of the second line on
+        // the left side as in the frame; its alignment is intentionally physical left.
         Align(
           alignment: const Alignment(-0.32, 0),
           child: Container(
@@ -482,7 +482,7 @@ class _Hero extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 24),
-        // رحلة Slovac في سطر واحد مرقم: من النص المخيف لخطوتك الجاية.
+        // The Slovac journey in one numbered line: from the scary statement to your next step.
         Wrap(
           spacing: 10,
           runSpacing: 10,
@@ -530,12 +530,12 @@ class _Hero extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// كارت الشرح البصري: مشهد حي متحرك من مسألة حقيقية
+// Visual-explanation card: a live animated scene from a real problem
 // -----------------------------------------------------------------------------
 
-/// كارت الشرح البصري الأبيض الكبير أسفل الهيرو: مشهد حي متحرك من
-/// مسألة اختيار الأنشطة نفسها، يتنقل بين إطاراته تلقائيًا فيرى
-/// الزائر الفكرة تتحرك أمامه لا وصفًا لها.
+/// The large white visual-explanation card below the hero: a live animated scene from
+/// the activity-selection problem itself, cycling through its frames automatically so the visitor
+/// sees the idea moving in front of them, not a description of it.
 class _VisualCard extends StatefulWidget {
   const _VisualCard();
 
@@ -544,7 +544,7 @@ class _VisualCard extends StatefulWidget {
 }
 
 class _VisualCardState extends State<_VisualCard> {
-  /// إطارات مشهد الأنشطة: اختيار ورفض على خط الزمن خطوة خطوة.
+  /// Activity-scene frames: selecting and rejecting on the timeline step by step.
   static const _frames = <(Map<String, dynamic>, String)>[
     (
       {
@@ -637,7 +637,7 @@ class _VisualCardState extends State<_VisualCard> {
   @override
   void initState() {
     super.initState();
-    // المشهد يتحرك وحده كل ثانيتين حتى يرى الزائر الفكرة حية.
+    // The scene moves on its own every two seconds so the visitor sees the idea live.
     _timer = Timer.periodic(const Duration(seconds: 2), (_) {
       if (!mounted) return;
       setState(() => _index = (_index + 1) % _frames.length);
@@ -699,7 +699,7 @@ class _VisualCardState extends State<_VisualCard> {
   }
 }
 
-/// ترويسة كارت الشرح: العنوان يمينًا وكبسولة النتيجة الليمونية يسارًا.
+/// Explanation-card header: title on the right and the lime result pill on the left.
 class _VisualCardHeader extends StatelessWidget {
   const _VisualCardHeader();
 
@@ -735,11 +735,11 @@ class _VisualCardHeader extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// الأرقام وكبسولات الموضوعات
+// Numbers and topic pills
 // -----------------------------------------------------------------------------
 
-/// ثلاثة أرقام في المنتصف ثم صف كبسولات الموضوعات البيضاء بنقط
-/// ليمونية، كما في الفريم أسفل كارت الشرح البصري.
+/// Three numbers in the center, then a row of white topic pills with lime
+/// dots, as in the frame below the visual-explanation card.
 class _StatsAndTopics extends StatelessWidget {
   const _StatsAndTopics({required this.isMobile});
 
@@ -771,8 +771,8 @@ class _StatsAndTopics extends StatelessWidget {
           ],
         ),
         SizedBox(height: isMobile ? 28 : 40),
-        // كبسولات الموضوعات؛ Wrap يلفّها لصف ثانٍ على العروض
-        // الضيقة، وكل كبسولة بسطر واحد لا ينكسر.
+        // Topic pills; Wrap wraps them to a second row on narrow
+        // widths, and each pill is a single unbroken line.
         Wrap(
           alignment: WrapAlignment.center,
           spacing: 12,
@@ -786,7 +786,7 @@ class _StatsAndTopics extends StatelessWidget {
   }
 }
 
-/// رقم ضخم ووصفه تحته، في صف أرقام الهيرو.
+/// A huge number with its description below it, in the hero numbers row.
 class _HeroStat extends StatelessWidget {
   const _HeroStat({required this.number, required this.label});
 
@@ -809,7 +809,7 @@ class _HeroStat extends StatelessWidget {
   }
 }
 
-/// كبسولة موضوع بيضاء بنقطة ليمونية واسم الموضوع بالإنجليزية.
+/// White topic pill with a lime dot and the topic name in English.
 class _TopicPill extends StatelessWidget {
   const _TopicPill(this.label);
 
@@ -850,10 +850,10 @@ class _TopicPill extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// المميزات الست
+// The six features
 // -----------------------------------------------------------------------------
 
-/// بيانات بطاقة ميزة واحدة: رقمها وعنوانها ووصفها وتاجها الإنجليزي.
+/// Data for one feature card: its number, title, description, and English tag.
 class _Feature {
   const _Feature(this.number, this.title, this.description, this.tag);
 
@@ -863,8 +863,8 @@ class _Feature {
   final String tag;
 }
 
-/// قسم المميزات: ست بطاقات بيضاء في شبكة 3×2 على الواسعة،
-/// وعمودين على المتوسطة، وعمود واحد على الجوال.
+/// Features section: six white cards in a 3x2 grid on wide screens,
+/// two columns on medium, and one column on mobile.
 class _Features extends StatelessWidget {
   const _Features({
     required this.isWide,
@@ -922,8 +922,8 @@ class _Features extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // عدد الأعمدة حسب العرض، وعرض البطاقة محسوب من عرض المحتوى
-    // بعد خصم الفراغات حتى تتوزع الشبكة دون فيض.
+    // Column count by width, and card width computed from the content width
+    // after subtracting the gaps so the grid spreads without overflow.
     final int columns = isWide ? 3 : (isMobile ? 1 : 2);
     const double gap = 20;
     final double cardWidth = (contentWidth - gap * (columns - 1)) / columns;
@@ -948,7 +948,7 @@ class _Features extends StatelessWidget {
                 width: cardWidth,
                 child: _FeatureCard(
                   feature: _features[i],
-                  // الدوائر تتناوب ليموني/لافندر كما في الفريم.
+                  // Circles alternate lime/lavender as in the frame.
                   lime: i.isEven,
                 ),
               ),
@@ -959,8 +959,8 @@ class _Features extends StatelessWidget {
   }
 }
 
-/// بطاقة ميزة بيضاء: دائرة مرقّمة أعلى اليمين، وعنوان ووصف،
-/// وتاج إنجليزي صغير أسفل اليسار.
+/// White feature card: a numbered circle at the top right, a title and description,
+/// and a small English tag at the bottom left.
 class _FeatureCard extends StatelessWidget {
   const _FeatureCard({required this.feature, required this.lime});
 
@@ -984,7 +984,7 @@ class _FeatureCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(feature.description, style: _body(15)),
           const SizedBox(height: 22),
-          // التاج على الطرف الأيسر من البطاقة كما في الفريم.
+          // The tag is on the card's left edge as in the frame.
           Align(
             alignment: Alignment.centerLeft,
             child: Directionality(
@@ -999,10 +999,10 @@ class _FeatureCard extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// إزاي Slovac بيشتغل؟ — بانل أسود بخط زمني
+// How Slovac works — black panel with a timeline
 // -----------------------------------------------------------------------------
 
-/// بيانات خطوة واحدة في الخط الزمني: رقمها وعنوانها ووصفها.
+/// Data for one timeline step: its number, title, and description.
 class _Step {
   const _Step(this.number, this.title, this.description, this.lime);
 
@@ -1012,9 +1012,9 @@ class _Step {
   final bool lime;
 }
 
-/// بانل أسود مدوّر فيه أربع خطوات على خط زمني أفقي، ودائرة لافندر
-/// كبيرة تخرج من الركن العلوي الأيمن كما في الفريم. على الجوال
-/// تتحول الخطوات لقائمة عمودية.
+/// Rounded black panel with four steps on a horizontal timeline and a large lavender
+/// circle coming out of the top-right corner as in the frame. On mobile
+/// the steps turn into a vertical list.
 class _HowItWorks extends StatelessWidget {
   const _HowItWorks({required this.isWide, required this.isMobile});
 
@@ -1056,7 +1056,7 @@ class _HowItWorks extends StatelessWidget {
         color: _ink,
         child: Stack(
           children: <Widget>[
-            // دائرة لافندر ديكورية تخرج من الركن العلوي الأيمن.
+            // Decorative lavender circle coming out of the top-right corner.
             Positioned(
               right: -120,
               top: -150,
@@ -1082,7 +1082,7 @@ class _HowItWorks extends StatelessWidget {
                   ),
                   SizedBox(height: isMobile ? 32 : 52),
                   if (isWide)
-                    // خط زمني أفقي: خط رفيع خلف الدوائر المرقّمة.
+                    // Horizontal timeline: a thin line behind the numbered circles.
                     Stack(
                       children: <Widget>[
                         Positioned(
@@ -1119,7 +1119,7 @@ class _HowItWorks extends StatelessWidget {
   }
 }
 
-/// خطوة في الخط الزمني الأفقي: دائرة مرقّمة وعنوان ووصف تحتها.
+/// A step in the horizontal timeline: a numbered circle with a title and description below it.
 class _StepColumn extends StatelessWidget {
   const _StepColumn({required this.step});
 
@@ -1146,7 +1146,7 @@ class _StepColumn extends StatelessWidget {
   }
 }
 
-/// خطوة في القائمة العمودية على الجوال: دائرة بجانب النص.
+/// A step in the vertical mobile list: a circle beside the text.
 class _StepRow extends StatelessWidget {
   const _StepRow({required this.step});
 
@@ -1178,10 +1178,10 @@ class _StepRow extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// الشرح البصري: خطوات وكارت أعمدة وكارت كود
+// Visual explanation: steps, a columns card, and a code card
 // -----------------------------------------------------------------------------
 
-/// قسم الشرح البصري: عمود خطوات يمينًا، والمشهد الحي وتحته كارت كود يسارًا.
+/// Visual-explanation section: a steps column on the right, and the live scene with a code card below it on the left.
 class _VisualExplanation extends StatelessWidget {
   const _VisualExplanation({required this.isWide, required this.isMobile});
 
@@ -1242,7 +1242,7 @@ class _VisualExplanation extends StatelessWidget {
     final Widget visualColumn = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        // نفس المشهد الحي المتحرك، لا أعمدة زخرفية.
+        // The same live animated scene, not decorative columns.
         const _VisualCard(),
         const SizedBox(height: 16),
         const _CodeCard(),
@@ -1264,7 +1264,7 @@ class _VisualExplanation extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              // في RTL أول عمود يمينًا: كبسولات الخطوات.
+              // In RTL the first column is on the right: the step pills.
               Expanded(flex: 5, child: stepsColumn),
               const SizedBox(width: 28),
               Expanded(flex: 6, child: visualColumn),
@@ -1284,7 +1284,7 @@ class _VisualExplanation extends StatelessWidget {
   }
 }
 
-/// كارت الكود الأسود: سطرا كود بخط أحادي المسافة وليبل لغة لافندر.
+/// Black code card: two lines of code in a monospace font and a lavender language label.
 class _CodeCard extends StatelessWidget {
   const _CodeCard();
 
@@ -1299,7 +1299,7 @@ class _CodeCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          // الكود دائمًا LTR ومحاذى يسارًا كالمحررات.
+          // Code is always LTR and left-aligned like editors.
           Directionality(
             textDirection: TextDirection.ltr,
             child: Column(
@@ -1341,11 +1341,11 @@ class _CodeCard extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// شريط الأرقام الليموني
+// Lime numbers strip
 // -----------------------------------------------------------------------------
 
-/// بانل ليموني بعرض المحتوى فيه أربعة أرقام بفواصل رفيعة،
-/// ويتحول لشبكة 2×2 على الجوال.
+/// Lime panel at content width with four numbers separated by thin dividers,
+/// turning into a 2x2 grid on mobile.
 class _LimeStats extends StatelessWidget {
   const _LimeStats({required this.isMobile});
 
@@ -1400,7 +1400,7 @@ class _LimeStats extends StatelessWidget {
               children: <Widget>[
                 for (int i = 0; i < _stats.length; i++) ...<Widget>[
                   Expanded(child: stat(_stats[i])),
-                  // فاصل رفيع بين الأرقام ما عدا بعد الأخير.
+                  // Thin divider between the numbers except after the last one.
                   if (i < _stats.length - 1)
                     Container(
                       width: 1,
@@ -1415,10 +1415,10 @@ class _LimeStats extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// الكوتش والفريق
+// Coach and team
 // -----------------------------------------------------------------------------
 
-/// بيانات عضو فريق في كارت التقدم: اسمه ونسبته ولون شريط تقدمه.
+/// Data for a team member in the progress card: their name, percentage, and progress-bar color.
 class _Member {
   const _Member(this.name, this.percent, this.barColor, this.avatarColor);
 
@@ -1428,8 +1428,8 @@ class _Member {
   final Color avatarColor;
 }
 
-/// قسم الكوتش والفريق: كارت لافندر تسويقي يمينًا وكارت أبيض
-/// بتقدم أعضاء الفريق وأشرطة تقدمهم يسارًا كما في الفريم.
+/// Coach-and-team section: a lavender marketing card on the right and a white card
+/// with team members' progress and progress bars on the left as in the frame.
 class _CoachAndTeam extends StatelessWidget {
   const _CoachAndTeam({required this.isWide, required this.isMobile});
 
@@ -1506,13 +1506,13 @@ class _CoachAndTeam extends StatelessWidget {
         ),
         SizedBox(height: isMobile ? 28 : 44),
         if (isWide)
-          // IntrinsicHeight يجعل الكارتين بنفس الارتفاع داخل قائمة
-          // التمرير دون فرض ارتفاع لا نهائي على الصف.
+          // IntrinsicHeight makes both cards the same height inside the scroll
+          // list without imposing infinite height on the row.
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                // في RTL أول كارت يمينًا: الكارت اللافندر.
+                // In RTL the first card is on the right: the lavender card.
                 Expanded(child: lavenderCard),
                 const SizedBox(width: 24),
                 Expanded(child: progressCard),
@@ -1533,7 +1533,7 @@ class _CoachAndTeam extends StatelessWidget {
   }
 }
 
-/// صف عضو فريق: أفاتار ملون واسم يمينًا ونسبة يسارًا وشريط تقدم.
+/// Team-member row: colored avatar and name on the right, percentage on the left, and a progress bar.
 class _MemberRow extends StatelessWidget {
   const _MemberRow({required this.member});
 
@@ -1579,7 +1579,7 @@ class _MemberRow extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        // شريط التقدم يمتلئ من اليمين (بداية RTL) بنسبة العضو.
+        // The progress bar fills from the right (the RTL start) by the member's percentage.
         ClipRRect(
           borderRadius: BorderRadius.circular(999),
           child: Container(
@@ -1598,10 +1598,10 @@ class _MemberRow extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// الأسئلة الشائعة
+// Frequently asked questions
 // -----------------------------------------------------------------------------
 
-/// بيانات سؤال شائع: السؤال وجوابه.
+/// Data for a frequent question: the question and its answer.
 class _FaqItem {
   const _FaqItem(this.question, this.answer);
 
@@ -1609,7 +1609,7 @@ class _FaqItem {
   final String answer;
 }
 
-/// قسم الأسئلة الشائعة: ثلاث بطاقات بيضاء بدائرة «؟» متناوبة الألوان.
+/// FAQ section: three white cards with alternating-color "?" circles.
 class _Faq extends StatelessWidget {
   const _Faq({required this.isMobile});
 
@@ -1677,12 +1677,12 @@ class _Faq extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// الدعوة الأخيرة والفوتر
+// Final call to action and footer
 // -----------------------------------------------------------------------------
 
-/// بانل الدعوة الأخير الأسود: دائرة لافندر من الركن العلوي الأيمن
-/// فيها بادج الشعار، ونصف دائرة ليمونية من الأسفل يسارًا، وعنوان
-/// ووصف وزرّا بدء كما في الفريم.
+/// Final black call-to-action panel: a lavender circle from the top-right corner
+/// holding the logo badge, a lime semicircle from the bottom left, and a title,
+/// description, and two start buttons as in the frame.
 class _FinalCta extends StatelessWidget {
   const _FinalCta({required this.isMobile});
 
@@ -1696,7 +1696,7 @@ class _FinalCta extends StatelessWidget {
         color: _ink,
         child: Stack(
           children: <Widget>[
-            // دائرة لافندر تخرج من الركن العلوي الأيمن وبها بادج S.
+            // Lavender circle coming out of the top-right corner with the S badge in it.
             Positioned(
               right: -150,
               top: -160,
@@ -1722,7 +1722,7 @@ class _FinalCta extends StatelessWidget {
                 ),
               ),
             ),
-            // نصف دائرة ليمونية كبيرة تخرج من الأسفل يسارًا.
+            // Large lime semicircle coming out of the bottom left.
             Positioned(
               left: -110,
               bottom: -150,
@@ -1781,8 +1781,8 @@ class _FinalCta extends StatelessWidget {
   }
 }
 
-/// فوتر أسود بعرض الشاشة كاملًا: الشعار والوصف يمينًا، وثلاثة
-/// أعمدة روابط بعناوين ليمونية، وسطر حقوق صغير أسفل اليسار.
+/// Full-screen-width black footer: logo and description on the right, three
+/// link columns with lime headings, and a small copyright line at the bottom left.
 class _Footer extends StatelessWidget {
   const _Footer({required this.isWide, required this.isMobile});
 
@@ -1891,7 +1891,7 @@ class _Footer extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 44),
-              // سطر الحقوق أسفل اليسار كما في الفريم.
+              // Copyright line at the bottom left as in the frame.
               Align(
                 alignment: Alignment.centerLeft,
                 child: Directionality(
@@ -1910,7 +1910,7 @@ class _Footer extends StatelessWidget {
   }
 }
 
-/// عمود روابط في الفوتر: عنوان ليموني وروابط بيضاء تحته.
+/// Footer link column: a lime heading with white links below it.
 class _FooterColumn extends StatelessWidget {
   const _FooterColumn({required this.title, required this.links});
 

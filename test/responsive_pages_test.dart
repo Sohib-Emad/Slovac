@@ -1,9 +1,9 @@
-// اختبارات تجاوب: كل الشاشات المنشورة على مقاسات مختلفة دون فيض.
+// Responsiveness tests: every published screen at different sizes with no overflow.
 //
-// الهدف التأكد أن لا شاشة تفيض أو تُقصّ على مقاس Figma (1440×1024)
-// ولا على نافذة لابتوب أقصر (1280×720) ولا مقاس صغير (1024×600)
-// ولا هاتف (390×844)، بعد إصلاح فيض كارت Auth الأسود والشريط
-// الجانبي على النوافذ القصيرة.
+// The goal is to verify that no screen overflows or is clipped at the
+// Figma size (1440x1024), a shorter laptop window (1280x720), a small
+// size (1024x600), or a phone (390x844), after fixing the overflow of
+// the black Auth card and the sidebar on short windows.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';

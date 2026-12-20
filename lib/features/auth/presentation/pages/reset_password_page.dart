@@ -1,11 +1,11 @@
 // ==========================================================================
-// ملف: شاشة تعيين كلمة مرور جديدة
+// File: set-a-new-password screen
 // --------------------------------------------------------------------------
-// الغرض: الخطوة الثانية من استعادة كلمة المرور: إدخال الرمز المرسل
-// وكلمة مرور جديدة وتأكيدها مع شريط القوة وقائمة الشروط، بنفس شكل
-// فريم Figma (مع إصلاح تداخل العنوان والوصف الموجود في الفريم نفسه).
-// عند النجاح يعود المستخدم إلى تسجيل الدخول. التنفيذ الحالي تجريبي:
-// لا يقبل إلا الرمز 123456، لذلك يبقى حقل الكود رغم غيابه عن الفريم.
+// Purpose: the second step of password recovery: enter the sent code
+// and a new password with its confirmation, strength bar, and requirements list, matching
+// the Figma frame (fixing the title/description overlap present in the frame itself).
+// On success the user returns to sign in. The current implementation is a mock:
+// it accepts only the code 123456, so the code field stays despite its absence from the frame.
 // ==========================================================================
 
 import 'package:flutter/material.dart';
@@ -18,10 +18,10 @@ import '../../data/repositories/supabase_auth_repository.dart';
 import '../cubit/auth_cubit.dart';
 import '../widgets/auth_scaffold.dart';
 
-/// شاشة تعيين كلمة مرور جديدة بالرمز المرسل إلى البريد.
+/// Set-a-new-password screen using the code sent to the email.
 ///
-/// تنشئ [AuthCubit] خاصًا بها مع المستودع التجريبي؛ ولربط الخادم
-/// المصادقة حقيقية عبر SupabaseAuthRepository.
+/// Creates its own [AuthCubit] with the mock repository; to connect the server,
+/// authentication is real via SupabaseAuthRepository.
 class ResetPasswordPage extends StatelessWidget {
   const ResetPasswordPage({super.key});
 
@@ -34,7 +34,7 @@ class ResetPasswordPage extends StatelessWidget {
   }
 }
 
-// الجزء التفاعلي من الشاشة: النموذج وحالته المحلية (رسالة الخطأ).
+// The interactive part of the screen: the form and its local state (error message).
 class _ResetPasswordView extends StatefulWidget {
   const _ResetPasswordView();
 
@@ -57,10 +57,10 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
     super.dispose();
   }
 
-  // إرسال النموذج: أولًا التحقق من الحقول (رمز من 6 أرقام، وكلمة
-  // مرور جديدة 8 أحرف فأكثر وفيها رقم وحرف كبير، وتطابق تأكيدها
-  // معها)؛ فإن فشل أي تحقق ظهرت الرسالة تحت الحقل ولم يُرسل شيء.
-  // عندها نمسح الخطأ السابق ونطلب من الـ Cubit تغيير كلمة المرور.
+  // Submitting the form: first validate the fields (a 6-digit code, a new
+  // password of 8+ characters with a digit and an uppercase letter, and its confirmation
+  // matching it); if any check fails, the message appears under the field and nothing is sent.
+  // Then we clear the previous error and ask the Cubit to change the password.
   void _submit() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _errorMessage = null);
@@ -72,25 +72,25 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
 
   @override
   Widget build(BuildContext context) {
-    // الهيكل المشترك بنفس تخطيط Figma: الكارت الأسود بعنوانه ووصفه،
-    // وكارت النموذج بعنوان «إعادة تعيين كلمة المرور» دون تداخل.
+    // The shared scaffold with the same Figma layout: the black card with its title and description,
+    // and the form card titled "Reset password" without overlap.
     return AuthScaffold(
       heroTitle: 'كلمة مرور جديدة،\nوبداية جديدة.',
       heroSubtitle: 'اختار كلمة مرور قوية، وبعدها ارجع لخطتك وسباقك الجاي.',
       title: 'إعادة تعيين كلمة المرور',
       subtitle: 'اختار كلمة مرور من 8 أحرف على الأقل، وفيها رقم وحرف كبير.',
-      // BlocConsumer يجمع دورين: listener للآثار الجانبية (التنقل
-      // والرسائل المنبثقة) وbuilder لبناء النموذج حسب حالة التحميل،
-      // وlistenWhen يضمن ألا نتفاعل إلا مع نتيجة عملية هذه الشاشة.
+      // BlocConsumer combines two roles: listener for side effects (navigation
+      // and snackbars) and builder for building the form according to the loading state,
+      // and listenWhen ensures we only react to the result of this screen's operation.
       child: BlocConsumer<AuthCubit, AuthState>(
         listenWhen: (previous, current) =>
             current.action == AuthAction.resetPassword &&
             current.status != AuthStatus.loading,
         listener: (context, state) {
-          // عند النجاح: رسالة تأكيد ثم العودة إلى شاشة تسجيل الدخول
-          // ليجرّب المستخدم كلمة مروره الجديدة بنفسه. وعند الفشل (رمز
-          // خاطئ مثلًا): إظهار الخطأ في شريط أعلى النموذج ورسالة
-          // منبثقة معًا.
+          // On success: a confirmation message, then back to the sign-in screen
+          // so the user tries their new password themselves. On failure (a wrong code,
+          // for example): show the error in a banner above the form and a
+          // snackbar together.
           if (state.status == AuthStatus.success) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
@@ -108,21 +108,21 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
           }
         },
         builder: (context, state) {
-          // أثناء التحميل يُعطَّل زر الإرسال حتى لا تُرسل العملية مرتين.
+          // While loading, the submit button is disabled so the operation is not sent twice.
           final loading = state.isLoading;
           return Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // شريط الخطأ: يظهر فقط بعد محاولة فاشلة، ويحمل
-                // رسالة المستودع كما هي.
+                // Error banner: appears only after a failed attempt, and carries
+                // the repository message as-is.
                 if (_errorMessage != null) ...[
                   AuthErrorBanner(message: _errorMessage!),
                   const SizedBox(height: 18),
                 ],
-                // حقل الكود: غير موجود في فريم Figma، لكنه ضروري
-                // لعمل التدفق الحالي (الرمز التجريبي 123456).
+                // The code field: not in the Figma frame, but necessary
+                // for the current flow to work (the mock code is 123456).
                 AuthTextField(
                   label: 'كود إعادة التعيين',
                   hint: '123456',
@@ -143,7 +143,7 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
                   validator: validateNewPassword,
                 ),
                 const SizedBox(height: 16),
-                // شريط قوة كلمة المرور يتحدّث لحظيًّا أثناء الكتابة.
+                // The password-strength bar updates live while typing.
                 PasswordStrengthBar(controller: _passwordController),
                 const SizedBox(height: 18),
                 AuthTextField(
@@ -157,10 +157,10 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
                   onFieldSubmitted: (_) => _submit(),
                 ),
                 const SizedBox(height: 20),
-                // قائمة الشروط بعلامات صح تتحدّث مع الكتابة. الشرطان
-                // الأولان يُفحصان فعليًّا هنا؛ أما اختلافها عن كلمة
-                // المرور القديمة فلا يعرفه العميل، فيتحقق منه الخادم
-                // عند الحفظ، ويظهر هنا كمذكّرة تكتمل باكتمال الشرطين.
+                // Requirements list with checkmarks that update while typing. The first two
+                // requirements are actually checked here; as for differing from the old
+                // password, the client does not know it, so the server checks it
+                // on save, and it appears here as a reminder that completes when both requirements are met.
                 ValueListenableBuilder<TextEditingValue>(
                   valueListenable: _passwordController,
                   builder: (context, value, _) {
@@ -190,14 +190,14 @@ class _ResetPasswordViewState extends State<_ResetPasswordView> {
                   },
                 ),
                 const SizedBox(height: 24),
-                // زر حفظ كلمة المرور الأسود الكبسولة؛ مؤشر تحميل أثناء الطلب.
+                // The black pill save-password button; a loading indicator during the request.
                 AuthPrimaryButton(
                   label: 'حفظ كلمة المرور',
                   loading: loading,
                   onPressed: loading ? null : _submit,
                 ),
                 const SizedBox(height: 20),
-                // رابط سفلي لمن لم يصله الرمز: عودة إلى شاشة طلب رمز جديد.
+                // Bottom link for someone who did not receive the code: back to the request-a-new-code screen.
                 AuthFooterLink(
                   question: 'الكود ما وصلكش؟',
                   linkLabel: 'ابعت كود جديد',

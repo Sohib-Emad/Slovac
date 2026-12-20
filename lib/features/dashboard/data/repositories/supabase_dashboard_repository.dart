@@ -1,15 +1,15 @@
-// لوحة التدريب من بيانات المستخدم الحقيقية في Supabase:
-// المحلول والدقة وأسرع حل وتوزيع المواضيع ونشاط الأسبوع كلها
-// محسوبة من تسليماته، والجلسة الجاية من مهام خطته. المستخدم
-// الجديد بلا تسليمات يرى أصفارًا حقيقية، وعند فشل الشبكة يصل
-// الخطأ للشاشة مع إعادة محاولة — لا بيانات تجريبية أبدًا.
+// Training dashboard from the user's real data in Supabase:
+// solved count, accuracy, fastest solve, topic distribution, and weekly activity are all
+// computed from their submissions, and the next session comes from their plan tasks. A new user
+// with no submissions sees real zeros, and on network failure the error reaches
+// the screen with a retry — never mock data.
 
 import '../../../../core/supabase/supabase_config.dart';
 import '../../../../core/supabase/user_stats.dart';
 import '../../domain/entities/dashboard_snapshot.dart';
 import '../../domain/repositories/dashboard_repository.dart';
 
-/// مصدر لوحة تدريب حقيقي من Supabase فقط.
+/// Real training-dashboard source from Supabase only.
 class SupabaseDashboardRepository implements DashboardRepository {
   const SupabaseDashboardRepository();
 
@@ -17,13 +17,13 @@ class SupabaseDashboardRepository implements DashboardRepository {
   Future<DashboardSnapshot> loadSnapshot() async {
     final stats = await loadUserStats();
     if (stats == null) {
-      // الشاشات الداخلية محمية بحارس المصادقة، فالوصول هنا بلا
-      // جلسة يعني خطأ تحميل يُعرض مع إعادة محاولة.
+      // Internal screens are protected by the auth guard, so reaching here without a
+      // session means a load error shown with a retry.
       throw StateError('لا توجد جلسة دخول');
     }
     final solvedByTopic = stats.solvedByTopic;
     final strength = stats.strengthByTopic;
-    // المواضيع مرتبة بالأكثر حلًا، وأول ثلاثة تُرسم دوائر متداخلة.
+    // Topics ordered by most solved, and the first three are drawn as overlapping circles.
     final topics = solvedByTopic.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     final now = DateTime.now();
@@ -42,7 +42,7 @@ class SupabaseDashboardRepository implements DashboardRepository {
       accuracyDeltaPercent: _accuracyDeltaPercent(stats, now),
       fastestSeconds: stats.fastestSeconds,
       solutionStrength: stats.acceptanceRate,
-      // تقدير دقائق الأسبوع: ربع ساعة لكل تسليم في آخر 7 أيام.
+      // Weekly-minutes estimate: a quarter hour for each submission in the last 7 days.
       weeklyMinutes: weeklySubmissions * 15,
       activity: stats.lastSixDaysActivity,
       topics: [
@@ -52,8 +52,8 @@ class SupabaseDashboardRepository implements DashboardRepository {
             solvedCount: entry.value,
             percent: strength[entry.key] ?? 0,
           ),
-        // إكمال الدوائر الثلاث بمواضيع البداية بأصفار حقيقية إن
-        // حلّ المستخدم في مواضيع أقل من ثلاثة.
+        // Completing the three circles with starter topics at real zeros if
+        // the user has solved in fewer than three topics.
         if (topics.length < 3)
           for (final name in ['DP', 'Graphs', 'Greedy'])
             if (!solvedByTopic.containsKey(name))
@@ -64,7 +64,7 @@ class SupabaseDashboardRepository implements DashboardRepository {
     );
   }
 
-  /// نسبة تغيّر المسائل المحلولة: آخر 7 أيام مقابل الـ7 قبلها.
+  /// Percentage change in solved problems: the last 7 days versus the 7 before them.
   int _solvedDeltaPercent(UserStats stats, DateTime now) {
     final current = _solvedBetween(
       stats,
@@ -80,7 +80,7 @@ class SupabaseDashboardRepository implements DashboardRepository {
     return ((current - previous) * 100 / previous).round();
   }
 
-  /// عدد المسائل المختلفة المقبولة في فترة زمنية.
+  /// Number of distinct accepted problems in a time period.
   int _solvedBetween(UserStats stats, DateTime from, DateTime to) => stats.rows
       .where(
         (row) =>
@@ -93,7 +93,7 @@ class SupabaseDashboardRepository implements DashboardRepository {
       .toSet()
       .length;
 
-  /// فرق نسبة القبول بين آخر 7 أيام والـ7 قبلها بالنقاط المئوية.
+  /// Difference in acceptance rate between the last 7 days and the 7 before them, in percentage points.
   int _accuracyDeltaPercent(UserStats stats, DateTime now) {
     int rate(DateTime from, DateTime to) {
       final rows = stats.rows
@@ -115,8 +115,8 @@ class SupabaseDashboardRepository implements DashboardRepository {
     return current - previous;
   }
 
-  /// الجلسة الجاية من مهام خطة المستخدم: مهمة اليوم أولًا ثم أول
-  /// مهمة قادمة، وإن لم توجد خطة بعد فدعوة لبدء أول جلسة.
+  /// The next session from the user's plan tasks: today's task first, then the first
+  /// upcoming task, and if there is no plan yet, an invitation to start the first session.
   Future<({String description, String when})> _nextSession() async {
     final rows = await SupabaseConfig.client
         .from('training_tasks')

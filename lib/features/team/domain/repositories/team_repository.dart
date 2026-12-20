@@ -1,22 +1,22 @@
-// عقد بيانات الفريق؛ تعتمد عليه طبقة العرض بدل ربطها بالتخزين أو
-// بالخادم، فيمكن استبدال التنفيذ التجريبي بخدمة حقيقية لاحقًا.
+// Team data contract; the presentation layer depends on it instead of being tied to storage or
+// the server, so the mock implementation can later be replaced by a real service.
 
 import '../entities/team_student.dart';
 
-/// مصدر بيانات الفريق: قائمة الأعضاء ورابط دعوة الفريق.
+/// Team data source: member list and team invite link.
 abstract interface class TeamRepository {
-  /// يجلب أعضاء الفريق وبيانات تقدمهم.
+  /// Fetches team members and their progress data.
   Future<List<TeamStudent>> loadStudents();
 
-  /// رابط دعوة الفريق الذي ينسخه الكوتش ويشاركه مع الطلاب.
+  /// Team invite link the coach copies and shares with students.
   String get inviteLink;
 
-  /// ينشئ فريقًا جديدًا والمستخدم الحالي كوتشه، ويرجع كود الدعوة.
+  /// Creates a new team with the current user as its coach, returning the invite code.
   Future<String> createTeam(String name);
 
-  /// ينضم المستخدم الحالي لفريق بكود دعوته.
+  /// Current user joins a team with its invite code.
   Future<void> joinTeamByCode(String code);
 
-  /// الكوتش يضيف عضوًا بهاندل Codeforces الخاص به.
+  /// The coach adds a member by their Codeforces handle.
   Future<void> addMemberByHandle(String handle);
 }

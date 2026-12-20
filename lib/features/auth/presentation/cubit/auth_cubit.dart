@@ -1,9 +1,9 @@
 // ==========================================================================
-// ملف: مدير حالة المصادقة (AuthCubit)
+// File: authentication state manager (AuthCubit)
 // --------------------------------------------------------------------------
-// الغرض: استقبال طلبات الشاشات الأربع، وتنفيذها عبر المستودع، وبثّ
-// الحالات (تحميل ثم نجاح أو فشل) لتتفاعل الشاشة معها. لا يعرف الـ
-// Cubit هل المستودع تجريبي أم حقيقي، وهذا مقصود.
+// Purpose: receive requests from the four screens, execute them through the repository, and emit
+// the states (loading, then success or failure) for the screen to react to. The
+// Cubit does not know whether the repository is mock or real, and that is intentional.
 // ==========================================================================
 
 import 'package:equatable/equatable.dart';
@@ -17,22 +17,22 @@ part 'auth_state.dart';
 /// password). Each page creates its own instance with its own repository,
 /// so no DI setup is required.
 ///
-/// شرح بالعربية:
-/// الـ Cubit هو «مدير الحالة» لشاشات المصادقة: يستقبل طلب العملية من
-/// الشاشة، ينادي المستودع (Repository)، ثم يبثّ الحالات بالترتيب:
-/// loading أثناء الانتظار، ثم success عند النجاح أو failure مع رسالة
-/// الخطأ عند الفشل. كل شاشة تنشئ نسختها الخاصة منه مع مستودعها، لذلك
-/// لا حاجة لإعداد حقن تبعيات (DI) في النموذج الأولي. وعند ربط الخادم
-/// الحقيقي لا يتغيّر هذا الصنف إطلاقًا؛ يكفي تمرير تنفيذ حقيقي لواجهة
-/// [AuthRepository] بدل التنفيذ التجريبي.
+/// Explanation:
+/// The Cubit is the "state manager" for the auth screens: it receives the operation request from
+/// the screen, calls the repository, then emits the states in order:
+/// loading while waiting, then success on success or failure with the error
+/// message on failure. Each screen creates its own instance with its repository, so
+/// there is no need for dependency-injection (DI) setup in the prototype. When connecting the real
+/// server, this class does not change at all; it is enough to pass a real implementation of
+/// [AuthRepository] instead of the mock implementation.
 class AuthCubit extends Cubit<AuthState> {
   final AuthRepository _repository;
 
   AuthCubit(this._repository) : super(const AuthState());
 
   // ---------------------------------------------------------------------
-  // العمليات الأربع: كل واحدة تمرّر نوع الإجراء (AuthAction) والدالة
-  // المطلوبة إلى _run، حتى تعرف الشاشة أي عملية انتهت وتتفاعل معها.
+  // The four operations: each passes the action type (AuthAction) and the required
+  // function to _run, so the screen knows which operation finished and reacts to it.
   // ---------------------------------------------------------------------
   Future<void> signIn({required String email, required String password}) {
     return _run(
@@ -76,14 +76,14 @@ class AuthCubit extends Cubit<AuthState> {
   }
 
   /// Back to a clean slate (e.g. after showing an error).
-  /// بالعربية: إعادة الحالة إلى البداية النظيفة (initial) دون أي رسالة.
+  /// Reset the state to the clean start (initial) with no message.
   void reset() => emit(const AuthState());
 
-  /// قلب الـ Cubit: يشغّل أي عملية مصادقة ويبثّ حالاتها بالترتيب.
+  /// The heart of the Cubit: runs any auth operation and emits its states in order.
   ///
-  /// أولًا loading (فتعطّل الشاشة الزر وتظهر مؤشر التحميل)، ثم عند
-  /// انتهاء العملية: success، أو failure مع رسالة [AuthException]
-  /// كما هي، أو رسالة عامة عند أي خطأ غير متوقّع.
+  /// First loading (so the screen disables the button and shows a loading indicator), then when
+  /// the operation ends: success, or failure with the [AuthException] message
+  /// as-is, or a generic message for any unexpected error.
   Future<void> _run(AuthAction action, Future<void> Function() task) async {
     emit(AuthState(status: AuthStatus.loading, action: action));
     try {
@@ -97,7 +97,7 @@ class AuthCubit extends Cubit<AuthState> {
           action: action,
         ),
       );
-      // خطأ غير متوقّع (شبكة، خادم...): رسالة عامة بدل تفاصيل تقنية.
+      // Unexpected error (network, server, ...): a generic message instead of technical details.
     } catch (_) {
       emit(
         AuthState(

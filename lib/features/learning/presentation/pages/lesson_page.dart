@@ -1,8 +1,8 @@
-// شاشة درس واحد من مسار التعلم: مشهد متحرك ثم كود ثم سؤال.
+// Single-lesson screen from the learning path: an animated scene, then code, then a question.
 //
-// الطالب يتنقل بين إطارات المشهد أو يشغله، يرى مثال الكود، يجاوب
-// سؤالًا تفاعليًا فوريًا، وعند الإكمال يُحفظ تقدمه في قاعدة
-// البيانات. وضع المراجعة السريعة يعرض ملخص المشهد والسؤال فقط.
+// The student moves between the scene frames or plays them, sees the code example, answers
+// an instant interactive question, and on completion their progress is saved in the
+// database. Quick-review mode shows only the scene summary and the question.
 
 import 'dart:async';
 
@@ -20,7 +20,7 @@ import '../../data/repositories/supabase_learning_repository.dart';
 import '../../domain/entities/learning_lesson.dart';
 import '../../domain/repositories/learning_repository.dart';
 
-/// شاشة درس قابل للعب من مسار التعلم.
+/// A playable lesson screen from the learning path.
 class LessonPage extends StatefulWidget {
   const LessonPage({
     super.key,
@@ -30,16 +30,16 @@ class LessonPage extends StatefulWidget {
     this.repository,
   });
 
-  /// معرّف الدرس المطلوب.
+  /// The requested lesson's identifier.
   final String slug;
 
-  /// لغة البرمجة المطلوبة من رابط الدرس، وإلا لغة البروفايل.
+  /// The programming language requested from the lesson link, otherwise the profile language.
   final ProgrammingLanguage? language;
 
-  /// وضع المراجعة السريعة للمتقدمين.
+  /// Quick-review mode for advanced students.
   final bool review;
 
-  /// مصدر الدروس والتقدم؛ يُحقن في التيستات فقط.
+  /// Source of lessons and progress; injected in tests only.
   final LearningRepository? repository;
 
   @override
@@ -57,10 +57,10 @@ class _LessonPageState extends State<LessonPage> {
   Timer? _timer;
   int? _picked;
   bool _saved = false;
-  // لغة عرض الكود والصياغة في هذا الدرس، قابلة للتغيير والحفظ.
+  // The code and syntax display language in this lesson, changeable and saved.
   ProgrammingLanguage _language = ProgrammingLanguage.cpp;
   String? _saveError;
-  // محرر التدريب العملي وحالته: الكود والتشغيل والتغذية الراجعة.
+  // The hands-on practice editor and its state: code, running, and feedback.
   final TextEditingController _practiceController = TextEditingController();
   bool _practiceEdited = false;
   bool _practiceRunning = false;
@@ -104,7 +104,7 @@ class _LessonPageState extends State<LessonPage> {
     }
   }
 
-  // تشغيل المشهد: الإطارات تتقدم تلقائيًا وتعيد من الأول.
+  // Scene playback: the frames advance automatically and restart from the beginning.
   void _togglePlay() {
     setState(() => _playing = !_playing);
     _timer?.cancel();
@@ -116,11 +116,11 @@ class _LessonPageState extends State<LessonPage> {
     }
   }
 
-  // تغيير لغة الدرس يبدّل الكود والصياغة فورًا ويحفظ في البروفايل.
+  // Changing the lesson language swaps the code and syntax immediately and saves it in the profile.
   Future<void> _changeLanguage(ProgrammingLanguage language) async {
     setState(() {
       _language = language;
-      // قالب التدريب يتبع اللغة ما لم يكتب الطالب كودًا بنفسه.
+      // The practice template follows the language unless the student wrote code themselves.
       if (!_practiceEdited) {
         _practiceController.text =
             _lesson?.practice?.starterFor(language) ?? '';
@@ -129,11 +129,11 @@ class _LessonPageState extends State<LessonPage> {
     try {
       await _repository.setPreferredLanguage(language);
     } catch (_) {
-      // العرض تبدّل على الشاشة؛ فشل الحفظ لا يوقف الدرس.
+      // The display already switched on screen; a save failure does not stop the lesson.
     }
   }
 
-  // اختيار إجابة السؤال يحفظ إكمال الدرس فورًا في قاعدة البيانات.
+  // Choosing the question answer saves the lesson completion in the database immediately.
   Future<void> _pick(int option) async {
     final lesson = _lesson;
     if (lesson == null || _picked != null) return;
@@ -152,7 +152,7 @@ class _LessonPageState extends State<LessonPage> {
     }
   }
 
-  // تشغيل كود التدريب فعليًا ومقارنة ناتجه بالمتوقع وحفظ الإتمام.
+  // Actually runs the practice code, compares its output with the expected one, and saves completion.
   Future<void> _runPractice() async {
     final lesson = _lesson;
     final practice = lesson?.practice;
@@ -162,7 +162,7 @@ class _LessonPageState extends State<LessonPage> {
       _practiceFeedback = null;
     });
     try {
-      final run = await Judge0CodeRunner().run(
+      final run = await defaultCodeRunner().run(
         code: _practiceController.text,
         language: _language.dbValue,
         stdin: practice.input,
@@ -628,8 +628,8 @@ class _LessonPageState extends State<LessonPage> {
   }
 }
 
-/// الشرح العربي الوافي للدرس: الفكرة ولماذا، وتتبع المثال خطوة
-/// خطوة، والأخطاء الشائعة، وتمرين التطبيق.
+/// The lesson's thorough Arabic explanation: the idea and why, tracing the example step
+/// by step, the common mistakes, and the application exercise.
 class _ExplanationCard extends StatelessWidget {
   const _ExplanationCard({required this.lesson});
 

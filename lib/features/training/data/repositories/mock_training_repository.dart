@@ -1,10 +1,10 @@
-// مستودع تجريبي لخطة التدريب يعيد بيانات ثابتة مطابقة لفريم Figma
-// «08 Training — Haneen»، حتى تُبنى الشاشة وتُختبر قبل ربط خادم حقيقي.
+// Mock training-plan repository returning fixed data matching the Figma frame
+// "08 Training — Haneen", so the screen is built and tested before connecting a real server.
 
 import '../../domain/entities/training_data.dart';
 import '../../domain/repositories/training_repository.dart';
 
-/// تنفيذ تجريبي يعيد خطة أسبوع ثابتة بنفس جلسات وأرقام فريم Figma.
+/// Mock implementation returning a fixed week plan with the same sessions and numbers as the Figma frame.
 class MockTrainingRepository implements TrainingRepository {
   const MockTrainingRepository();
 
@@ -46,7 +46,7 @@ class MockTrainingRepository implements TrainingRepository {
         focusProgress: 0.5,
       );
 
-  /// التنفيذ التجريبي لا يحفظ شيئًا؛ الإكمال يظهر في الواجهة فقط.
+  /// The mock implementation saves nothing; completion appears in the UI only.
   @override
   Future<void> completeSession({
     required String day,

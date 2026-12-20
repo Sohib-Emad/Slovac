@@ -1,5 +1,5 @@
-// ثيما Slovac الفاتح والداكن مبنيّان من رموز الألوان في app_colors.dart.
-// الفكرة الأساسية: الوضع الداكن مجرد تبديل رموز ألوان، لا إعادة تصميم.
+// Slovac's light and dark themes, built from the color tokens in app_colors.dart.
+// Core idea: dark mode is just a swap of color tokens, not a redesign.
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -8,18 +8,18 @@ import 'app_colors.dart';
 
 /// Light + dark themes. Dark mode is a token swap, not a redesign.
 /// Headings: Cairo. Body/UI: IBM Plex Sans Arabic.
-/// ثيما التطبيق الفاتح والداكن.
-/// الخطوط: Cairo للعناوين، وIBM Plex Sans Arabic للنصوص وعناصر الواجهة.
+/// The app's light and dark themes.
+/// Fonts: Cairo for headings, IBM Plex Sans Arabic for text and UI elements.
 abstract final class SlovacTheme {
-  // الوضعان يُبنيان من الدالة نفسها حتى لا يتكرّر التعريف ويختلفا بالخطأ؛
-  // الفرق الوحيد بينهما هو درجة السطوع الممرّرة.
+  // Both modes are built by the same function so the definition is not duplicated
+  // and they cannot drift apart by mistake; the only difference is the brightness passed in.
   static ThemeData get light => _build(Brightness.light);
   static ThemeData get dark => _build(Brightness.dark);
 
-  // بناء الثيم كاملًا انطلاقًا من درجة السطوع فقط.
+  // Build the full theme from brightness alone.
   static ThemeData _build(Brightness brightness) {
-    // ١) اختيار رموز الألوان المناسبة للوضع الحالي مرة واحدة في الأعلى،
-    // ثم استخدامها في كل أجزاء الثيم بالأسفل.
+    // 1) Pick the color tokens for the current mode once at the top, then use
+    // them in every part of the theme below.
     final isDark = brightness == Brightness.dark;
     final bg = isDark ? AppColors.paperDark : AppColors.paper;
     final card = isDark ? AppColors.panelDark : AppColors.panel;
@@ -27,21 +27,21 @@ abstract final class SlovacTheme {
     final ink2 = isDark ? AppColors.ink2Dark : AppColors.ink2;
     final lime = isDark ? AppColors.limeDark : AppColors.lime;
 
-    // ٢) الخطوط: IBM Plex Sans Arabic أساسًا لكل النصوص، ودالة heading تحوّل
-    // أي نمط عنوان إلى Cairo بوزن عريض مع الاحتفاظ بحجمه الأصلي.
+    // 2) Fonts: IBM Plex Sans Arabic as the base for all text, and a heading
+    // function that turns any heading style into bold Cairo, keeping its original size.
     final body = GoogleFonts.ibmPlexSansArabicTextTheme(
       ThemeData(brightness: brightness).textTheme,
     );
     TextStyle heading(TextStyle? base) =>
         GoogleFonts.cairo(textStyle: base, fontWeight: FontWeight.w800);
 
-    // ٣) تجميع الثيم النهائي من الألوان والخطوط المختارة أعلاه.
+    // 3) Assemble the final theme from the colors and fonts chosen above.
     return ThemeData(
       brightness: brightness,
       useMaterial3: true,
       scaffoldBackgroundColor: bg,
-      // مخطّط ألوان Material: الليموني لون أساسي واللافندر ثانوي،
-      // وألوان onPrimary/onSecondary هي ما يُرسم فوقهما.
+      // Material color scheme: lime as primary and lavender as secondary, with
+      // onPrimary/onSecondary being what is drawn on top of them.
       colorScheme: ColorScheme(
         brightness: brightness,
         primary: lime,
@@ -53,8 +53,8 @@ abstract final class SlovacTheme {
         surface: card,
         onSurface: ink,
       ),
-      // العناوين بخط Cairo، والنصوص بارتفاع سطر مريح (1.6) يناسب العربية،
-      // والنص الصغير بلون ثانوي أفتح.
+      // Headings in Cairo, body text with a comfortable line height (1.6) suited to
+      // Arabic, and small text in a lighter secondary color.
       textTheme: body.copyWith(
         displayLarge: heading(body.displayLarge),
         displayMedium: heading(body.displayMedium),
@@ -66,7 +66,7 @@ abstract final class SlovacTheme {
         bodyMedium: body.bodyMedium?.copyWith(color: ink, height: 1.6),
         bodySmall: body.bodySmall?.copyWith(color: ink2, height: 1.5),
       ),
-      // بطاقات مسطّحة بلا ظل وبزوايا كبيرة (24) — بصمة أسلوب Bento في Slovac.
+      // Flat cards with no shadow and large corners (24) — the bento-style signature of Slovac.
       cardTheme: CardThemeData(
         color: card,
         elevation: 0,
@@ -74,8 +74,8 @@ abstract final class SlovacTheme {
           borderRadius: BorderRadius.circular(24),
         ),
       ),
-      // حقول إدخال على شكل كبسولة (نصف قطر 999 يعني استدارة كاملة) بلا حدود في
-      // الحالة العادية، وإطار ليموني عند التركيز وأحمر عند وجود خطأ.
+      // Pill-shaped input fields (radius 999 means fully rounded) with no border in the
+      // normal state, a lime frame on focus, and red when there is an error.
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: card,
@@ -102,15 +102,15 @@ abstract final class SlovacTheme {
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       ),
-      // كثافة أخف: أزرار أصغر درجة وحشوة أقل، حتى لا تبدو الواجهة ضخمة
-      // على العين وتبقى متجاوبة على الشاشات الصغيرة والكبيرة.
+      // Lighter density: slightly smaller buttons and less padding, so the UI does not
+      // look bulky and stays responsive on small and large screens.
       visualDensity: VisualDensity.compact,
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(0, 42),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          // خط عربي صريح للأزرار حتى لا يظهر النص العربي بلوكات
-          // عندما لا يملك الخط الافتراضي حروفًا عربية.
+          // An explicit Arabic font for buttons so Arabic text does not render as blocks
+          // when the default font has no Arabic glyphs.
           textStyle: GoogleFonts.ibmPlexSansArabic(
             fontSize: 14.5,
             fontWeight: FontWeight.w700,
@@ -121,8 +121,8 @@ abstract final class SlovacTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(0, 42),
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          // خط عربي صريح للأزرار حتى لا يظهر النص العربي بلوكات
-          // عندما لا يملك الخط الافتراضي حروفًا عربية.
+          // An explicit Arabic font for buttons so Arabic text does not render as blocks
+          // when the default font has no Arabic glyphs.
           textStyle: GoogleFonts.ibmPlexSansArabic(
             fontSize: 14.5,
             fontWeight: FontWeight.w700,
@@ -135,7 +135,7 @@ abstract final class SlovacTheme {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         ),
       ),
-      // مؤشرات التقدّم بالليموني، ومسارها بلون الخلفية المناسب للوضع.
+      // Progress indicators in lime, with their track in the mode-appropriate background color.
       progressIndicatorTheme: ProgressIndicatorThemeData(
         color: lime,
         linearTrackColor: isDark ? AppColors.codeBgDark : AppColors.paper,

@@ -1,17 +1,17 @@
-// شارة صغيرة على شكل كبسولة لعرض تصنيف أو حالة باختصار.
+// A small pill-shaped badge for showing a category or status briefly.
 
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
 
 /// Small lime/lavender pill badge.
-/// شارة صغيرة ليمونية أو لافندر على شكل كبسولة،
-/// مثل عرض صعوبة مسألة أو تصنيفها أو حالة معيّنة.
+/// A small lime or lavender pill badge, such as showing a problem's
+/// difficulty, its category, or a particular status.
 class PillBadge extends StatelessWidget {
   const PillBadge({super.key, required this.label, this.color});
 
   final String label;
-  // اللون الافتراضي ليموني، ويمكن تمرير اللافندر أو غيره من ألوان الهوية.
+  // The default color is lime; lavender or another brand color can be passed.
   final Color? color;
 
   @override
@@ -20,12 +20,12 @@ class PillBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(
         color: color ?? AppColors.lime,
-        // نصف قطر ضخم (999) يعني استدارة كاملة مهما كان طول النص: شكل كبسولة.
+        // A huge radius (999) means fully rounded whatever the text length: a pill shape.
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         label,
-        // نص داكن دائمًا (onLime) لأنه يوضع فوق لون فاتح في الوضعين.
+        // Always dark text (onLime) because it sits on a light color in both modes.
         style: const TextStyle(
           color: AppColors.onLime,
           fontSize: 13,

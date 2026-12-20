@@ -1,4 +1,4 @@
-// اختبار واجهة شاشة الإعداد: الخطوات والمستوى والهاندل وأول خطة كما في Figma.
+// Widget test for the onboarding screen: steps, level, handle, and first plan, as in Figma.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,9 +16,9 @@ void main() {
       MaterialApp(theme: SlovacTheme.light, home: const OnboardingPage()),
     );
     await tester.pumpAndSettle();
-    // انتظار اكتمال تحميل خطوط Google Fonts ثم رسم إطار أخير؛ بدون ذلك
-    // تصل رسالة تغيّر خطوط النظام بعد إغلاق الشاشة فيفشل الاختبار بخطأ
-    // «animation still running after dispose».
+    // Wait for Google Fonts to finish loading, then draw a final frame;
+    // otherwise the system-fonts-changed message arrives after the screen
+    // is closed and the test fails with 'animation still running after dispose'.
     await tester.runAsync(() => GoogleFonts.pendingFonts());
     await tester.pump();
     expect(find.text('إعداد حسابك'), findsOneWidget);

@@ -1,6 +1,6 @@
-// تيستات اختيار لغة البرمجة واكتمال الأساسيات والروت الافتراضي:
-// اللغة تغيّر كود الدرس فعليًا وتُحفظ، والأساسيات كاملة في وحدات
-// مرتبة بشرح وافٍ، والموقع يفتح على لوحة التحكم بعد تسجيل الدخول.
+// Tests for programming-language choice, complete basics, and the
+// default route: the language actually changes the lesson code and is
+// saved, the basics are complete in ordered units with full explanations, and the site opens on the dashboard after sign-in.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -28,8 +28,7 @@ void main() {
     GoogleFonts.config.allowRuntimeFetching = false;
   });
 
-  test('الأساسيات كاملة في وحدات مرتبة وكل درس بثلاث لغات وشرح وافٍ',
-      () async {
+  test('الأساسيات كاملة في وحدات مرتبة وكل درس بثلاث لغات وشرح وافٍ', () async {
     final lessons = await FixtureLearningRepository().getLessons();
     final basics = lessons.where((l) => l.stage == 'basics').toList();
     expect(basics.length, greaterThanOrEqualTo(14));
@@ -53,14 +52,14 @@ void main() {
         'math-basics',
       ]),
     );
-    // الوحدات أربع ومرتبة بظهور دروسها.
+    // There are four units, ordered by where their lessons appear.
     final units = <String>[];
     for (final lesson in basics) {
       if (!units.contains(lesson.unit)) units.add(lesson.unit);
     }
     expect(units.length, 4);
     for (final lesson in lessons) {
-      // كود مختلف فعليًا بكل لغة، وملاحظة صياغة لكل لغة.
+      // Genuinely different code in each language, plus a syntax note per language.
       final codes = lesson.codeExamples.values.toSet();
       expect(lesson.codeExamples.length, 3, reason: lesson.slug);
       expect(codes.length, 3, reason: lesson.slug);
@@ -68,11 +67,10 @@ void main() {
         expect(lesson.noteFor(language).length, greaterThan(30),
             reason: '${lesson.slug} ${language.dbValue}');
       }
-      // شرح وافٍ: فكرة وتتبع وأخطاء وتمرين، لا جمل مبهمة.
+      // A full explanation: idea, walkthrough, mistakes, and exercise, no vague sentences.
       expect(lesson.explanation.idea.length, greaterThan(80),
           reason: lesson.slug);
-      expect(lesson.explanation.walkthrough.length,
-          greaterThanOrEqualTo(3),
+      expect(lesson.explanation.walkthrough.length, greaterThanOrEqualTo(3),
           reason: lesson.slug);
       expect(lesson.explanation.mistakes.length, greaterThanOrEqualTo(3),
           reason: lesson.slug);
@@ -108,17 +106,17 @@ void main() {
       LessonPage(slug: 'loops', repository: repository),
     ));
     await tester.pump(const Duration(milliseconds: 600));
-    // الافتراضي C++: حلقة for بمؤشر وفواصل منقوطة.
+    // The default is C++: a for loop with an index and semicolons.
     expect(find.textContaining('for (int i = 0'), findsOneWidget);
     expect(find.textContaining('الشرح بالتفصيل'), findsOneWidget);
     await tester.tap(find.text('Python').first);
     await tester.pump(const Duration(milliseconds: 300));
-    // Python: مرور على العناصر مباشرة بلا مؤشر.
+    // Python: iterate over the elements directly, with no index.
     expect(find.textContaining('for x in a:'), findsOneWidget);
     expect(repository.language, ProgrammingLanguage.python);
     await tester.tap(find.text('Java').first);
     await tester.pump(const Duration(milliseconds: 300));
-    // Java: طول المصفوفة a.length وطباعة System.out.
+    // Java: the array length a.length and System.out printing.
     expect(find.textContaining('a.length'), findsWidgets);
     expect(find.textContaining('System.out.println'), findsOneWidget);
     expect(repository.language, ProgrammingLanguage.java);

@@ -1,18 +1,18 @@
-// شاشة سباق الشبح (Race)، منفَّذة على فريم Figma
+// Ghost race screen (Race), implemented from the Figma frame
 // «06 Race — Miron Amgad» (1440×1024).
 //
-// التخطيط كما في الفريم: هيكل التطبيق المشترك، ثم كارت أسود ضخم
-// بعرض المحتوى فيه «الوقت المتبقي» وعداد ضخم وكبسولة LIVE وشريطا
-// تقدّم السباق (أنت بالليموني والشبح باللافندر) وسطر المسألة
-// الحالية وزر «إنهاء السباق» الأبيض. وتحت الكارت: كارت ليموني
-// أضيق يمينًا لتقرير السباق، وكارت أبيض أوسع شمالًا لقائمة مسائل
-// السباق الخمس بشارات حالتها.
+// Layout as in the frame: the shared app scaffold, then a huge black card
+// at content width holding "Time remaining", a huge timer, a LIVE pill, the two race
+// progress bars (you in lime and the ghost in lavender), the current-problem
+// line, and the white "End race" button. Below the card: a narrower lime
+// card on the right for the race report, and a wider white card on the left for the problem list
+// of the five race problems with their status badges.
 //
-// الحالة الافتراضية عند فتح الشاشة هي حالة الفريم نفسها، والسباق
-// قابل للعب فعليًّا: اختيار الصعوبة وزر البدء كبسولات بجانب العنوان
-// عبر خاصية meta (وتنتقل أعلى المحتوى على الشاشات الضيقة)، والعداد
-// والشريطان يتحركان من RaceCubit أثناء الجري، و«إنهاء السباق» ينهي
-// ويعرض التقرير، وبعد الانتهاء يتحدث التقرير والقائمة من النتيجة.
+// The default state when the screen opens is the frame state itself, and the race
+// is actually playable: difficulty choice and the start button are pills beside the title
+// via the meta property (moving to the top of the content on narrow screens), the timer
+// and the two bars move from RaceCubit while running, "End race" finishes
+// and shows the report, and after finishing the report and list update from the result.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -27,8 +27,8 @@ import '../../../../core/widgets/bento_card.dart';
 import '../../domain/entities/race.dart';
 import '../cubit/race_cubit.dart';
 
-/// نقطة دخول شاشة سباق الشبح: تنشئ الـ Cubit بحالة الفريم
-/// الافتراضية، وتعرض جسم الشاشة بداخله.
+/// Ghost race screen entry point: creates the Cubit with the frame's default
+/// state and shows the screen body inside it.
 class RacePage extends StatelessWidget {
   const RacePage({super.key});
 
@@ -39,15 +39,15 @@ class RacePage extends StatelessWidget {
       );
 }
 
-/// جسم الشاشة داخل هيكل التطبيق المشترك، ويعيد البناء مع كل حالة
-/// جديدة من الـ Cubit أثناء مراحل السباق الأربع.
+/// Screen body inside the shared app scaffold, rebuilding with every new
+/// state from the Cubit during the race's four phases.
 class _RaceView extends StatelessWidget {
   const _RaceView();
 
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<RaceCubit, RaceState>(
-      // تنبيهات لحظات التحدي: الشبح خلص مسألة أو تقدم عليك.
+      // Alerts for challenge moments: the ghost finished a problem or got ahead of you.
       listenWhen: (previous, current) =>
           current.ghostSolved > previous.ghostSolved ||
           (current.phase == RacePhase.finished &&
@@ -72,9 +72,9 @@ class _RaceView extends StatelessWidget {
         );
       },
       builder: (context, state) {
-        // على الشاشات الواسعة تقف كبسولات الصعوبة وزر البدء بجانب
-        // العنوان عبر meta، وعلى الضيقة تنتقل إلى أعلى المحتوى حتى
-        // لا تضغط العنوان أو تفيض خارج الشاشة.
+        // On wide screens the difficulty pills and start button stand beside
+        // the title via meta, and on narrow ones they move to the top of the content so they do not
+        // squeeze the title or overflow the screen.
         final wide = MediaQuery.sizeOf(context).width >= 900;
         final controls = _RaceControls(state: state);
 
@@ -90,8 +90,8 @@ class _RaceView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (!wide) ...[
-                // كبسولات التحكم أعرض من شاشة الهاتف، فتُصغَّر
-                // تناسبيًّا لتناسب العرض بدل أن تفيض خارجه.
+                // The control pills are wider than a phone screen, so they scale down
+                // proportionally to fit the width instead of overflowing it.
                 Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: FittedBox(
@@ -101,7 +101,7 @@ class _RaceView extends StatelessWidget {
                 ),
                 const SizedBox(height: 18),
               ],
-              // شرح بجملة قبل البدء: إيه اللي هيحصل وليه.
+              // A one-sentence explanation before starting: what will happen and why.
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
@@ -125,15 +125,15 @@ class _RaceView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 20),
-              // الكارت الأسود الضخم بالعداد وشريطي السباق.
+              // The huge black card with the timer and the two race bars.
               _RaceBoard(state: state),
               const SizedBox(height: 20),
-              // محررا المنافسة: أنت تكتب، والشبح يكتب لايف قدامك.
+              // The competition editors: you write, and the ghost writes live in front of you.
               _DuelEditors(state: state),
               const SizedBox(height: 20),
-              // كارتا التقرير والمسائل: التقرير يمينًا وهو الأضيق،
-              // والقائمة شمالًا وهي الأوسع، ويترتبان عموديًّا على
-              // الشاشات الضيقة.
+              // The report and problems cards: report on the right, the narrower one,
+              // and the list on the left, the wider one, stacking vertically on
+              // narrow screens.
               LayoutBuilder(
                 builder: (context, constraints) {
                   final report = _ReportCard(
@@ -151,9 +151,9 @@ class _RaceView extends StatelessWidget {
                       ],
                     );
                   }
-                  // في RTL أول عنصر هو الأيمن: التقرير أولًا بوزن
-                  // أصغر، ثم قائمة المسائل الأوسع شمالًا، وارتفاعهما
-                  // متساوٍ كما في الفريم.
+                  // In RTL the first element is the rightmost: the report first with a smaller
+                  // weight, then the wider problem list on the left, with equal heights
+                  // as in the frame.
                   return IntrinsicHeight(
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -174,25 +174,25 @@ class _RaceView extends StatelessWidget {
   }
 }
 
-/// كبسولات التحكم في السباق: اختيار صعوبة الشبح (سهل/متوسط/سريع)
-/// وزر البدء أو إعادة البدء، في كبسولة بيضاء واحدة بجانب العنوان.
+/// Race control pills: ghost difficulty choice (easy/medium/fast)
+/// and the start or restart button, in one white pill beside the title.
 class _RaceControls extends StatelessWidget {
   const _RaceControls({required this.state});
 
-  /// حالة السباق الحالية لمعرفة الصعوبة المختارة ومرحلة السباق.
+  /// Current race state, to know the chosen difficulty and race phase.
   final RaceState state;
 
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<RaceCubit>();
-    // الصعوبة تُختار قبل البدء أو بعد الانتهاء فقط، لا أثناء الجري.
+    // Difficulty is chosen only before starting or after finishing, not while running.
     final canChoose =
         state.phase == RacePhase.ready || state.phase == RacePhase.finished;
-    // زر البدء يعمل قبل السباق وبعد انتهائه، ويتعطل أثناء العد
-    // التنازلي والجري حتى لا يبدأ سباقان فوق بعضهما.
+    // The start button works before the race and after it ends, and is disabled during the countdown
+    // and running so two races do not start on top of each other.
     final canStart = canChoose;
 
-    // تسميات مستويات الصعوبة بترتيب ظهورها من اليمين.
+    // Difficulty-level labels in their order of appearance from the right.
     final labels = <RaceDifficulty, String>{
       RaceDifficulty.easy: context.t('مبتدئ', 'Beginner'),
       RaceDifficulty.medium: context.t('متوسط', 'Intermediate'),
@@ -208,7 +208,7 @@ class _RaceControls extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // كبسولات الصعوبة: المختارة سوداء بنص أبيض.
+          // Difficulty pills: the chosen one black with white text.
           for (final entry in labels.entries)
             Material(
               color: entry.key == state.difficulty
@@ -236,7 +236,7 @@ class _RaceControls extends StatelessWidget {
               ),
             ),
           const SizedBox(width: 6),
-          // زر البدء الليموني، وتتغير تسميته بحسب مرحلة السباق.
+          // The lime start button; its label changes according to the race phase.
           FilledButton(
             onPressed: canStart ? cubit.start : null,
             style: FilledButton.styleFrom(
@@ -266,13 +266,13 @@ class _RaceControls extends StatelessWidget {
   }
 }
 
-/// الكارت الأسود الضخم أعلى الفريم: الوقت المتبقي والعداد الضخم
-/// وكبسولة الحالة، وشريطا تقدّم اللاعب والشبح، وسطر المسألة
-/// الحالية وزر إنهاء السباق الأبيض.
+/// The huge black card at the top of the frame: time remaining, the huge timer,
+/// the status pill, the player and ghost progress bars, the current-problem
+/// line, and the white end-race button.
 class _RaceBoard extends StatelessWidget {
   const _RaceBoard({required this.state});
 
-  /// حالة السباق الحالية التي يُرسم العداد والشريطان منها.
+  /// Current race state from which the timer and the two bars are drawn.
   final RaceState state;
 
   @override
@@ -282,8 +282,8 @@ class _RaceBoard extends StatelessWidget {
     final current = problems[state.currentProblemIndex];
     final counting = state.phase == RacePhase.countdown;
 
-    // كبسولة حالة السباق في الطرف المقابل لعنوان الوقت: LIVE
-    // الليمونية كما في الفريم، وتتغير تسميتها مع المرحلة.
+    // Race status pill at the opposite end from the time title: the lime LIVE
+    // as in the frame, with its label changing with the phase.
     final (pillLabel, pillColor) = switch (state.phase) {
       RacePhase.ready || RacePhase.running => ('LIVE', AppColors.lime),
       RacePhase.countdown => ('استعد', AppColors.lavender),
@@ -296,7 +296,7 @@ class _RaceBoard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // الترويسة: «الوقت المتبقي» يمينًا وكبسولة الحالة مقابله.
+          // Header: "Time remaining" on the right and the status pill opposite it.
           Row(
             children: [
               Expanded(
@@ -332,9 +332,9 @@ class _RaceBoard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          // العداد الضخم الأبيض بصيغة «04:12:38»، وأثناء العد
-          // التنازلي يعرض رقم الانطلاق بدلًا منه. حجم الخط يتجاوب
-          // مع عرض الشاشة حتى لا يلف العداد سطرين على الهاتف.
+          // The huge white timer in "04:12:38" format; during the countdown
+          // it shows the start number instead. Font size responds
+          // to screen width so the timer does not wrap to two lines on a phone.
           Directionality(
             textDirection: TextDirection.ltr,
             child: Text(
@@ -354,7 +354,7 @@ class _RaceBoard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 26),
-          // شريط تقدّم اللاعب الليموني ثم شريط الشبح اللافندر.
+          // Player's lime progress bar, then the ghost's lavender bar.
           _RaceTrack(
             label: 'أنت',
             problemNumber: state.playerProblem,
@@ -369,9 +369,9 @@ class _RaceBoard extends StatelessWidget {
             color: AppColors.lavender,
           ),
           const SizedBox(height: 28),
-          // السطر الأسفل: المسألة الحالية يمينًا وزر الإنهاء الأبيض
-          // في الطرف المقابل، ويتحول بعد الانتهاء إلى «سباق جديد»
-          // يعيد الشاشة لحالة الفريم الافتراضية.
+          // Bottom line: current problem on the right and the white end button
+          // at the opposite end, turning after finishing into "New race"
+          // that returns the screen to the frame's default state.
           Wrap(
             spacing: 16,
             runSpacing: 14,
@@ -394,9 +394,9 @@ class _RaceBoard extends StatelessWidget {
                 )
               else
                 FilledButton(
-                  // الزر يعمل أثناء العد التنازلي والجري فقط؛ في حالة
-                  // الفريم الافتراضية يظهر كما هو لكنه معطّل حتى يبدأ
-                  // سباق فعلي.
+                  // The button works only during the countdown and running; in the frame's
+                  // default state it appears as-is but disabled until an actual race
+                  // starts.
                   onPressed:
                       state.phase == RacePhase.ready ? null : cubit.finish,
                   style: _whiteButtonStyle(),
@@ -409,7 +409,7 @@ class _RaceBoard extends StatelessWidget {
     );
   }
 
-  /// تنسيق الثواني بصيغة العداد «04:12:38» (ساعات:دقائق:ثوانٍ).
+  /// Formatting seconds in timer format "04:12:38" (hours:minutes:seconds).
   String _formatClock(int totalSeconds) {
     final hours = totalSeconds ~/ 3600;
     final minutes = (totalSeconds % 3600) ~/ 60;
@@ -418,8 +418,8 @@ class _RaceBoard extends StatelessWidget {
     return '${two(hours)}:${two(minutes)}:${two(seconds)}';
   }
 
-  /// نمط الزر الأبيض الكبسولة داخل الكارت الأسود، ويبقى أبيض حتى
-  /// وهو معطّل في حالة الفريم الافتراضية.
+  /// Style of the white pill button inside the black card; it stays white even
+  /// while disabled in the frame's default state.
   ButtonStyle _whiteButtonStyle() => FilledButton.styleFrom(
         backgroundColor: Colors.white,
         foregroundColor: AppColors.ink,
@@ -434,8 +434,8 @@ class _RaceBoard extends StatelessWidget {
       );
 }
 
-/// شريط تقدّم طرف واحد في السباق: التسمية ورقم المسألة فوق مسار
-/// رمادي غامق، وجزء ملوّن يمتلئ من جهة البداية بمقبض دائري في طرفه.
+/// One side's race progress bar: the label and problem number above a dark-gray
+/// track, with a colored part filling from the start side and a round handle at its end.
 class _RaceTrack extends StatelessWidget {
   const _RaceTrack({
     required this.label,
@@ -444,16 +444,16 @@ class _RaceTrack extends StatelessWidget {
     required this.color,
   });
 
-  /// اسم الطرف: «أنت» أو «الشبح».
+  /// Side name: "You" or "Ghost".
   final String label;
 
-  /// رقم مسألته الحالية كما في «3 / 5».
+  /// Its current problem number as in "3 / 5".
   final int problemNumber;
 
-  /// تقدّمه على المسار كنسبة بين صفر وواحد.
+  /// Its progress on the track as a ratio between zero and one.
   final double progress;
 
-  /// لون الجزء الممتلئ والمقبض (ليموني للاعب ولافندر للشبح).
+  /// Color of the filled part and handle (lime for the player, lavender for the ghost).
   final Color color;
 
   @override
@@ -487,8 +487,8 @@ class _RaceTrack extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        // المسار والمقبض: يُحسب موضع المقبض من عرض المسار الفعلي
-        // حتى يقف دائمًا في طرف الجزء الممتلئ مهما كان العرض.
+        // Track and handle: the handle position is computed from the track's actual width
+        // so it always stands at the end of the filled part whatever the width.
         LayoutBuilder(
           builder: (context, constraints) {
             const knobSize = 26.0;
@@ -498,7 +498,7 @@ class _RaceTrack extends StatelessWidget {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  // المسار الرمادي الغامق بعرض الكارت كله.
+                  // The dark-gray track across the whole card width.
                   PositionedDirectional(
                     start: 0,
                     end: 0,
@@ -511,7 +511,7 @@ class _RaceTrack extends StatelessWidget {
                       ),
                     ),
                   ),
-                  // الجزء الممتلئ الملوّن من جهة البداية.
+                  // The colored filled part from the start side.
                   PositionedDirectional(
                     start: 0,
                     top: (knobSize - 14) / 2,
@@ -524,8 +524,8 @@ class _RaceTrack extends StatelessWidget {
                       ),
                     ),
                   ),
-                  // المقبض الدائري في طرف الجزء الممتلئ، بإطار أبيض
-                  // يفصله عن المسار كما في الفريم.
+                  // The round handle at the end of the filled part, with a white border
+                  // separating it from the track as in the frame.
                   PositionedDirectional(
                     start: (fillWidth - knobSize / 2)
                         .clamp(0.0, constraints.maxWidth - knobSize),
@@ -550,25 +550,25 @@ class _RaceTrack extends StatelessWidget {
   }
 }
 
-/// كارت «تقرير السباق» الليموني الأضيق يمينًا: ثلاثة أسطر تلخّص
-/// الأداء وزر أسود يفتح شاشة التحليل. قبل أي سباق يعرض دعوة
-/// لبدء أول سباق، وبعد الانتهاء تُبنى الأسطر من النتيجة الفعلية.
+/// The narrower lime "Race report" card on the right: three lines summarizing
+/// performance and a black button opening the analysis screen. Before any race it shows an invitation
+/// to start the first race, and after finishing the lines are built from the actual result.
 class _ReportCard extends StatelessWidget {
   const _ReportCard({required this.state, required this.fill});
 
-  /// حالة السباق الحالية، وتقريرها إن انتهى سباق.
+  /// Current race state, and its report if a race has finished.
   final RaceState state;
 
-  /// هل يملأ الكارت ارتفاع الصف الواسع بجانب قائمة المسائل؟ عندها
-  /// فراغ مرن قبل الزر، وإلا ارتفاع طبيعي على الشاشات الضيقة.
+  /// Does the card fill the wide row's height beside the problem list? Then
+  /// flexible space before the button; otherwise natural height on narrow screens.
   final bool fill;
 
   @override
   Widget build(BuildContext context) {
     final report = state.report;
 
-    // أسطر التقرير: دعوة لبدء أول سباق قبل أي سباق، وأسطر مبنية
-    // من النتيجة الفعلية بعد انتهاء سباق.
+    // Report lines: an invitation to start the first race before any race, and lines built
+    // from the actual result after a race finishes.
     final lines = report == null
         ? const [
             'لسه مفيش سباق خلص — ابدأ أول سباق شبح',
@@ -598,7 +598,7 @@ class _ReportCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          // أسطر التقرير، وكل سطر تسبقه نقطة سوداء صغيرة.
+          // Report lines, each preceded by a small black dot.
           for (final line in lines) ...[
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -627,11 +627,11 @@ class _ReportCard extends StatelessWidget {
             ),
             const SizedBox(height: 10),
           ],
-          // فراغ مرن يدفع الزر إلى أسفل الكارت عندما يتساوى ارتفاعه
-          // مع كارت قائمة المسائل بجانبه في الصف الواسع.
+          // Flexible space pushing the button to the bottom of the card when its height matches
+          // the problem-list card beside it in the wide row.
           if (fill) const Spacer(),
           const SizedBox(height: 8),
-          // زر التقرير الكامل الأسود، وينقّل إلى شاشة التحليل.
+          // The full black report button, navigating to the analysis screen.
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: FilledButton(
@@ -656,12 +656,12 @@ class _ReportCard extends StatelessWidget {
   }
 }
 
-/// كارت «مسائل السباق» الأبيض الأوسع شمالًا: خمسة صفوف، في كل صف
-/// رقم المسألة وكودها وموضوعها وشارة حالتها.
+/// The wider white "Race problems" card on the left: five rows, each row holding
+/// the problem number, code, topic, and status badge.
 class _ProblemsCard extends StatelessWidget {
   const _ProblemsCard({required this.state});
 
-  /// حالة السباق الحالية التي تُبنى منها شارات حالة المسائل.
+  /// Current race state from which the problem status badges are built.
   final RaceState state;
 
   @override
@@ -682,7 +682,7 @@ class _ProblemsCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          // صف لكل مسألة، وبين الصفوف فواصل رفيعة.
+          // A row for each problem, with thin dividers between rows.
           for (var i = 0; i < problems.length; i++) ...[
             if (i > 0) Divider(height: 1, color: context.borderColor),
             _ProblemRow(
@@ -697,9 +697,9 @@ class _ProblemsCard extends StatelessWidget {
   }
 }
 
-/// صف مسألة واحدة في قائمة مسائل السباق: دائرة الرقم، والكود،
-/// والموضوع، وشارة الحالة (اتحلت ليمونية، أو جارية لافندر، أو
-/// التالي رمادية، أو لم تُحل بعد انتهاء السباق).
+/// One problem row in the race problem list: number circle, code,
+/// topic, and status badge (solved lime, in progress lavender,
+/// next gray, or not solved after the race ends).
 class _ProblemRow extends StatelessWidget {
   const _ProblemRow({
     required this.index,
@@ -707,20 +707,20 @@ class _ProblemRow extends StatelessWidget {
     required this.state,
   });
 
-  /// ترتيب المسألة في القائمة بدءًا من صفر.
+  /// Problem order in the list starting from zero.
   final int index;
 
-  /// بيانات المسألة: الكود والموضوع.
+  /// Problem data: code and topic.
   final RaceProblem problem;
 
-  /// حالة السباق الحالية لتحديد شارة هذه المسألة.
+  /// Current race state, to determine this problem's badge.
   final RaceState state;
 
   @override
   Widget build(BuildContext context) {
-    // تحديد شارة الحالة من تقدّم اللاعب ومرحلة السباق: ما قبل
-    // المسألة الحالية محلول، والحالية جارية، وما بعدها تالٍ،
-    // وبعد انتهاء السباق تصبح غير المحلولة «لم تُحل».
+    // Determining the status badge from player progress and race phase: before the
+    // current problem is solved, the current one is in progress, after it is next,
+    // and after the race ends the unsolved ones become "Not solved".
     final (badgeLabel, badgeColor) = switch (state.phase) {
       RacePhase.finished => index < state.playerSolved
           ? ('اتحلت', AppColors.lime)
@@ -736,7 +736,7 @@ class _ProblemRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 13),
       child: Row(
         children: [
-          // دائرة رقم المسألة.
+          // Problem number circle.
           Container(
             width: 38,
             height: 38,
@@ -755,7 +755,7 @@ class _ProblemRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 16),
-          // كود المسألة بخط Cairo العريض وباتجاه لاتيني.
+          // Problem code in bold Cairo and Latin direction.
           Directionality(
             textDirection: TextDirection.ltr,
             child: Text(
@@ -768,8 +768,8 @@ class _ProblemRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 14),
-          // موضوع المسألة بلون ثانوي بجانب الكود، ويُكتب كفقرة
-          // عربية الاتجاه حتى يستقر عند جهة البداية بجوار الكود.
+          // Problem topic in a secondary color beside the code, written as an Arabic-direction
+          // paragraph so it settles at the start side beside the code.
           Expanded(
             child: Text(
               problem.topic,
@@ -780,7 +780,7 @@ class _ProblemRow extends StatelessWidget {
               ),
             ),
           ),
-          // شارة حالة المسألة.
+          // Problem status badge.
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             decoration: BoxDecoration(
@@ -803,12 +803,12 @@ class _ProblemRow extends StatelessWidget {
   }
 }
 
-/// محررا المنافسة المتوازية: محرر اللاعب القابل للكتابة والتسليم،
-/// ومحرر الشبح الذي يظهر كوده حرفًا حرفًا على مسألة مختلفة.
+/// The parallel competition editors: the player's writable, submittable editor,
+/// and the ghost editor whose code appears character by character on a different problem.
 class _DuelEditors extends StatelessWidget {
   const _DuelEditors({required this.state});
 
-  /// حالة السباق الحالية.
+  /// Current race state.
   final RaceState state;
 
   @override

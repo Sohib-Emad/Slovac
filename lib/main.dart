@@ -1,19 +1,19 @@
-// نقطة انطلاق تطبيق Slovac — منصة تدريب عربية (RTL) لمسابقات ICPC.
-// الملف مقصود أن يكون صغيرًا جدًّا: كل الإعدادات الحقيقية (الثيم، اللغة،
-// التنقّل) موجودة في app.dart، وهنا فقط نشغّل التطبيق.
+// Entry point of the Slovac app, an Arabic (RTL) ICPC training platform.
+// This file is intentionally tiny: all real setup (theme, language,
+// navigation) lives in app.dart; here we only start the app.
 
 import 'package:flutter/material.dart';
 
 import 'app.dart';
 import 'core/supabase/supabase_config.dart';
 
-/// الدالة التي يبدأ منها تنفيذ التطبيق.
+/// The function where app execution starts.
 Future<void> main() async {
-  // التأكد من تهيئة محرّك فلاتر قبل أي تهيئة مبكّرة.
+  // Make sure the Flutter engine is initialized before any early setup.
   WidgetsFlutterBinding.ensureInitialized();
-  // تهيئة باكاند Supabase (مصادقة وبيانات) قبل أول شاشة؛
-  // فشلها لا يوقف التطبيق، إذ تقع الشاشات على البيانات التجريبية.
+  // Initialize the Supabase backend (auth and data) before the first
+  // screen; a failure does not stop the app from opening.
   await SupabaseConfig.init();
-  // تشغيل الودجت الجذر الذي يحتوي التطبيق كله.
+  // Run the root widget that contains the whole app.
   runApp(const SlovacApp());
 }

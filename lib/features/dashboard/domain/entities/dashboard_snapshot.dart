@@ -1,11 +1,11 @@
-// كيانات بيانات لوحة التدريب (Dashboard).
+// Data entities for the training dashboard (Dashboard).
 //
-// هذه الكلاسات تصف شكل البيانات التي تحتاجها شاشة «نظرة على تدريبك»
-// كما في فريم Figma «04 Dashboard — Miron Amgad» فقط، من غير أي منطق
-// عرض أو جلب بيانات؛ المستودع (Repository) هو من يملؤها، والشاشة ترسمها.
+// These classes describe only the shape of data the "Look at your training" screen needs,
+// as in the Figma frame "04 Dashboard — Miron Amgad", with no display or
+// data-fetching logic; the repository fills them and the screen draws them.
 
-/// لقطة ملخّص تدريب المتدرّب في لحظة واحدة: أرقام الكروت العلوية،
-/// وتوزيع المسائل المحلولة على الموضوعات، ونشاط الأسبوع، والجلسة القادمة.
+/// Snapshot summarizing the trainee's training at one moment: the top cards' numbers,
+/// the distribution of solved problems across topics, weekly activity, and the next session.
 class DashboardSnapshot {
   const DashboardSnapshot({
     required this.solved,
@@ -21,46 +21,46 @@ class DashboardSnapshot {
     required this.nextSessionWhen,
   });
 
-  /// إجمالي المسائل المحلولة، وهو الرقم الضخم في الكارت الأبيض الطويل.
+  /// Total solved problems, the huge number in the tall white card.
   final int solved;
 
-  /// نسبة نمو المسائل المحلولة مقارنة بالفترة السابقة، وتظهر في شارة
-  /// ليمونية بجانب الرقم الضخم بصيغة «+12%».
+  /// Growth percentage of solved problems compared with the previous period, shown in a lime
+  /// badge beside the huge number in "+12%" format.
   final int solvedDeltaPercent;
 
-  /// دقة الحلول بالنسبة المئوية، وتظهر في كارت «الدقة».
+  /// Solution accuracy as a percentage, shown in the "Accuracy" card.
   final int accuracy;
 
-  /// نسبة تحسّن الدقة مقارنة بالفترة السابقة، وتظهر في شارة «+10%».
+  /// Accuracy improvement percentage compared with the previous period, shown in a "+10%" badge.
   final int accuracyDeltaPercent;
 
-  /// زمن أسرع حل بالثواني (قد يكون كسرًا مثل 0.42)، ويظهر في كارت
-  /// «أسرع حل» بصيغة «0.42s».
+  /// Fastest solve time in seconds (may be fractional, e.g. 0.42), shown in the
+  /// "Fastest solve" card in "0.42s" format.
   final double fastestSeconds;
 
-  /// قوة الحل بالنسبة المئوية، وهي الرقم الأبيض الأول في كارت
-  /// «تحليل الأداء» الأسود.
+  /// Solving strength as a percentage, the first white number in the black
+  /// "Performance analysis" card.
   final int solutionStrength;
 
-  /// دقائق تدريب الأسبوع الحالي، وتُعرض بصيغة «7h 15m» في الكارت الأسود.
+  /// Current week's training minutes, shown in "7h 15m" format in the black card.
   final int weeklyMinutes;
 
-  /// نشاط أيام الأسبوع الستة الأخيرة كنسب بين صفر وواحد، وترسمه
-  /// الشاشة أعمدة في الكارت الأسود؛ أطول عمود ليموني والذي يليه لافندر.
+  /// Activity of the last six weekdays as ratios between zero and one, drawn by the
+  /// screen as columns in the black card; the tallest column is lime and the next lavender.
   final List<double> activity;
 
-  /// توزيع المسائل المحلولة على الموضوعات الرئيسية؛ أول ثلاثة موضوعات
-  /// تُرسم دوائر متداخلة، وأول موضوعين لهما شريطا تقدم أسفل الكارت.
+  /// Distribution of solved problems across the main topics; the first three topics
+  /// are drawn as overlapping circles, and the first two topics have progress bars below the card.
   final List<TopicProgress> topics;
 
-  /// وصف الجلسة التدريبية القادمة في البانر الليموني أسفل الشاشة.
+  /// Description of the next training session in the lime banner at the bottom of the screen.
   final String nextSessionDescription;
 
-  /// موعد الجلسة القادمة كما يظهر في الكبسولة البيضاء داخل البانر.
+  /// Next session time as it appears in the white pill inside the banner.
   final String nextSessionWhen;
 }
 
-/// تقدّم المتدرّب في موضوع واحد (مثل DP أو Graphs).
+/// Trainee's progress in one topic (such as DP or Graphs).
 class TopicProgress {
   const TopicProgress({
     required this.name,
@@ -68,12 +68,12 @@ class TopicProgress {
     required this.percent,
   });
 
-  /// اسم الموضوع بالإنجليزية كما هو متعارف عليه في مسائل ICPC.
+  /// Topic name in English as commonly used in ICPC problems.
   final String name;
 
-  /// عدد المسائل المحلولة في هذا الموضوع، ويظهر داخل الدائرة الملوّنة.
+  /// Number of problems solved in this topic, shown inside the colored circle.
   final int solvedCount;
 
-  /// نسبة إتقان الموضوع، وتُستخدم في شريط التقدم أسفل كارت المسائل.
+  /// Topic mastery percentage, used in the progress bar below the problems card.
   final int percent;
 }

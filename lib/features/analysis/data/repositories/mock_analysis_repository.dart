@@ -1,41 +1,41 @@
-// مستودع بيانات تجريبي لتقرير تحليل الأداء.
+// Mock data repository for the performance-analysis report.
 //
-// يرجع تقريرًا لكل فترة زمنية (أسبوع أو شهر أو الكل)، وأرقام فترة
-// «شهر» هي أرقام فريم Figma «05 Analysis — Miron Amgad» نفسها حتى
-// تظهر الشاشة مطابقة للتصميم افتراضيًّا، بينما تختلف أرقام الفترتين
-// الأخريين اختلافًا واقعيًّا حتى يعمل محدد الفترة فعليًّا.
-// سيحلّ مصدر المحاولات الحقيقي محل هذا الكلاس لاحقًا بنفس العقد.
+// Returns a report for each time period (week, month, or all), and the "month" period's
+// numbers are the same as the Figma frame "05 Analysis — Miron Amgad" so the
+// screen matches the design by default, while the other two periods' numbers
+// differ realistically so the period selector actually works.
+// The real attempts source will replace this class later with the same contract.
 
 import '../../domain/entities/analysis_report.dart';
 import '../../domain/repositories/analysis_repository.dart';
 
-/// تنفيذ تجريبي لعقد [AnalysisRepository] بتقارير ثابتة لكل فترة.
+/// Mock implementation of the [AnalysisRepository] contract with fixed reports per period.
 class MockAnalysisRepository implements AnalysisRepository {
   const MockAnalysisRepository();
 
   @override
   Future<AnalysisReport> loadReport(AnalysisPeriod period) async {
-    // تأخير قصير يحاكي زمن حساب التقرير، حتى تظهر حالة التحميل
-    // في الشاشة كما ستظهر مع مصدر البيانات الحقيقي.
+    // Short delay simulating report-computation time, so the loading state
+    // appears on screen as it will with the real data source.
     await Future<void>.delayed(const Duration(milliseconds: 180));
 
-    // شبكة نشاط آخر 8 أسابيع وسلسلة الأيام ثابتتان مهما كانت فترة
-    // التقرير، لأنهما يصفان نافذة زمنية ثابتة لا فترة التقرير نفسها.
-    // المستويات من صفر (لا تدريب) إلى ثلاثة (تدريب مكثف)، وتشتدّ
-    // تدريجيًّا في الأسابيع الأحدث كما يليق بسلسلة متواصلة.
+    // The last-8-weeks activity grid and the day streak are fixed whatever the report
+    // period, because they describe a fixed time window, not the report period itself.
+    // Levels run from zero (no training) to three (intensive training), intensifying
+    // gradually in the more recent weeks, as befits a continuous streak.
     const activityLevels = <int>[
-      0, 1, 0, 1, 2, 0, 1, // الأسبوع الأقدم
+      0, 1, 0, 1, 2, 0, 1, // The oldest week
       1, 0, 2, 1, 0, 2, 1,
       1, 2, 1, 2, 3, 1, 0,
       2, 1, 3, 2, 1, 2, 2,
       1, 3, 2, 2, 3, 1, 2,
       2, 3, 1, 3, 2, 3, 2,
       3, 2, 3, 2, 3, 3, 1,
-      2, 3, 3, 3, 2, 3, 3, // الأسبوع الحالي
+      2, 3, 3, 3, 2, 3, 3, // The current week
     ];
 
     return switch (period) {
-      // تقرير الأسبوع: محاولات أقل وأرقام أحدث قليلًا من الشهر.
+      // Week report: fewer attempts and slightly more recent numbers than the month.
       AnalysisPeriod.week => const AnalysisReport(
           attemptsCount: 14,
           strongestTopic: 'DP',
@@ -56,7 +56,7 @@ class MockAnalysisRepository implements AnalysisRepository {
           summary:
               'أسبوعك الأخير ثابت في DP، وGraphs لسه أبطأ موضوع عندك — خصوصاً BFS على الشبكات. الخطة الجاية مركزة هناك',
         ),
-      // تقرير الشهر: أرقام فريم Figma حرفيًّا، وهي العرض الافتراضي.
+      // Month report: the Figma frame numbers literally, and it is the default view.
       AnalysisPeriod.month => const AnalysisReport(
           attemptsCount: 42,
           strongestTopic: 'DP',
@@ -77,7 +77,7 @@ class MockAnalysisRepository implements AnalysisRepository {
           summary:
               'أنت قوي في DP، وأكبر فرصة تحسين هي Graphs — خصوصاً BFS على الشبكات. الخطة الجاية مركزة هناك',
         ),
-      // تقرير كل المحاولات: صورة أوسع بأرقام أهدأ من أرقام الشهر.
+      // All-attempts report: a wider picture with calmer numbers than the month's.
       AnalysisPeriod.all => const AnalysisReport(
           attemptsCount: 186,
           strongestTopic: 'DP',

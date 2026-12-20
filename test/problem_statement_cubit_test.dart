@@ -1,4 +1,4 @@
-// اختبارات منطق الشرح البصري: التحميل والتنقّل بين الخطوات والإطارات.
+// Tests for the visual explanation logic: loading and stepping through steps and frames.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:slovac/features/problem_statement/presentation/cubit/problem_statement_cubit.dart';
@@ -23,8 +23,8 @@ void main() {
           ProblemStatementCubit(const MockProblemStatementRepository());
       addTearDown(cubit.close);
       await Future<void>.delayed(Duration.zero);
-      // كل خطوة تحمل إطارًا واحدًا في بيانات العيّنة، فالتالي
-      // ينتقل مباشرة إلى الخطوة التالية.
+      // Each step carries a single frame in the sample data, so 'next'
+      // moves straight to the following step.
       cubit.selectStep(0);
       cubit.next();
       expect(cubit.state.step, 1);

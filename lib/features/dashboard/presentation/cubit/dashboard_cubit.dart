@@ -1,8 +1,8 @@
-// إدارة حالة شاشة لوحة التدريب (Dashboard) بنمط Cubit.
+// State management for the training dashboard screen (Dashboard) in the Cubit pattern.
 //
-// الـ Cubit يطلب لقطة الملخّص من المستودع مرة واحدة عند إنشائه،
-// ويحوّل النتيجة إلى حالات بسيطة ترسمها الشاشة: تحميل، أو بيانات
-// جاهزة، أو رسالة خطأ مع إمكانية إعادة المحاولة.
+// The Cubit requests the summary snapshot from the repository once when created,
+// and turns the result into simple states the screen draws: loading, ready
+// data, or an error message with the ability to retry.
 
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -11,50 +11,50 @@ import '../../data/repositories/supabase_dashboard_repository.dart';
 import '../../domain/entities/dashboard_snapshot.dart';
 import '../../domain/repositories/dashboard_repository.dart';
 
-/// حالة شاشة لوحة التدريب في لحظة معينة.
+/// Training dashboard screen state at a given moment.
 ///
-/// الحالات الممكنة عمليًّا ثلاث: [loading] أثناء الجلب، أو [snapshot]
-/// غير فارغة عند النجاح، أو [error] فيها رسالة عند الفشل.
+/// Practically there are three possible states: [loading] while fetching, a non-empty
+/// [snapshot] on success, or [error] holding a message on failure.
 class DashboardState extends Equatable {
   const DashboardState({this.loading = false, this.snapshot, this.error});
 
-  /// هل جارٍ تحميل البيانات الآن؟ تعرض الشاشة مؤشر تحميل عندها.
+  /// Is data loading right now? The screen shows a loading indicator then.
   final bool loading;
 
-  /// لقطة الملخّص الجاهزة للعرض، أو null قبل وصول البيانات.
+  /// The summary snapshot ready for display, or null before the data arrives.
   final DashboardSnapshot? snapshot;
 
-  /// رسالة الخطأ عند فشل التحميل، أو null إن لم يحدث خطأ.
+  /// The error message when loading fails, or null if no error occurred.
   final String? error;
 
   @override
   List<Object?> get props => [loading, snapshot, error];
 }
 
-/// يحمّل بيانات لوحة التدريب عبر عقد المستودع ويدير حالاتها.
+/// Loads the training-dashboard data through the repository contract and manages its states.
 ///
-/// يبدأ التحميل فور إنشائه، والشاشة تكتفي بالاستماع للحالات؛
-/// وزر «إعادة المحاولة» عند الخطأ يستدعي [load] من جديد.
+/// Starts loading as soon as it is created, and the screen just listens to the states;
+/// the "Retry" button on error calls [load] again.
 class DashboardCubit extends Cubit<DashboardState> {
   DashboardCubit({
     DashboardRepository repository = const SupabaseDashboardRepository(),
   })  : _repository = repository,
         super(const DashboardState(loading: true)) {
-    // بدء الجلب مباشرة حتى لا تنتظر الشاشة أي إجراء من المستخدم.
+    // Start fetching immediately so the screen does not wait for any user action.
     load();
   }
 
-  /// مصدر البيانات (تجريبي حاليًّا، وخادم حقيقي لاحقًا بنفس العقد).
+  /// Data source (mock currently, and a real server later with the same contract).
   final DashboardRepository _repository;
 
-  /// يجلب لقطة الملخّص ويصدر حالة النجاح أو الخطأ بحسب النتيجة.
+  /// Fetches the summary snapshot and emits the success or error state according to the result.
   Future<void> load() async {
     emit(const DashboardState(loading: true));
     try {
       emit(DashboardState(snapshot: await _repository.loadSnapshot()));
     } catch (_) {
-      // أي فشل في الجلب يتحول إلى رسالة عربية واضحة مع زر إعادة محاولة،
-      // بدل أن تظهر الشاشة فارغة أو تنهار.
+      // Any fetch failure becomes a clear Arabic message with a retry button,
+      // instead of the screen appearing empty or crashing.
       emit(
         const DashboardState(
           error: 'تعذّر تحميل البيانات. حاول مرة أخرى.',

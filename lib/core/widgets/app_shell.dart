@@ -1,13 +1,13 @@
-// هيكل التطبيق المشترك لشاشات لوحة التحكم في Slovac.
+// Shared app shell for Slovac's dashboard screens.
 //
-// هذا الملف يرسم الإطار الذي تظهر به شاشات التدريب في فريمات Figma
-// الحقيقية: شريط جانبي أسود ضيق بحواف دائرية كبيرة على الشمال،
-// ومنطقة محتوى رمادية فاتحة على اليمين فوقها شريط علوي فيه البحث
-// وبيانات المستخدم، ثم عنوان الصفحة ووصفها.
+// This file draws the frame in which the training screens appear in the real
+// Figma frames: a narrow black sidebar with large rounded corners on the left,
+// and a light gray content area on the right topped by a bar with search
+// and user data, then the page title and its description.
 //
-// الشاشات نفسها تمرّر محتواها فقط عبر [AppShell.child]، فلا تكرّر كل شاشة
-// رسم الشريط الجانبي أو الشريط العلوي. على الشاشات الضيقة يختفي الشريط
-// الجانبي ويحلّ محلّه صف أفقي قابل للتمرير بأهم روابط التنقّل.
+// Screens pass only their content via [AppShell.child], so no screen redraws
+// the sidebar or top bar. On narrow screens the sidebar disappears and is
+// replaced by a horizontally scrollable row of the main navigation links.
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -17,14 +17,15 @@ import '../l10n/app_locale.dart';
 import '../router/app_routes.dart';
 import '../supabase/supabase_config.dart';
 import '../theme/app_colors.dart';
+import '../../features/assistant/presentation/assistant_fab.dart';
 import 'slovac_logo.dart';
 
-/// هيكل صفحة لوحة تحكم: شريط جانبي وشريط علوي وعنوان، والمحتوى بالداخل.
+/// Dashboard page shell: sidebar, top bar, and title, with the content inside.
 ///
-/// [activeRoute] هو مسار الشاشة الحالية من [AppRoutes]، ويُستخدم لتمييز
-/// عنصر التنقّل النشط بكبسولة بيضاء كما في Figma. [title] عنوان الصفحة
-/// الكبير بخط Cairo، و[subtitle] وصف قصير تحته، و[meta] بطاقة بيانات
-/// وصفية اختيارية تظهر في الطرف المقابل للعنوان (مثل «PROBLEMS 128»).
+/// [activeRoute] is the current screen's route from [AppRoutes], used to mark
+/// the active navigation item with a white pill as in Figma. [title] is the large
+/// page title in Cairo, [subtitle] a short description under it, and [meta] an
+/// optional metadata card shown opposite the title (such as "PROBLEMS 128").
 class AppShell extends StatelessWidget {
   const AppShell({
     super.key,
@@ -36,92 +37,100 @@ class AppShell extends StatelessWidget {
     this.onSearch,
   });
 
-  /// مسار الشاشة الحالية، لمقارنته بمسارات عناصر التنقّل وتمييز النشط.
+  /// The current screen's route, compared against nav item routes to mark the active one.
   final String activeRoute;
 
-  /// عنوان الصفحة الرئيسي (يُرسم بخط Cairo بوزن عريض).
+  /// The main page title (drawn in bold Cairo).
   final String title;
 
-  /// وصف قصير يظهر تحت العنوان بلون ثانوي.
+  /// A short description shown under the title in a secondary color.
   final String subtitle;
 
-  /// محتوى الشاشة نفسه، ويُعرض في منطقة قابلة للتمرير عموديًّا.
+  /// The screen content itself, shown in a vertically scrollable area.
   final Widget child;
 
-  /// بطاقة بيانات وصفية اختيارية بجانب العنوان، أو null لإخفائها.
+  /// An optional metadata card beside the title, or null to hide it.
   final Widget? meta;
 
-  /// ردّ فعل كتابة البحث في الشريط العلوي، أو null لبحث تجريبي يفتح
-  /// قائمة المسائل عند الإرسال (شاشة المسائل تمرّر بحثها الفعلي هنا).
+  /// Callback for typing in the top-bar search, or null for a demo search that
+  /// opens the problem list on submit (the problems screen passes its real search here).
   final ValueChanged<String>? onSearch;
 
   @override
   Widget build(BuildContext context) {
-    // نقاط التحوّل: الشريط الجانبي يحتاج عرضًا كافيًا بجانب المحتوى،
-    // ودون ذلك نعتمد على صف الروابط الأفقي حتى لا ينضغط المحتوى.
+    // Breakpoints: the sidebar needs enough width beside the content; below
+    // that we rely on the horizontal link row so the content is not squeezed.
     final width = MediaQuery.sizeOf(context).width;
     final showSidebar = width >= 980;
     final mobile = width < 640;
 
-    return Scaffold(
-      // خلفية رمادية فاتحة جدًّا كما في Figma، وداكنة في الوضع الليلي.
-      backgroundColor: context.bg,
-      body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.all(mobile ? 10 : 18),
-          child: Directionality(
-            // التخطيط العام من الشمال لليمين حتى يبقى الشريط الجانبي
-            // الأسود شمالًا والمحتوى يمينًا كما في Figma، بينما محتوى
-            // كل منطقة داخليًّا RTL كالمعتاد.
-            textDirection: TextDirection.ltr,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (showSidebar) ...[
-                  Directionality(
-                    textDirection:
-                        context.isLtr ? TextDirection.ltr : TextDirection.rtl,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.ink,
-                        borderRadius: BorderRadius.circular(32),
+    // LTR here only pins the assistant button to the bottom-right;
+    // the body sets its own direction for the content.
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Scaffold(
+        // Very light gray background as in Figma, and dark in night mode.
+        backgroundColor: context.bg,
+        // AI assistant entry point on every internal screen.
+        floatingActionButton: const AssistantFab(),
+        body: SafeArea(
+          child: Padding(
+            padding: EdgeInsets.all(mobile ? 10 : 18),
+            child: Directionality(
+              // The overall layout runs left-to-right so the black sidebar stays on the
+              // left and the content on the right as in Figma, while each area's inner
+              // content remains RTL as usual.
+              textDirection: TextDirection.ltr,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (showSidebar) ...[
+                    Directionality(
+                      textDirection:
+                          context.isLtr ? TextDirection.ltr : TextDirection.rtl,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.ink,
+                          borderRadius: BorderRadius.circular(32),
+                        ),
+                        child: _Sidebar(activeRoute: activeRoute),
                       ),
-                      child: _Sidebar(activeRoute: activeRoute),
                     ),
-                  ),
-                  const SizedBox(width: 28),
-                ],
-                Expanded(
-                  child: Directionality(
-                    textDirection:
-                        context.isLtr ? TextDirection.ltr : TextDirection.rtl,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _TopBar(mobile: mobile, onSearch: onSearch),
-                        if (!showSidebar) _MobileNav(activeRoute: activeRoute),
-                        _PageHeader(
-                          title: title,
-                          subtitle: subtitle,
-                          meta: meta,
-                          mobile: mobile,
-                        ),
-                        // المحتوى وحده هو القابل للتمرير؛ الشريط العلوي
-                        // والعنوان يظلان ثابتين أعلى الشاشة.
-                        Expanded(
-                          child: SingleChildScrollView(
-                            padding: EdgeInsets.only(
-                              top: 6,
-                              bottom: mobile ? 16 : 24,
-                            ),
-                            child: child,
+                    const SizedBox(width: 28),
+                  ],
+                  Expanded(
+                    child: Directionality(
+                      textDirection:
+                          context.isLtr ? TextDirection.ltr : TextDirection.rtl,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _TopBar(mobile: mobile, onSearch: onSearch),
+                          if (!showSidebar)
+                            _MobileNav(activeRoute: activeRoute),
+                          _PageHeader(
+                            title: title,
+                            subtitle: subtitle,
+                            meta: meta,
+                            mobile: mobile,
                           ),
-                        ),
-                      ],
+                          // Only the content scrolls; the top bar
+                          // and title stay fixed at the top of the screen.
+                          Expanded(
+                            child: SingleChildScrollView(
+                              padding: EdgeInsets.only(
+                                top: 6,
+                                bottom: mobile ? 16 : 24,
+                              ),
+                              child: child,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -130,22 +139,22 @@ class AppShell extends StatelessWidget {
   }
 }
 
-/// عنصر تنقّل واحد في الشريط الجانبي: تسمية عربية ومسارها فقط،
-/// دون أيقونات أو شارات كما في فريم Figma الحقيقي.
+/// One sidebar navigation item: an Arabic label and its route only, with
+/// no icons or badges, as in the real Figma frame.
 class _NavItem {
   const _NavItem(this.label, this.english, this.route);
 
-  /// التسمية العربية الظاهرة محاذية لليمين.
+  /// The visible Arabic label, right-aligned.
   final String label;
 
-  /// التسمية الإنجليزية عند تبديل لغة الواجهة.
+  /// The English label when the UI language is switched.
   final String english;
 
-  /// مسار الشاشة من [AppRoutes] الذي يفتحه العنصر عند الضغط.
+  /// The screen route from [AppRoutes] that the item opens when tapped.
   final String route;
 }
 
-/// عناصر التنقّل الثمانية كما في فريم Figma، بالترتيب نفسه من الأعلى.
+/// The eight navigation items as in the Figma frame, in the same top-down order.
 const _navItems = <_NavItem>[
   _NavItem('لوحة التحكم', 'Dashboard', AppRoutes.dashboard),
   _NavItem('مسار التعلم', 'Learning Path', AppRoutes.learning),
@@ -158,20 +167,20 @@ const _navItems = <_NavItem>[
   _NavItem('الفريق', 'Team', AppRoutes.team),
 ];
 
-/// الشريط الجانبي الأسود كما في فريم Figma الحقيقي: شعار Slovac
-/// (علامة S في مربع ليموني مدوّر الحواف وبجانبها الاسم) في الأعلى،
-/// وثمانية عناصر تنقّل عربية بمساحات فاضية سخية بينها، وكارت
-/// «سباق شبح جديد» الليموني في الأسفل.
+/// The black sidebar as in the real Figma frame: the Slovac logo (an S mark
+/// in a rounded lime square with the name beside it) at the top, eight Arabic
+/// navigation items with generous empty space between them, and the lime
+/// "new ghost race" card at the bottom.
 class _Sidebar extends StatelessWidget {
   const _Sidebar({required this.activeRoute});
 
-  /// مسار الشاشة الحالية لتمييز عنصر التنقّل النشط.
+  /// The current screen's route, to mark the active navigation item.
   final String activeRoute;
 
   @override
   Widget build(BuildContext context) {
-    // تجاوب الارتفاع: على النوافذ الأقصر من فريم Figma نقلّل
-    // المسافات وحجم كارت السباق حتى لا يفيض الشريط الجانبي.
+    // Height responsiveness: on windows shorter than the Figma frame we shrink
+    // the spacing and race-card size so the sidebar does not overflow.
     final height = MediaQuery.sizeOf(context).height;
     final compact = height < 900;
     final tiny = height < 680;
@@ -182,11 +191,11 @@ class _Sidebar extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // الترويسة: شعار Slovac بنفس أسلوب هيدر الـ Landing —
-            // علامة S السوداء داخل مربع ليموني مدوّر الحواف، وبجانبها
-            // مباشرة اسم Slovac الأبيض بمحاذاة وحجم متناسقين معها.
-            // في RTL أول عنصر في الصف هو الأيمن، فتتجمع العلامة
-            // والاسم في الطرف الأيمن محاذيين لعناصر التنقّل أسفلهما.
+            // Header: the Slovac logo in the same style as the landing header — a black
+            // S mark inside a rounded lime square, with the white Slovac name right
+            // beside it, aligned and sized to match.
+            // In RTL the first item in a row is the rightmost, so the mark and name
+            // gather at the right edge, aligned with the navigation items below them.
             Row(
               children: [
                 Container(
@@ -197,7 +206,7 @@ class _Sidebar extends StatelessWidget {
                     color: AppColors.lime,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  // علامة S نفسها المستخدمة في هيدر الـ Landing.
+                  // The same S mark used in the landing header.
                   child: const SlovacLogo(size: 25),
                 ),
                 const SizedBox(width: 10),
@@ -216,7 +225,7 @@ class _Sidebar extends StatelessWidget {
               ],
             ),
             SizedBox(height: tiny ? 12 : (compact ? 20 : 44)),
-            // عناصر التنقّل الثمانية بمسافة سخية بين كل عنصرين.
+            // The eight navigation items with generous space between each pair.
             for (var i = 0; i < _navItems.length; i++) ...[
               _SidebarItem(
                 item: _navItems[i],
@@ -227,7 +236,7 @@ class _Sidebar extends StatelessWidget {
               if (i != _navItems.length - 1)
                 SizedBox(height: tiny ? 7 : (compact ? 12 : 26)),
             ],
-            // فراغ مرن يدفع كارت السباق إلى أسفل الشريط دائمًا.
+            // Flexible space that always pushes the race card to the bottom of the sidebar.
             const Spacer(),
             _PromoCard(compact: compact, tiny: tiny),
           ],
@@ -237,9 +246,9 @@ class _Sidebar extends StatelessWidget {
   }
 }
 
-/// عنصر تنقّل واحد: نص عربي محاذٍ لليمين ونقطة صغيرة على الشمال.
-/// النشط كبسولة بيضاء بنص أسود عريض ونقطة ليمونية أكبر، وغير النشط
-/// نص أبيض ونقطة رمادية صغيرة، كما في Figma تمامًا.
+/// One navigation item: right-aligned Arabic text and a small dot on the left.
+/// The active one is a white pill with bold black text and a larger lime dot;
+/// inactive ones are white text with a small gray dot, exactly as in Figma.
 class _SidebarItem extends StatelessWidget {
   const _SidebarItem({
     required this.item,
@@ -248,13 +257,13 @@ class _SidebarItem extends StatelessWidget {
     this.tiny = false,
   });
 
-  /// بيانات العنصر: التسمية والمسار.
+  /// The item data: label and route.
   final _NavItem item;
 
-  /// هل هذا العنصر هو الشاشة الحالية فيُميَّز بالكبسولة البيضاء؟
+  /// Whether this item is the current screen and so is marked with the white pill.
   final bool active;
 
-  /// حشوة رأسية أصغر على النوافذ القصيرة.
+  /// Smaller vertical padding on short windows.
   final bool compact;
   final bool tiny;
 
@@ -264,7 +273,7 @@ class _SidebarItem extends StatelessWidget {
       color: active ? Colors.white : Colors.transparent,
       borderRadius: BorderRadius.circular(999),
       child: InkWell(
-        // الضغط ينتقل إلى مسار الشاشة مباشرة عبر go_router.
+        // Tapping navigates straight to the screen's route via go_router.
         onTap: () => context.go(item.route),
         borderRadius: BorderRadius.circular(999),
         child: Padding(
@@ -276,7 +285,7 @@ class _SidebarItem extends StatelessWidget {
           ),
           child: Row(
             children: [
-              // النص أولًا في RTL فيظهر محاذيًا لليمين.
+              // Text comes first in RTL, so it appears right-aligned.
               Expanded(
                 child: Text(
                   context.t(item.label, item.english),
@@ -289,8 +298,8 @@ class _SidebarItem extends StatelessWidget {
                   ),
                 ),
               ),
-              // النقطة على الشمال: ليمونية كبيرة للنشط، ورمادية
-              // صغيرة لغيره، داخل عرض ثابت حتى تصطف النقاط عموديًّا.
+              // The dot on the left: large lime for the active item, small gray for the
+              // rest, inside a fixed width so the dots line up vertically.
               SizedBox(
                 width: 16,
                 child: Center(
@@ -312,12 +321,12 @@ class _SidebarItem extends StatelessWidget {
   }
 }
 
-/// كارت «سباق شبح جديد» الليموني أسفل الشريط الجانبي كما في Figma:
-/// عنوان عريض، ونص وصفي، وزر أسود كبسولة بعرض الكارت يفتح السباق.
+/// The lime "new ghost race" card at the bottom of the sidebar, as in Figma:
+/// a bold title, descriptive text, and a full-width black pill button that opens the race.
 class _PromoCard extends StatelessWidget {
   const _PromoCard({this.compact = false, this.tiny = false});
 
-  /// نسخة مضغوطة على النوافذ القصيرة؛ [tiny] تخفي الوصف أيضًا.
+  /// A compact version on short windows; [tiny] also hides the description.
   final bool compact;
   final bool tiny;
 
@@ -355,7 +364,7 @@ class _PromoCard extends StatelessWidget {
             ),
           ],
           SizedBox(height: tiny ? 10 : (compact ? 12 : 18)),
-          // زر أسود كبسولة بعرض الكارت، يفتح شاشة سباق الشبح.
+          // A full-width black pill button that opens the ghost race screen.
           SizedBox(
             height: tiny ? 40 : (compact ? 44 : 48),
             child: FilledButton(
@@ -378,12 +387,12 @@ class _PromoCard extends StatelessWidget {
   }
 }
 
-/// صف روابط أفقي يظهر بدل الشريط الجانبي على الشاشات الضيقة،
-/// بنفس عناصر التنقّل الثمانية وتسمياتها العربية.
+/// A horizontal link row shown instead of the sidebar on narrow screens,
+/// with the same eight navigation items and their Arabic labels.
 class _MobileNav extends StatelessWidget {
   const _MobileNav({required this.activeRoute});
 
-  /// مسار الشاشة الحالية لتمييز الرابط النشط.
+  /// The current screen's route, to mark the active link.
   final String activeRoute;
 
   @override
@@ -426,15 +435,15 @@ class _MobileNav extends StatelessWidget {
   }
 }
 
-/// الشريط العلوي كما في Figma: بحث كبسولة أبيض وأيقونة دائرية على
-/// الشمال، وأفاتار لافندر واسم المستخدم الحقيقي على اليمين.
+/// The top bar as in Figma: a white pill search and a circular icon on the
+/// left, and a lavender avatar with the real user name on the right.
 class _TopBar extends StatefulWidget {
   const _TopBar({required this.mobile, this.onSearch});
 
-  /// على الهاتف نخفي الاسم حتى يتّسع الشريط لحقل البحث.
+  /// On phones we hide the name so the bar has room for the search field.
   final bool mobile;
 
-  /// ردّ فعل كتابة البحث إن مرّرته الشاشة (شاشة المسائل مثلًا).
+  /// Search-typing callback if the screen passed one (the problems screen, for example).
   final ValueChanged<String>? onSearch;
 
   @override
@@ -442,8 +451,8 @@ class _TopBar extends StatefulWidget {
 }
 
 class _TopBarState extends State<_TopBar> {
-  /// اسم المستخدم كما في بروفايله، ويُجلب مرة واحدة ويُخزَّن
-  /// حتى لا يتكرر الطلب مع كل شاشة.
+  /// The user name as in their profile, fetched once and cached so the
+  /// request is not repeated with every screen.
   static String? _cachedName;
   static String? _cachedUserId;
 
@@ -455,8 +464,8 @@ class _TopBarState extends State<_TopBar> {
     _loadName();
   }
 
-  /// يجلب اسم العرض من جدول profiles، ويرجع للهاندل ثم لجزء
-  /// الإيميل قبل @ إن لم يوجد اسم.
+  /// Fetches the display name from the profiles table, falling back to the
+  /// handle, then to the part of the email before @ if there is no name.
   Future<void> _loadName() async {
     final user = SupabaseConfig.currentUser;
     if (user == null) return;
@@ -478,7 +487,7 @@ class _TopBarState extends State<_TopBar> {
       _cachedUserId = user.id;
       if (mounted) setState(() => _name = name);
     } catch (_) {
-      // فشل جلب الاسم يبقي الاسم العام، ولا يعطّل الشريط العلوي.
+      // Failing to fetch the name keeps the generic name and does not break the top bar.
     }
   }
 
@@ -486,8 +495,8 @@ class _TopBarState extends State<_TopBar> {
   Widget build(BuildContext context) {
     final mobile = widget.mobile;
     final onSearch = widget.onSearch;
-    // في RTL أول عنصر يظهر على اليمين: بيانات المستخدم أولًا، ثم
-    // فراغ، ثم أيقونة دائرية وحقل البحث على الشمال كما في Figma.
+    // In RTL the first item appears on the right: user data first, then space,
+    // then a circular icon and the search field on the left, as in Figma.
     return Row(
       children: [
         Container(
@@ -536,10 +545,10 @@ class _TopBarState extends State<_TopBar> {
           ),
         ],
         const Spacer(),
-        // زرار تبديل اللغة عربي/إنجليزي أعلى كل الشاشات الداخلية.
+        // Arabic/English language toggle button at the top of every inner screen.
         const LanguageToggle(),
         const SizedBox(width: 12),
-        // أيقونة دائرية بيضاء بجانب البحث كما في Figma.
+        // A white circular icon beside the search, as in Figma.
         Material(
           color: context.card,
           shape: const CircleBorder(),
@@ -557,8 +566,8 @@ class _TopBarState extends State<_TopBar> {
           ),
         ),
         const SizedBox(width: 12),
-        // بحث كبسولة أبيض؛ الكتابة فيه تصل إلى الشاشة عبر onSearch
-        // إن مرّرته، وإلا فتح الإرسال قائمة المسائل.
+        // White pill search; typing reaches the screen via onSearch if it passed
+        // one, otherwise submitting opens the problem list.
         SizedBox(
           width: mobile ? 120 : 360,
           child: TextField(
@@ -600,8 +609,8 @@ class _TopBarState extends State<_TopBar> {
   }
 }
 
-/// ترويسة الصفحة: العنوان الكبير ووصفه محاذيين لليمين كما في Figma،
-/// وبطاقة بيانات وصفية اختيارية في الطرف المقابل إن وُجدت.
+/// Page header: the large title and its description right-aligned as in
+/// Figma, with an optional metadata card on the opposite side if present.
 class _PageHeader extends StatelessWidget {
   const _PageHeader({
     required this.title,
@@ -610,22 +619,22 @@ class _PageHeader extends StatelessWidget {
     required this.mobile,
   });
 
-  /// عنوان الصفحة الرئيسي.
+  /// The main page title.
   final String title;
 
-  /// وصف قصير تحت العنوان.
+  /// A short description under the title.
   final String subtitle;
 
-  /// بطاقة بيانات وصفية اختيارية في الطرف المقابل.
+  /// An optional metadata card on the opposite side.
   final Widget? meta;
 
-  /// على الهاتف تصغر الخطوط قليلًا.
+  /// On phones the fonts shrink a little.
   final bool mobile;
 
   @override
   Widget build(BuildContext context) {
-    // عناوين الشاشات المعروفة تُترجم هنا مركزيًا حتى يشتغل
-    // تبديل اللغة على كل الشاشات الداخلية من مكان واحد.
+    // Known screen titles are translated centrally here so language switching
+    // works on every inner screen from one place.
     const titles = <String, String>{
       'لوحة التحكم': 'Dashboard',
       'المسائل': 'Problems',

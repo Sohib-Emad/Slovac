@@ -1,13 +1,13 @@
-// محتوى نص المسألة وشرحها البصري من جدول problems في Supabase.
-// الخطوات والأخطاء الشائعة مخزنة JSON في قاعدة البيانات، وعند
-// غياب المسألة أو فشل الشبكة يصل الخطأ للشاشة مع إعادة محاولة،
-// ولا يظهر أي محتوى تجريبي.
+// Problem statement content and its visual explanation from the problems table in Supabase.
+// The steps and common mistakes are stored as JSON in the database, and when the problem
+// is missing or the network fails, the error reaches the screen with a retry option,
+// and no mock content is shown.
 
 import '../../../../core/supabase/supabase_config.dart';
 import '../../domain/entities/problem_statement.dart';
 import '../../domain/repositories/problem_statement_repository.dart';
 
-/// مصدر محتوى مسألة حقيقي من قاعدة البيانات فقط.
+/// Real problem-content source backed only by the database.
 class SupabaseProblemStatementRepository implements ProblemStatementRepository {
   const SupabaseProblemStatementRepository();
 
@@ -17,12 +17,13 @@ class SupabaseProblemStatementRepository implements ProblemStatementRepository {
       throw StateError('الباكاند غير مهيأ');
     }
     {
-      // المعرّف قد يكون كود المسألة (1730C) أو رقمها في الجدول.
+      // The identifier may be the problem code (1730C) or its row id in the table.
       final query = SupabaseConfig.client.from('problems').select(
             'code, title, topic, rating, statement, visual_steps, common_mistakes, '
             'input_spec, output_spec, sample_input, sample_output, '
             'sample_explanation, constraints_text, hints, starter_cpp, '
-            'starter_python, solution_cpp, solution_python',
+            'starter_python, starter_java, solution_cpp, solution_python, '
+            'solution_java',
           );
       final row = await (int.tryParse(problemId) != null
               ? query.eq('id', int.parse(problemId))
@@ -33,8 +34,8 @@ class SupabaseProblemStatementRepository implements ProblemStatementRepository {
       }
       final steps = _parseSteps(row['visual_steps']);
       final mistakes = _parseMistakes(row['common_mistakes']);
-      // مسألة بلا شرح مخزن خطأ بيانات يُعرض مع إعادة محاولة،
-      // بدل استبداله بشرح مسألة أخرى تجريبي.
+      // A problem with no stored explanation is a data error shown with a retry option,
+      // instead of replacing it with a mock explanation of another problem.
       if (steps.isEmpty) {
         throw StateError('شرح المسألة غير متاح بعد');
       }
@@ -48,8 +49,8 @@ class SupabaseProblemStatementRepository implements ProblemStatementRepository {
         tags: [if (row['topic'] != null) row['topic'] as String],
         inputSpec: (row['input_spec'] as String?) ?? '',
         steps: steps,
-        // كارت أسفل الشاشة يعرض قالب بداية المسألة لا حلها الكامل،
-        // حتى لا يُحرق الحل قبل أن يحاول الطالب بنفسه.
+        // The card at the bottom of the screen shows the problem's starter template, not its full solution,
+        // so the solution is not spoiled before the student tries on their own.
         referenceCode: (row['starter_cpp'] as String?) ?? '',
         outputSpec: (row['output_spec'] as String?) ?? '',
         sampleInput: (row['sample_input'] as String?) ?? '',
@@ -59,24 +60,26 @@ class SupabaseProblemStatementRepository implements ProblemStatementRepository {
         hints: _parseHints(row['hints']),
         starterCpp: (row['starter_cpp'] as String?) ?? '',
         starterPython: (row['starter_python'] as String?) ?? '',
+        starterJava: (row['starter_java'] as String?) ?? '',
         solutionCpp: (row['solution_cpp'] as String?) ?? '',
         solutionPython: (row['solution_python'] as String?) ?? '',
+        solutionJava: (row['solution_java'] as String?) ?? '',
         mistakes: mistakes,
         quickRule: 'افهم النص، حوّله لموديل، وبعدين اكتب التنفيذ.',
       );
     }
   }
 
-  /// تحويل JSON الخطوات إلى كيانات الشاشة عبر المحلّل المشترك.
+  /// Converts the steps JSON into screen entities through the shared parser.
   List<ExplanationStep> _parseSteps(Object? raw) => parseVisualSteps(raw);
 
-  /// تحويل JSON التلميحات (قائمة نصوص) إلى قائمة نصوص الشاشة.
+  /// Converts the hints JSON (a list of strings) into the screen's list of strings.
   List<String> _parseHints(Object? raw) {
     if (raw is! List) return const [];
     return [for (final item in raw) '$item'];
   }
 
-  /// تحويل JSON الأخطاء الشائعة (قائمة نصوص) إلى كيانات الشاشة.
+  /// Converts the common-mistakes JSON (a list of strings) into screen entities.
   List<CommonMistake> _parseMistakes(Object? raw) {
     if (raw is! List) return const [];
     return [
@@ -85,12 +88,12 @@ class SupabaseProblemStatementRepository implements ProblemStatementRepository {
   }
 }
 
-/// تحويل JSON خطوات الشرح المخزن في قاعدة البيانات إلى كيانات.
+/// Converts the explanation-steps JSON stored in the database into entities.
 ///
-/// الصيغة الحالية: كل خطوة {title, frames: [{heading, body, scene}]}
-/// حيث scene مشهد جرافيك يحاكي المسألة (نوعه وحالة عناصره في هذا
-/// الإطار). الصيغة القديمة {title, body} ما زالت مقبولة وتتحول
-/// لإطار واحد بلا مشهد، حتى لا تنكسر بيانات لم تُحدّث بعد.
+/// Current format: each step is {title, frames: [{heading, body, scene}]}
+/// where scene is a graphic scene simulating the problem (its kind and the state of its elements in this
+/// frame). The old format {title, body} is still accepted and becomes
+/// a single frame with no scene, so data that has not been updated yet does not break.
 List<ExplanationStep> parseVisualSteps(Object? raw) {
   if (raw is! List) return const [];
   return [
@@ -103,7 +106,7 @@ List<ExplanationStep> parseVisualSteps(Object? raw) {
   ];
 }
 
-/// إطارات خطوة واحدة: من قائمة frames إن وجدت، وإلا إطار من body.
+/// The frames of one step: from the frames list if present, otherwise one frame from body.
 List<ExplanationFrame> _parseFrames(Map<dynamic, dynamic> step) {
   final rawFrames = step['frames'];
   if (rawFrames is! List || rawFrames.isEmpty) {
@@ -125,7 +128,7 @@ List<ExplanationFrame> _parseFrames(Map<dynamic, dynamic> step) {
   ];
 }
 
-/// مشهد جرافيك واحد: نوعه وبيانات حالته كما هي من قاعدة البيانات.
+/// A single graphic scene: its kind and its state data as they come from the database.
 VisualScene? _parseScene(Object? raw) {
   if (raw is! Map) return null;
   final kind = raw['kind'] as String?;

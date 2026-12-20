@@ -1,9 +1,9 @@
 // ==========================================================================
-// ملف: تنفيذ تجريبي (Mock) لعمليات المصادقة
+// File: mock implementation of the authentication operations
 // --------------------------------------------------------------------------
-// الغرض: محاكاة خادم المصادقة أثناء تطوير النموذج الأولي، حتى تعمل
-// شاشات تسجيل الدخول وإنشاء الحساب واستعادة كلمة المرور من البداية
-// إلى النهاية (تحميل، نجاح، فشل) دون وجود خادم حقيقي بعد.
+// Purpose: simulate the auth server while developing the prototype, so the
+// sign-in, create-account, and password-recovery screens work end
+// to end (loading, success, failure) before a real server exists.
 // ==========================================================================
 
 import '../../domain/repositories/auth_repository.dart';
@@ -25,30 +25,30 @@ import '../../domain/repositories/auth_repository.dart';
 /// TODO: replace with a real API implementation of [AuthRepository]
 /// (same interface, real HTTP calls) once the backend exists.
 ///
-/// شرح بالعربية:
-/// هذا التنفيذ «وهمي» بالكامل: لا يتصل بأي خادم ولا يحفظ أي بيانات،
-/// وكل عملية تنتظر نحو 900 مللي ثانية لمحاكاة زمن الشبكة، ثم تطبّق
-/// قواعد تجريبية بسيطة (موضّحة عند كل دالة) لتجربة حالتي النجاح والفشل.
+/// Explanation:
+/// This implementation is entirely fake: it connects to no server and stores no data,
+/// and each operation waits about 900 milliseconds to simulate network latency, then applies
+/// simple mock rules (documented on each function) to exercise both success and failure.
 ///
-/// كيفية الاستبدال بالخادم الحقيقي لاحقًا:
-/// 1. أنشئ صنفًا جديدًا مثل ApiAuthRepository ينفّذ الواجهة نفسها
-///    [AuthRepository] ويجري طلبات HTTP حقيقية بدل الانتظار الوهمي.
-/// 2. عند الخطأ (بيانات خاطئة، بريد مسجّل من قبل...) ارمِ
-///    [AuthException] برسالة عربية جاهزة للعرض، كما يفعل هذا التنفيذ.
-/// 3. استبدل إنشاء MockAuthRepository في صفحات المصادقة الأربع
-///    بالتنفيذ الجديد؛ لن تحتاج الشاشات ولا الـ Cubit إلى أي تعديل.
+/// How to replace it with the real server later:
+/// 1. Create a new class such as ApiAuthRepository that implements the same interface,
+///    [AuthRepository], and makes real HTTP requests instead of the fake wait.
+/// 2. On error (wrong credentials, email already registered, ...), throw
+///    [AuthException] with a ready-to-display Arabic message, as this implementation does.
+/// 3. Replace the MockAuthRepository creation in the four auth pages
+///    with the new implementation; the screens and the Cubit need no changes.
 class MockAuthRepository implements AuthRepository {
   const MockAuthRepository();
 
-  // مدة الانتظار الوهمية لمحاكاة طلب شبكة حقيقي، حتى تظهر حالة التحميل.
+  // Fake wait duration simulating a real network request, so the loading state appears.
   static const Duration _latency = Duration(milliseconds: 900);
 
   @override
   Future<void> signIn({required String email, required String password}) async {
     await Future<void>.delayed(_latency);
     // Form validation already guarantees password length >= 6.
-    // قاعدة تجريبية: كلمة المرور «wrong» وحدها تعني فشل تسجيل الدخول،
-    // وأي كلمة مرور أخرى (6 أحرف فأكثر) تنجح دائمًا.
+    // Mock rule: only the password "wrong" means sign-in failure,
+    // and any other password (6+ characters) always succeeds.
     if (password == 'wrong') {
       throw const AuthException('الإيميل أو الباسورد مش صح');
     }
@@ -62,8 +62,8 @@ class MockAuthRepository implements AuthRepository {
     String? codeforcesHandle,
   }) async {
     await Future<void>.delayed(_latency);
-    // قاعدة تجريبية: أي بريد يحتوي كلمة «taken» يفشل وكأنه مسجّل من قبل،
-    // وأي بريد آخر ينجح في إنشاء الحساب.
+    // Mock rule: any email containing the word "taken" fails as if already registered,
+    // and any other email succeeds in creating the account.
     if (email.toLowerCase().contains('taken')) {
       throw const AuthException('الإيميل ده مسجّل قبل كده، جرّب تسجّل دخول');
     }
@@ -74,8 +74,8 @@ class MockAuthRepository implements AuthRepository {
     await Future<void>.delayed(_latency);
     // MOCK: no email is actually sent. In the demo the reset code is
     // always 123456 (see resetPassword below).
-    // تنجح هذه العملية دائمًا ما دام البريد صحيح الصيغة (تحقّق النموذج
-    // من ذلك قبل الإرسال)، والرمز التجريبي الثابت هو 123456.
+    // This operation always succeeds as long as the email is well-formed (the form checks
+    // that before sending), and the fixed mock code is 123456.
   }
 
   @override
@@ -84,7 +84,7 @@ class MockAuthRepository implements AuthRepository {
     required String newPassword,
   }) async {
     await Future<void>.delayed(_latency);
-    // قاعدة تجريبية: لا يُقبل إلا الرمز 123456، وأي رمز آخر يفشل.
+    // Mock rule: only the code 123456 is accepted; any other code fails.
     if (code != '123456') {
       throw const AuthException(
         'الكود مش صح، جرّب 123456 في النسخة التجريبية',
@@ -92,9 +92,9 @@ class MockAuthRepository implements AuthRepository {
     }
   }
 
-  // التنفيذ التجريبي لا يحتفظ بجلسة حقيقية؛ الخروج نجاح فوري،
-  // وحالة الدخول دائمًا «غير مسجّل» حتى لا يحجب حارس الراوتر
-  // الشاشات في التيستات والعروض التجريبية.
+  // The mock implementation keeps no real session; sign-out is an instant success,
+  // and the sign-in state is always "signed out" so the router guard does not block
+  // the screens in tests and demos.
   @override
   Future<void> signOut() async {}
 

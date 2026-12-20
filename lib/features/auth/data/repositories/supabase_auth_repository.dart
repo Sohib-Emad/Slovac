@@ -1,21 +1,21 @@
-// تنفيذ المصادقة الحقيقي عبر Supabase Auth.
+// Real authentication implementation via Supabase Auth.
 //
-// يحل محل التنفيذ التجريبي في شاشات المصادقة الأربع من غير أي
-// تغيير في الشاشات أو الـ Cubit. رسائل الخطأ عربية ومفهومة،
-// ولا تسرّب أي تفاصيل داخلية من الخادم.
+// Replaces the mock implementation in the four auth screens without any
+// change to the screens or the Cubit. Error messages are Arabic and understandable,
+// and leak no internal server details.
 
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthException;
 
 import '../../../../core/supabase/supabase_config.dart';
 import '../../domain/repositories/auth_repository.dart';
 
-/// مصادقة حقيقية: تسجيل دخول وإنشاء حساب واستعادة كلمة مرور وخروج.
+/// Real authentication: sign in, create account, password recovery, and sign out.
 class SupabaseAuthRepository implements AuthRepository {
   const SupabaseAuthRepository();
 
-  /// آخر بريد طُلبت له استعادة كلمة مرور في هذه الجلسة؛ شاشة
-  /// إعادة التعيين منفصلة عن شاشة «نسيت كلمة المرور»، والتحقق
-  /// من الرمز في Supabase يحتاج البريد والرمز معًا.
+  /// The last email for which password recovery was requested in this session; the reset
+  /// screen is separate from the "forgot password" screen, and verifying
+  /// the code in Supabase needs the email and the code together.
   static String? _resetEmail;
 
   @override
@@ -44,16 +44,16 @@ class SupabaseAuthRepository implements AuthRepository {
       final response = await SupabaseConfig.client.auth.signUp(
         email: email.trim(),
         password: password,
-        // الاسم والهاندل يذهبان في بيانات المستخدم، وتريجر قاعدة
-        // البيانات ينشئ منهما صف البروفايل تلقائيًا.
+        // The name and handle go into the user metadata, and the database trigger
+        // creates the profile row from them automatically.
         data: {
           'display_name': name.trim(),
           if (codeforcesHandle != null && codeforcesHandle.trim().isNotEmpty)
             'codeforces_handle': codeforcesHandle.trim(),
         },
       );
-      // عند تفعيل تأكيد البريد لا تُفتح جلسة فورًا؛ نخبر المستخدم
-      // بوضوح بدل أن نتركه أمام شاشة داخلية بلا جلسة.
+      // When email confirmation is enabled, no session opens immediately; we tell the user
+      // clearly instead of leaving them on an internal screen without a session.
       if (response.session == null) {
         throw const AuthException(
           'اتعمل الحساب، أكّد إيميلك من الرسالة اللي وصلتك وبعدين سجّل دخول',
@@ -92,8 +92,8 @@ class SupabaseAuthRepository implements AuthRepository {
       );
     }
     try {
-      // التحقق من رمز الاستعادة يفتح جلسة مؤقتة، ثم نعيّن
-      // كلمة المرور الجديدة على الحساب نفسه.
+      // Verifying the recovery code opens a temporary session, then we set
+      // the new password on the same account.
       await SupabaseConfig.client.auth.verifyOTP(
         email: email,
         token: code.trim(),
@@ -114,7 +114,7 @@ class SupabaseAuthRepository implements AuthRepository {
     await SupabaseConfig.client.auth.signOut();
   }
 
-  /// ترجمة أخطاء Supabase المعروفة لرسائل عربية آمنة للعرض.
+  /// Translates known Supabase errors into Arabic messages that are safe to display.
   String _arabicMessage(AuthApiException error) {
     final message = error.message.toLowerCase();
     if (message.contains('invalid login credentials')) {

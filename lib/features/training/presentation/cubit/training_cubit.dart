@@ -1,7 +1,7 @@
-// Cubit شاشة التدريب: يحمّل خطة الأسبوع ويدير عدّاد محاكاة المسابقة.
+// Training screen Cubit: loads the week plan and manages the contest-simulation timer.
 //
-// العدّاد يبدأ من ساعتين كما في فريم Figma، وزر «ابدأ المحاكاة» يشغّله
-// ويوقفه مؤقتًا ويستكمله، حتى تكون المحاكاة وظيفة حقيقية لا زرًا شكليًا.
+// The timer starts at two hours as in the Figma frame, and the "Start simulation" button runs it,
+// pauses it, and resumes it, so the simulation is a real function, not a decorative button.
 
 import 'dart:async';
 
@@ -12,10 +12,10 @@ import '../../data/repositories/supabase_training_repository.dart';
 import '../../domain/entities/training_data.dart';
 import '../../domain/repositories/training_repository.dart';
 
-/// مدة محاكاة المسابقة الكاملة: ساعتان كما في فريم Figma.
+/// Full contest-simulation duration: two hours as in the Figma frame.
 const simulationDuration = Duration(hours: 2);
 
-/// حالة شاشة التدريب: بيانات الخطة وحالة التحميل والخطأ وعدّاد المحاكاة.
+/// Training screen state: plan data, loading and error state, and the simulation timer.
 class TrainingState extends Equatable {
   const TrainingState({
     this.plan,
@@ -25,22 +25,22 @@ class TrainingState extends Equatable {
     this.simulationRunning = false,
   });
 
-  /// بيانات خطة الأسبوع بعد تحميلها، أو null قبل اكتمال التحميل.
+  /// Week-plan data after loading, or null before loading completes.
   final TrainingPlanData? plan;
 
-  /// هل جارٍ تحميل بيانات الخطة الآن؟
+  /// Is plan data loading right now?
   final bool loading;
 
-  /// رسالة خطأ عربية تظهر للمستخدم عند فشل التحميل، أو null.
+  /// Arabic error message shown to the user when loading fails, or null.
   final String? error;
 
-  /// الوقت المتبقي في محاكاة المسابقة.
+  /// Time remaining in the contest simulation.
   final Duration simulationRemaining;
 
-  /// هل عدّاد المحاكاة يعمل الآن؟
+  /// Is the simulation timer running right now?
   final bool simulationRunning;
 
-  /// الوقت المتبقي بصيغة HH:MM:SS كما يظهر في الكارت الأسود.
+  /// Remaining time in HH:MM:SS format as shown in the black card.
   String get simulationClock {
     final total = simulationRemaining.inSeconds;
     String two(int value) => value.toString().padLeft(2, '0');
@@ -48,7 +48,7 @@ class TrainingState extends Equatable {
         '${two(total % 60)}';
   }
 
-  /// نسخة جديدة من الحالة مع تغيير الحقول الممرَّرة فقط.
+  /// A new copy of the state with only the passed fields changed.
   TrainingState copyWith({
     TrainingPlanData? plan,
     bool? loading,
@@ -75,7 +75,7 @@ class TrainingState extends Equatable {
       ];
 }
 
-/// يدير تحميل خطة التدريب وتشغيل عدّاد محاكاة المسابقة وإيقافه.
+/// Manages loading the training plan and running/pausing the contest-simulation timer.
 class TrainingCubit extends Cubit<TrainingState> {
   TrainingCubit({
     TrainingRepository repository = const SupabaseTrainingRepository(),
@@ -84,10 +84,10 @@ class TrainingCubit extends Cubit<TrainingState> {
 
   final TrainingRepository _repository;
 
-  /// مؤقّت العدّاد؛ يُلغى عند الإيقاف المؤقت وعند إغلاق الـ Cubit.
+  /// Timer; cancelled on pause and when the Cubit closes.
   Timer? _timer;
 
-  /// يحمّل خطة الأسبوع من المستودع، ويحوّل أي فشل لرسالة عربية واضحة.
+  /// Loads the week plan from the repository, turning any failure into a clear Arabic message.
   Future<void> load() async {
     emit(state.copyWith(loading: true, clearError: true));
     try {
@@ -103,7 +103,7 @@ class TrainingCubit extends Cubit<TrainingState> {
     }
   }
 
-  /// يعلّم جلسة كمُنجزة في الواجهة ويحفظها في قاعدة البيانات.
+  /// Marks a session as completed in the UI and saves it in the database.
   Future<void> completeSession(TrainingSession session) async {
     final plan = state.plan;
     if (plan == null || session.status == TrainingSessionStatus.done) return;
@@ -139,10 +139,10 @@ class TrainingCubit extends Cubit<TrainingState> {
     await _repository.completeSession(day: session.day, task: session.task);
   }
 
-  /// يبدّل حالة عدّاد المحاكاة: تشغيل، أو إيقاف مؤقت، أو استكمال.
+  /// Toggles the simulation timer state: run, pause, or resume.
   ///
-  /// عند انتهاء الوقت يعود العدّاد لساعتين متوقفًا، فيبدأ الضغط التالي
-  /// محاكاة جديدة من الأول.
+  /// When time ends the timer returns to two hours stopped, so the next press starts
+  /// a new simulation from the beginning.
   void toggleSimulation() {
     if (state.simulationRunning) {
       _timer?.cancel();
@@ -157,9 +157,9 @@ class TrainingCubit extends Cubit<TrainingState> {
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => tick());
   }
 
-  /// ينقص ثانية واحدة من عدّاد المحاكاة، ويوقفه عند الصفر.
+  /// Decreases the simulation timer by one second, stopping it at zero.
   ///
-  /// منفصلة عن المؤقّت حتى يمكن اختبار العدّ دون انتظار حقيقي.
+  /// Separate from the timer so counting can be tested without real waiting.
   void tick() {
     final next = state.simulationRemaining - const Duration(seconds: 1);
     if (next <= Duration.zero) {

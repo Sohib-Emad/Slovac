@@ -1,45 +1,45 @@
-// إدارة لغة واجهة Slovac: عربي افتراضيًا وإنجليزي عند التبديل.
-// الحالة بسيطة عمدًا (ValueNotifier) حتى يعيد التطبيق بناء نفسه
-// فورًا عند الضغط على زرار اللغة في الشريط العلوي، من غير ما
-// نفقد مكان المستخدم أو حالة الشاشة الحالية.
+// Slovac UI language management: Arabic by default, English when toggled.
+// The state is deliberately simple (ValueNotifier) so the app rebuilds itself
+// immediately when the language button in the top bar is tapped, without
+// losing the user's place or the current screen's state.
 
 import 'package:flutter/material.dart';
 
-/// متحكم لغة الواجهة الحالي لكل التطبيق.
+/// Controller for the current UI language across the whole app.
 abstract final class AppLocale {
-  /// اللغة الحالية؛ تبدأ بالعربية كما صُممت المنصة.
+  /// The current language; starts in Arabic, as the platform was designed.
   static final ValueNotifier<Locale> current =
       ValueNotifier<Locale>(const Locale('ar'));
 
-  /// هل الواجهة إنجليزية الآن؟
+  /// Whether the UI is currently in English.
   static bool get isEnglish => current.value.languageCode == 'en';
 
-  /// تبديل اللغة بين العربية والإنجليزية.
+  /// Toggle the language between Arabic and English.
   static void toggle() {
     current.value = isEnglish ? const Locale('ar') : const Locale('en');
   }
 
-  /// تعيين لغة بعينها (للتيستات ولأزرار AR/EN الصريحة).
+  /// Set a specific language (for tests and explicit AR/EN buttons).
   static void set(String code) {
     current.value = Locale(code == 'en' ? 'en' : 'ar');
   }
 }
 
-/// اختصار ترجمة داخل الشاشات: context.t('لوحة التحكم', 'Dashboard').
+/// Translation shortcut inside screens: context.t('Arabic label', 'Dashboard').
 extension AppLocaleText on BuildContext {
-  /// يختار النص بحسب لغة الواجهة الحالية.
+  /// Picks the text according to the current UI language.
   String t(String arabic, String english) =>
       AppLocale.isEnglish ? english : arabic;
 
-  /// هل الاتجاه الحالي من الشمال لليمين (إنجليزي)؟
+  /// Whether the current direction is left-to-right (English).
   bool get isLtr => AppLocale.isEnglish;
 }
 
-/// زرار تبديل اللغة AR | EN يظهر أعلى الشاشات.
+/// AR | EN language toggle button shown at the top of screens.
 class LanguageToggle extends StatelessWidget {
   const LanguageToggle({super.key, this.dark = false});
 
-  /// نسخة داكنة للشريط الأسود في مساحة الكود.
+  /// A dark version for the black bar in the code workspace.
   final bool dark;
 
   @override
@@ -66,7 +66,7 @@ class LanguageToggle extends StatelessWidget {
     );
   }
 
-  /// خيار لغة واحد داخل الزرار؛ المختار كبسولة سوداء أو ليمونية.
+  /// One language option inside the button; the selected one is a black or lime pill.
   Widget _option(BuildContext context, String label, bool selected) {
     return Material(
       color: selected

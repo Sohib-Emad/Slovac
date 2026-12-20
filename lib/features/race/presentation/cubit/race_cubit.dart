@@ -1,11 +1,11 @@
-// إدارة حالة سباق الشبح (Race) بنمط Cubit.
+// State management for the ghost race (Race) in the Cubit pattern.
 //
-// الـ Cubit يدير مراحل السباق الأربع: الاستعداد، والعد التنازلي،
-// والجري، والانتهاء. الحالة الابتدائية عند فتح الشاشة أصفار
-// حقيقية (لا سباق جارٍ بعد)، وعند الضغط على «ابدأ السباق» تبدأ
-// المحاكاة: عدّ تنازلي، ثم تقدّم اللاعب والشبح على الشريطين كل
-// ثانية حتى ينتهي السباق أو ينهيه المستخدم، فيُبنى التقرير من
-// النتيجة الفعلية ويُسجَّل في قاعدة البيانات.
+// The Cubit manages the race's four phases: ready, countdown,
+// running, and finished. The initial state when the screen opens is real
+// zeros (no race running yet), and pressing "Start the race" begins
+// the simulation: a countdown, then player and ghost progress on the two bars every
+// second until the race ends or the user ends it, so the report is built from
+// the actual result and recorded in the database.
 
 import 'dart:async';
 import 'dart:math' as math;
@@ -17,8 +17,8 @@ import '../../data/repositories/supabase_race_repository.dart';
 import '../../domain/entities/race.dart';
 import '../../domain/repositories/race_repository.dart';
 
-/// حالة سباق الشبح في لحظة معينة: المرحلة، والصعوبة، والعداد،
-/// وتقدّم اللاعب والشبح، والتقرير بعد الانتهاء.
+/// Ghost race state at a given moment: phase, difficulty, timer,
+/// player and ghost progress, and the report after finishing.
 class RaceState extends Equatable {
   const RaceState({
     this.phase = RacePhase.ready,
@@ -38,58 +38,58 @@ class RaceState extends Equatable {
     this.playerCode = '',
   });
 
-  /// مدة السباق عند بدئه فعليًّا: ساعتان كما في محاكاة المسابقة،
-  /// وتنقص في المحاكاة بمعدل أسرع من الزمن الحقيقي حتى ينتهي
-  /// السباق التجريبي في أقل من دقيقة.
+  /// Race duration when it actually starts: two hours as in a contest simulation,
+  /// decreasing in the simulation faster than real time so the mock
+  /// race ends in under a minute.
   static const raceDurationSeconds = 2 * 3600;
 
-  /// مرحلة السباق الحالية.
+  /// Current race phase.
   final RacePhase phase;
 
-  /// مستوى سرعة الشبح المختار.
+  /// Chosen ghost speed level.
   final RaceDifficulty difficulty;
 
-  /// رقم العد التنازلي الحالي قبل الانطلاق (3 ثم 2 ثم 1).
+  /// Current countdown number before the start (3, then 2, then 1).
   final int countdown;
 
-  /// ثواني المحاكاة المنقضية منذ انطلاق السباق.
+  /// Simulation seconds elapsed since the race started.
   final int seconds;
 
-  /// الوقت المتبقي المعروض في العداد الضخم بصيغة «04:12:38».
+  /// Remaining time shown in the huge timer in "04:12:38" format.
   final int remainingSeconds;
 
-  /// تقدّم اللاعب على شريط السباق كنسبة بين صفر وواحد.
+  /// Player progress on the race bar as a ratio between zero and one.
   final double playerProgress;
 
-  /// تقدّم الشبح على شريط السباق كنسبة بين صفر وواحد.
+  /// Ghost progress on the race bar as a ratio between zero and one.
   final double ghostProgress;
 
-  /// عدد مسائل اللاعب المحلولة، وبه تُبنى حالات قائمة المسائل.
+  /// Number of the player's solved problems, by which the problem-list states are built.
   final int playerSolved;
 
-  /// عدد مسائل الشبح المحلولة.
+  /// Number of the ghost's solved problems.
   final int ghostSolved;
 
-  /// نقاط اللاعب من مسائلته المحلولة.
+  /// Player points from their solved problems.
   final int playerPoints;
 
-  /// نقاط الشبح من مسائلته المحلولة.
+  /// Ghost points from their solved problems.
   final int ghostPoints;
 
-  /// تقرير ما بعد السباق، أو null قبل انتهاء أي سباق.
+  /// Post-race report, or null before any race finishes.
   final RaceReport? report;
 
-  /// مسائل السباق الخمس بعناوينها ومواضيعها من قاعدة البيانات.
+  /// The five race problems with their titles and topics from the database.
   final List<RaceProblem> problems;
 
-  /// عدد حروف كود الشبح التي ظهرت حتى الآن في محرره الحي.
+  /// Number of ghost code characters shown so far in its live editor.
   final int ghostTypedChars;
 
-  /// كود اللاعب الحالي في محرر السباق.
+  /// Player's current code in the race editor.
   final String playerCode;
 
-  /// مسألة الشبح الحالية: دائمًا غير مسألة اللاعب الحالية إن أمكن،
-  /// حتى تكون المنافسة متوازية على مسألتين مختلفتين.
+  /// Ghost's current problem: always different from the player's current problem if possible,
+  /// so the competition runs in parallel on two different problems.
   RaceProblem? get ghostCurrentProblem {
     if (problems.isEmpty) return null;
     var index = ghostSolved.clamp(0, problems.length - 1);
@@ -99,31 +99,31 @@ class RaceState extends Equatable {
     return problems[index];
   }
 
-  /// كود الشبح الكامل لمسألته الحالية بحسب موضوعها.
+  /// Ghost's full code for its current problem according to its topic.
   String get ghostFullCode =>
       RaceCubit.ghostCodeFor(ghostCurrentProblem?.topic ?? 'DP');
 
-  /// الجزء الظاهر من كود الشبح حتى الآن مع مؤشر كتابة.
+  /// The part of the ghost's code shown so far, with a typing cursor.
   String get ghostVisibleCode {
     final full = ghostFullCode;
     final count = ghostTypedChars.clamp(0, full.length);
     return '${full.substring(0, count)}▌';
   }
 
-  /// نسبة اكتمال كود الشبح الحالي.
+  /// Completion ratio of the ghost's current code.
   double get ghostCodeProgress => ghostFullCode.isEmpty
       ? 0
       : (ghostTypedChars / ghostFullCode.length).clamp(0.0, 1.0);
 
-  /// رقم المسألة الحالية للاعب من 1 إلى 5 كما يظهر في «أنت 3 / 5»:
-  /// هي المسألة التي يعمل عليها الآن، أي المحلولة زائد واحد بحد أقصى.
+  /// Player's current problem number from 1 to 5 as shown in "You 3 / 5":
+  /// the problem they are working on now, i.e. solved plus one, capped.
   int get playerProblem => math.min(playerSolved + 1, 5);
 
-  /// رقم مسألة الشبح الحالية كما يظهر في «الشبح 2 / 5».
+  /// Ghost's current problem number as shown in "Ghost 2 / 5".
   int get ghostProblem => math.min(ghostSolved + 1, 5);
 
-  /// فهرس المسألة الحالية في القائمة (من صفر)، وهو المحلولة نفسها
-  /// بحد أقصى آخر مسألة، وبه تُلوَّن شارة «جارية».
+  /// Index of the current problem in the list (from zero), which is the solved count itself
+  /// capped at the last problem, and by it the "In progress" badge is colored.
   int get currentProblemIndex => math.min(playerSolved, 4);
 
   @override
@@ -145,10 +145,10 @@ class RaceState extends Equatable {
         playerCode,
       ];
 
-  /// نسخة معدّلة من الحالة. تمرير [clearReport] بقيمة true يصفّر
-  /// التقرير صراحة، لأن تمرير report بقيمة null وحده لا يميّز بين
-  /// «أبقِ التقرير الحالي» و«امسحه»، فكان التقرير القديم يبقى
-  /// ظاهرًا عند إعادة بدء السباق.
+  /// Modified copy of the state. Passing [clearReport] as true zeroes
+  /// the report explicitly, because passing report as null alone does not distinguish between
+  /// "keep the current report" and "clear it", so the old report stayed
+  /// visible when restarting the race.
   RaceState copyWith({
     RacePhase? phase,
     RaceDifficulty? difficulty,
@@ -186,7 +186,7 @@ class RaceState extends Equatable {
       );
 }
 
-/// يدير مراحل السباق ومؤقّته وتقدّم اللاعب والشبح وتقرير النهاية.
+/// Manages the race phases, its timer, player and ghost progress, and the end report.
 class RaceCubit extends Cubit<RaceState> {
   RaceCubit({RaceRepository repository = const SupabaseRaceRepository()})
       : _repository = repository,
@@ -194,24 +194,24 @@ class RaceCubit extends Cubit<RaceState> {
     _loadProblems();
   }
 
-  /// يجلب عناوين مسائل السباق ومواضيعها الحقيقية من قاعدة
-  /// البيانات ويحدّث القائمة الظاهرة بها.
+  /// Fetches the race problems' real titles and topics from the database
+  /// and updates the displayed list with them.
   Future<void> _loadProblems() async {
     final problems = await _repository.loadProblems();
     if (!isClosed) emit(state.copyWith(problems: problems));
   }
 
-  /// مصدر بيانات السباق (محاكاة محلية حاليًّا بنفس العقد لاحقًا).
+  /// Race data source (local simulation currently, with the same contract later).
   final RaceRepository _repository;
 
-  /// مؤقّت العد التنازلي ثم نبضات السباق، ويُلغى عند الإنهاء أو الإغلاق.
+  /// Countdown timer, then race ticks; cancelled on finish or close.
   Timer? _timer;
 
-  /// مؤقّت كتابة الشبح حرفًا حرفًا في محرره الحي.
+  /// Timer for the ghost typing character by character in its live editor.
   Timer? _ghostTimer;
 
-  /// سرعة كتابة الشبح بالحروف في النبضة بحسب مستوى الطالب:
-  /// مبتدئ بالراحة، متوسط أسرع، متقدم سريع.
+  /// Ghost typing speed in characters per tick according to the student's level:
+  /// beginner relaxed, intermediate faster, advanced fast.
   static int ghostCharsPerTick(RaceDifficulty difficulty) =>
       switch (difficulty) {
         RaceDifficulty.easy => 2,
@@ -219,7 +219,7 @@ class RaceCubit extends Cubit<RaceState> {
         RaceDifficulty.fast => 11,
       };
 
-  /// كود حل نموذجي قصير لكل موضوع يكتبه الشبح أمام الطالب.
+  /// Short sample solution code for each topic that the ghost types in front of the student.
   static String ghostCodeFor(String topic) => switch (topic) {
         'Graphs' => r'''vector<vector<int>> g(n);
 vector<int> dist(n, -1);
@@ -280,11 +280,11 @@ for (int i = 1; i <= n; i++) {
 cout << dp[n];''',
       };
 
-  /// تحديث كود اللاعب أثناء الكتابة في محرر السباق.
+  /// Updating the player's code while typing in the race editor.
   void setPlayerCode(String value) => emit(state.copyWith(playerCode: value));
 
-  /// تسليم اللاعب لمسألته الحالية: يتقدم فعليًا إن كتب حلًا فيه
-  /// طباعة ناتج، وينتقل للمسألة التالية بروح المنافسة.
+  /// Player submitting their current problem: they actually advance if they wrote a solution containing
+  /// output printing, and move to the next problem in the spirit of competition.
   bool submitPlayerProblem() {
     if (state.phase != RacePhase.running) return false;
     final code = state.playerCode;
@@ -309,22 +309,22 @@ cout << dp[n];''',
     return true;
   }
 
-  /// مسائل السباق الخمس كما يعرضها كارت «مسائل السباق».
+  /// The five race problems as shown by the "Race problems" card.
   List<RaceProblem> get problems => state.problems;
 
-  /// يختار مستوى سرعة الشبح، ولا يُسمح بالتغيير أثناء السباق نفسه
-  /// حتى لا تتغير قواعد المنافسة في منتصفها.
+  /// Chooses the ghost speed level; changing it during the race itself is not allowed
+  /// so the competition rules do not change midway.
   void chooseDifficulty(RaceDifficulty value) {
     if (state.phase == RacePhase.ready || state.phase == RacePhase.finished) {
       emit(state.copyWith(difficulty: value));
     }
   }
 
-  /// يبدأ سباقًا جديدًا من الصفر: يمسح أي تقرير سابق، ويصفّر
-  /// التقدّم والنقاط، ويبدأ العد التنازلي قبل الانطلاق.
+  /// Starts a new race from zero: clears any previous report, zeroes
+  /// progress and points, and starts the countdown before the start.
   void start() {
     _timer?.cancel();
-    // تسجيل بدء السباق في قاعدة البيانات بالتوازي مع العد التنازلي.
+    // Recording the race start in the database in parallel with the countdown.
     _repository.recordStart(state.difficulty);
     emit(
       state.copyWith(
@@ -343,7 +343,7 @@ cout << dp[n];''',
         clearReport: true,
       ),
     );
-    // نبضة كل ثانية تنقص العد التنازلي، وعند الصفر ينطلق السباق.
+    // A tick every second decreases the countdown, and at zero the race starts.
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (state.countdown > 1) {
         emit(state.copyWith(countdown: state.countdown - 1));
@@ -356,8 +356,8 @@ cout << dp[n];''',
     });
   }
 
-  /// ينهي السباق فورًا بناء على طلب المستخدم من زر «إنهاء السباق»،
-  /// ويبني التقرير من التقدّم الحالي كما هو.
+  /// Ends the race immediately at the user's request from the "End race" button,
+  /// and builds the report from the current progress as it is.
   void finish() {
     if (state.phase != RacePhase.running &&
         state.phase != RacePhase.countdown) {
@@ -368,30 +368,30 @@ cout << dp[n];''',
     _emitFinished();
   }
 
-  /// يعيد الشاشة إلى حالة الاستعداد بأصفار مع الحفاظ على
-  /// الصعوبة المختارة ومسائل السباق، استعدادًا لسباق جديد.
+  /// Returns the screen to the ready state with zeros while keeping the
+  /// chosen difficulty and race problems, in preparation for a new race.
   void reset() {
     _timer?.cancel();
     _ghostTimer?.cancel();
     emit(RaceState(difficulty: state.difficulty, problems: state.problems));
   }
 
-  /// نبضات السباق الجاري: كل ثانية يتقدم اللاعب والشبح على
-  /// الشريطين، وينقص العداد، وتُحدَّث المسائل المحلولة والنقاط،
-  /// حتى يصل أحدهما إلى النهاية أو ينفد الوقت فينتهي السباق.
+  /// Running-race ticks: every second the player and ghost advance on
+  /// the two bars, the timer decreases, and solved problems and points update,
+  /// until one of them reaches the end or time runs out and the race ends.
   void _runTick() {
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       final seconds = state.seconds + 1;
 
-      // تذبذب جيبي بسيط يجعل إيقاع الطرفين طبيعيًّا غير منتظم تمامًا،
-      // مع بقاء التقدّم دائمًا إلى الأمام.
+      // Simple sinusoidal wobble making both sides' rhythm natural, not perfectly regular,
+      // while progress always stays forward.
       final ghostWobble =
           .0022 * math.sin(seconds * .78) + .001 * math.sin(seconds * .31);
       final ghost = (state.ghostProgress +
               _repository.ghostSpeed(state.difficulty) +
               ghostWobble)
           .clamp(0.0, 1.0);
-      // تقدّم اللاعب حقيقي: لا يتحرك إلا عندما يسلّم مسألة بنفسه.
+      // Player progress is real: it only moves when they submit a problem themselves.
       final player = state.playerProgress;
       final playerSolved = state.playerSolved;
       final ghostSolved =
@@ -400,12 +400,12 @@ cout << dp[n];''',
       final ghostPoints =
           problems.take(ghostSolved).fold(0, (sum, p) => sum + p.points);
 
-      // العداد ينقص بمعدل محاكاة أسرع من الزمن الحقيقي (150 ثانية
-      // في كل نبضة) حتى ينتهي سباق الساعتين في أقل من دقيقة تجربة.
+      // The timer decreases at a simulation rate faster than real time (150 seconds
+      // per tick) so the two-hour race ends in under a minute of trial.
       final remaining = math.max(0, state.remainingSeconds - 150);
 
-      // نهاية السباق: وصول أحد الطرفين لنهاية المسار، أو نفاد
-      // الوقت، أو حد أمان لزمن المحاكاة حتى لا يطول بلا نهاية.
+      // Race end: one side reaching the track end, time running
+      // out, or a safety limit on simulation time so it does not drag on endlessly.
       final ended =
           player >= 1 || ghost >= 1 || remaining == 0 || seconds >= 75;
 
@@ -428,8 +428,8 @@ cout << dp[n];''',
     });
   }
 
-  /// نبضات كتابة الشبح: حروف تظهر في محرره كل ربع ثانية بسرعة
-  /// مستواه، وعند اكتمال كوده يبدأ مسألة جديدة من الصفر.
+  /// Ghost typing ticks: characters appear in its editor every quarter second at its
+  /// level's speed, and when its code completes it starts a new problem from zero.
   void _runGhostTyping() {
     _ghostTimer?.cancel();
     _ghostTimer = Timer.periodic(const Duration(milliseconds: 250), (timer) {
@@ -438,7 +438,7 @@ cout << dp[n];''',
         return;
       }
       final full = state.ghostFullCode;
-      // وقفة تفكير طبيعية عند نهاية سطر: الشبح يبان حي مش آلة.
+      // A natural thinking pause at a line end: the ghost looks alive, not a machine.
       final atLineEnd = state.ghostTypedChars > 0 &&
           state.ghostTypedChars < full.length &&
           full[state.ghostTypedChars - 1] == '\n';
@@ -449,25 +449,25 @@ cout << dp[n];''',
     });
   }
 
-  /// يبني تقرير النهاية من الحالة الحالية ويصدر حالة الانتهاء،
-  /// فتتحدث بطاقتا التقرير وقائمة المسائل من النتيجة الفعلية.
+  /// Builds the end report from the current state and emits the finished state,
+  /// so the report card and problem list update from the actual result.
   void _emitFinished() {
     final report = _repository.buildReport(
       playerSeconds: state.seconds,
-      // زمن الشبح تقديري من إيقاعه النسبي مقارنة باللاعب.
+      // Ghost time is estimated from its relative pace compared with the player.
       ghostSeconds: (state.seconds * .92).round(),
       difficulty: state.difficulty,
       playerSolved: state.playerSolved,
       ghostSolved: state.ghostSolved,
     );
     emit(state.copyWith(phase: RacePhase.finished, report: report));
-    // حفظ نتيجة السباق وتقريره في قاعدة البيانات.
+    // Saving the race result and report in the database.
     _repository.recordFinish(report, state.difficulty);
   }
 
   @override
   Future<void> close() {
-    // إلغاء المؤقّت عند إغلاق الشاشة حتى لا تصدر حالات بعد التخلص منها.
+    // Cancelling the timer when the screen closes so no states are emitted after disposal.
     _timer?.cancel();
     _ghostTimer?.cancel();
     return super.close();

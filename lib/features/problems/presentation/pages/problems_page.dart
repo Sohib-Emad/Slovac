@@ -1,11 +1,11 @@
-// شاشة قائمة المسائل كما في فريم Figma الحقيقي.
+// Problem-list screen as in the real Figma frame.
 //
-// التخطيط: هيكل التطبيق المشترك (شريط جانبي أسود شمالًا وشريط علوي
-// فيه البحث)، ثم عنوان «المسائل» ووصفه، وفلاتر موضوعات على شكل
-// كبسولات (الكل أسود عند اختياره)، وجدول أبيض بأعمدة المسألة
-// والكود والموضوع والمستوى والحالة الملوّنة، وأسفله كارت أسود
-// «مقترح لك اليوم» بزر ليموني. البحث والفلترة من ProblemsCubit،
-// والضغط على صف يفتح الشرح البصري.
+// Layout: the shared app shell (a black sidebar on the left and a top bar
+// with search), then the "Problems" title and its description, topic filters as
+// pills ("All" is black when selected), and a white table with problem,
+// code, topic, level, and colored status columns, with a black
+// "Suggested for you today" card with a lime button below it. Search and filtering come from ProblemsCubit,
+// and tapping a row opens the visual explanation.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -20,12 +20,12 @@ import '../../domain/entities/problem.dart';
 import '../cubit/problems_cubit.dart';
 import '../../domain/repositories/problems_repository.dart';
 
-/// شاشة قائمة مسائل التدريب مع البحث والفلترة بالموضوع.
+/// Training problem-list screen with search and filtering by topic.
 class ProblemsPage extends StatelessWidget {
   const ProblemsPage({super.key, this.repository});
 
-  /// مصدر البيانات؛ null يعني مستودع Supabase الحقيقي،
-  /// والتيستات تمرّر مستودعها التجريبي هنا.
+  /// The data source; null means the real Supabase repository,
+  /// and tests pass their mock repository here.
   final ProblemsRepository? repository;
 
   @override
@@ -38,12 +38,12 @@ class ProblemsPage extends StatelessWidget {
   }
 }
 
-/// جسم الشاشة بعد إنشاء الـ Cubit، حتى يصل البحث في الشريط العلوي
-/// والفلاتر والجدول كلها إلى الحالة نفسها.
+/// The screen body after creating the Cubit, so the top-bar search,
+/// the filters, and the table all reach the same state.
 class _ProblemsView extends StatelessWidget {
   const _ProblemsView();
 
-  /// فلاتر الموضوعات كما في Figma، وnull يعني «الكل».
+  /// The topic filters as in Figma, where null means "All".
   static const _topics = <String?>[
     null,
     'DP',
@@ -62,7 +62,7 @@ class _ProblemsView extends StatelessWidget {
           title: 'أنت هنا: اختر مسألتك التالية',
           subtitle:
               'مسألة اليوم المقترحة في الأعلى بسببها، وكل مسألة تقولك هتتعلم إيه ووقتها المتوقع وحالتك معها.',
-          // بحث الشريط العلوي يفلتر الجدول لحظيًّا بالاسم أو الكود.
+          // Top-bar search filters the table instantly by name or code.
           onSearch: context.read<ProblemsCubit>().search,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -97,8 +97,8 @@ class _ProblemsView extends StatelessWidget {
   }
 }
 
-/// صف فلاتر الموضوعات: كبسولات بيضاء، والمختار منها أسود بنص أبيض.
-/// «الكل» أول كبسولة على اليمين كما في Figma.
+/// Topic-filter row: white pills, with the selected one black with white text.
+/// "All" is the first pill on the right, as in Figma.
 class _TopicFilters extends StatelessWidget {
   const _TopicFilters({
     required this.topics,
@@ -142,8 +142,8 @@ class _TopicFilters extends StatelessWidget {
   }
 }
 
-/// جدول المسائل الأبيض بحواف كبيرة: ترويسة أعمدة ثم صف لكل مسألة،
-/// وبين الصفوف خطوط فاصلة رفيعة كما في Figma.
+/// The white problems table with large rounded corners: a column header, then a row per problem,
+/// with thin divider lines between rows, as in Figma.
 class _ProblemsTable extends StatelessWidget {
   const _ProblemsTable({required this.problems});
 
@@ -174,8 +174,8 @@ class _ProblemsTable extends StatelessWidget {
   }
 }
 
-/// ترويسة أعمدة الجدول: المسألة، الكود، الموضوع، المستوى، الحالة.
-/// نسب الأعمدة ثابتة هنا وفي الصفوف حتى تصطف القيم تحت عناوينها.
+/// Table column header: Problem, Code, Topic, Level, Status.
+/// Column proportions are fixed here and in the rows so values align under their headings.
 class _TableHeader extends StatelessWidget {
   const _TableHeader();
 
@@ -204,7 +204,7 @@ class _TableHeader extends StatelessWidget {
   }
 }
 
-/// صف مسألة واحدة؛ الضغط عليه يفتح شاشة الشرح البصري.
+/// A single problem row; tapping it opens the visual explanation screen.
 class _ProblemRow extends StatelessWidget {
   const _ProblemRow({required this.problem});
 
@@ -213,7 +213,7 @@ class _ProblemRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      // الضغط يفتح الشرح البصري لنفس المسألة أولًا، لا المحرر مباشرة.
+      // Tapping opens the visual explanation for the same problem first, not the editor directly.
       onTap: () =>
           context.go('${AppRoutes.problemStatement}?code=${problem.code}'),
       child: Padding(
@@ -306,8 +306,8 @@ class _ProblemRow extends StatelessWidget {
   }
 }
 
-/// سطر «هتتعلم إيه» لكل مسألة: المهارة من موضوعها والوقت المتوقع
-/// من مستواها، حتى يختار الطالب وهو عارف هيكسب إيه وهياخد وقت قد إيه.
+/// A "What you will learn" line for each problem: the skill from its topic and the expected time
+/// from its level, so the student chooses knowing what they will gain and how long it will take.
 String _learnLine(Problem problem) {
   final skill = switch (problem.topic) {
     'DP' => 'هتتعلم قرار آخد/أسيب وبناء جدول dp',
@@ -328,8 +328,8 @@ String _learnLine(Problem problem) {
   return '$skill · وقت متوقع $minutes دقيقة';
 }
 
-/// شارة حالة المسألة الملوّنة كما في Figma: ليموني للمقبولة، ولافندر
-/// للمحاولات، وأصفر للإجابة الخاطئة، ورمادي فاتح لمن لم تبدأ.
+/// The problem's colored status badge as in Figma: lime for accepted, lavender
+/// for attempts, yellow for a wrong answer, and light gray for not started.
 class _StatusBadge extends StatelessWidget {
   const _StatusBadge({required this.problem});
 
@@ -363,12 +363,12 @@ class _StatusBadge extends StatelessWidget {
   }
 }
 
-/// كارت «مقترح لك اليوم» الأسود أسفل الجدول كما في Figma: عنوان
-/// ووصف على اليمين، وزر ليموني «ابدأ الخطة» على الشمال يفتح التدريب.
+/// The black "Suggested for you today" card below the table as in Figma: a title
+/// and description on the right, and a lime "Start the plan" button on the left that opens training.
 class _TodaySuggestion extends StatelessWidget {
   const _TodaySuggestion({required this.state});
 
-  /// حالة المسائل لحساب المقترح من بيانات المستخدم.
+  /// The problems state, for computing the suggestion from the user's data.
   final ProblemsState state;
 
   @override
@@ -437,7 +437,7 @@ class _TodaySuggestion extends StatelessWidget {
   }
 }
 
-/// كارت خطأ التحميل مع زر إعادة المحاولة.
+/// Load-error card with a retry button.
 class _ErrorCard extends StatelessWidget {
   const _ErrorCard({required this.message, required this.onRetry});
 
@@ -477,7 +477,7 @@ class _ErrorCard extends StatelessWidget {
   }
 }
 
-/// كارت حالة عدم وجود نتائج للبحث أو الفلتر الحالي، مع مسحهما.
+/// Empty-state card for no results for the current search or filter, with a way to clear them.
 class _EmptyCard extends StatelessWidget {
   const _EmptyCard({required this.onClear});
 

@@ -1,39 +1,39 @@
-// كيانات بيانات سباق الشبح (Race).
+// Data entities for the ghost race (Race).
 //
-// تصف هذه الكلاسات شكل بيانات الشاشة كما في فريم Figma
-// «06 Race — Miron Amgad»: خمس مسائل بأكوادها وموضوعاتها، ومستوى
-// صعوبة الشبح، ومراحل السباق، وتقرير ما بعد السباق.
+// These classes describe the screen data shape as in the Figma frame
+// "06 Race — Miron Amgad": five problems with their codes and topics, the ghost
+// difficulty level, race phases, and the post-race report.
 
 import 'package:equatable/equatable.dart';
 
-/// مستوى سرعة شبح الذكاء الاصطناعي الذي يختاره المتدرّب قبل البدء.
+/// Speed level of the AI ghost the trainee chooses before starting.
 enum RaceDifficulty {
-  /// شبح بطيء يناسب أول تجربة.
+  /// Slow ghost suited to a first try.
   easy,
 
-  /// شبح بنفس مستوى المتدرّب تقريبًا، وهو الاختيار الافتراضي.
+  /// Ghost at roughly the trainee's own level, the default choice.
   medium,
 
-  /// شبح سريع لمن يريد تحديًا أصعب.
+  /// Fast ghost for someone who wants a harder challenge.
   fast,
 }
 
-/// مرحلة السباق الحالية، وبها تقرر الشاشة ما تعرضه في الكارت الأسود.
+/// Current race phase; by it the screen decides what to show in the black card.
 enum RacePhase {
-  /// قبل البدء: تعرض الشاشة حالة الفريم الافتراضية واختيار الصعوبة.
+  /// Before starting: the screen shows the frame's default state and difficulty choice.
   ready,
 
-  /// عدّ تنازلي قصير (3، 2، 1) قبل انطلاق السباق.
+  /// Short countdown (3, 2, 1) before the race starts.
   countdown,
 
-  /// السباق جارٍ: العداد والشريطان يتحركان كل ثانية.
+  /// Race running: the timer and the two bars move every second.
   running,
 
-  /// انتهى السباق وتقريره جاهز في كارت «تقرير السباق».
+  /// Race finished and its report ready in the "Race report" card.
   finished,
 }
 
-/// مسألة واحدة من مسائل السباق الخمس.
+/// One of the five race problems.
 class RaceProblem extends Equatable {
   const RaceProblem({
     required this.code,
@@ -42,24 +42,24 @@ class RaceProblem extends Equatable {
     required this.points,
   });
 
-  /// كود المسألة كما في الفريم (مثل 1730C).
+  /// Problem code as in the frame (e.g. 1730C).
   final String code;
 
-  /// عنوان المسألة بالعربية.
+  /// Problem title in Arabic.
   final String title;
 
-  /// موضوع المسألة (مثل DP أو Graphs)، ويظهر في قائمة المسائل
-  /// وفي سطر «المسألة الحالية» أسفل الكارت الأسود.
+  /// Problem topic (e.g. DP or Graphs), shown in the problem list
+  /// and in the "Current problem" line below the black card.
   final String topic;
 
-  /// نقاط المسألة عند حلها، وتُجمع في نقاط اللاعب والشبح.
+  /// Problem points when solved, summed into the player's and ghost's points.
   final int points;
 
   @override
   List<Object?> get props => [code, title, topic, points];
 }
 
-/// نتيجة المتدرّب في مسألة واحدة داخل تقرير ما بعد السباق.
+/// Trainee's result on one problem inside the post-race report.
 class RaceProblemResult extends Equatable {
   const RaceProblemResult({
     required this.problem,
@@ -67,20 +67,20 @@ class RaceProblemResult extends Equatable {
     required this.solved,
   });
 
-  /// المسألة التي تخصها هذه النتيجة.
+  /// The problem this result belongs to.
   final RaceProblem problem;
 
-  /// زمن حل المسألة بالثواني، ويُستخدم في حساب متوسط أول حل.
+  /// Problem solve time in seconds, used in computing the average first solve.
   final int seconds;
 
-  /// هل حُلّت المسألة فعلًا قبل نهاية السباق؟
+  /// Was the problem actually solved before the race ended?
   final bool solved;
 
   @override
   List<Object?> get props => [problem, seconds, solved];
 }
 
-/// تقرير ما بعد السباق: زمنا اللاعب والشبح ونقاطهما ونتيجة كل مسألة.
+/// Post-race report: player and ghost times and points, and each problem's result.
 class RaceReport extends Equatable {
   const RaceReport({
     required this.playerSeconds,
@@ -90,31 +90,31 @@ class RaceReport extends Equatable {
     required this.ghostPoints,
   });
 
-  /// زمن اللاعب الكلي في السباق بالثواني (زمن المحاكاة).
+  /// Player's total race time in seconds (simulation time).
   final int playerSeconds;
 
-  /// زمن الشبح الكلي بالثواني.
+  /// Ghost's total time in seconds.
   final int ghostSeconds;
 
-  /// نتيجة كل مسألة من مسائل السباق بالترتيب.
+  /// Each race problem's result in order.
   final List<RaceProblemResult> results;
 
-  /// مجموع نقاط مسائل اللاعب المحلولة.
+  /// Total points of the player's solved problems.
   final int playerPoints;
 
-  /// مجموع نقاط مسائل الشبح المحلولة.
+  /// Total points of the ghost's solved problems.
   final int ghostPoints;
 
-  /// هل كسب اللاعب؟ بالنقاط أولًا، وعند التعادل بالأسرع زمنًا.
+  /// Did the player win? By points first, and on a tie by the faster time.
   bool get playerWon =>
       playerPoints > ghostPoints ||
       (playerPoints == ghostPoints && playerSeconds <= ghostSeconds);
 
-  /// عدد مسائل اللاعب المحلولة في التقرير.
+  /// Number of the player's solved problems in the report.
   int get playerSolvedCount => results.where((r) => r.solved).length;
 
-  /// متوسط زمن أول حل بالدقائق، ويظهر في سطر من تقرير السباق.
-  /// يرجع صفرًا إن لم تُحل أي مسألة.
+  /// Average first-solve time in minutes, shown in a line of the race report.
+  /// Returns zero if no problem was solved.
   int get averageFirstSolveMinutes {
     final solved = results.where((r) => r.solved).toList();
     if (solved.isEmpty) return 0;

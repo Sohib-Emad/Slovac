@@ -1,13 +1,13 @@
-// شاشة شرح المسألة كما في فريم Figma الحقيقي.
+// Problem-explanation screen as in the real Figma frame.
 //
-// التخطيط: هيكل التطبيق المشترك (شريط جانبي أسود شمالًا)، ثم عنوان
-// «شرح المسألة» ووصفه. الصف الأول: كارت «نص المسألة» على اليمين
-// فيه النص وشارات القيود ومثال Input/Output، وكارت «الشرح البصري»
-// الأوسع فيه خطوات مرقمة 1-4 وشارة الخطوة الحالية ومشهد جرافيك
-// يحاكي المسألة نفسها (مصفوفة أو عقد وحواف أو شبكة خلايا...) يتغير
-// حالته مع كل إطار، وشرح الإطار الحالي أسفله.
-// الصف الثاني: كارت «أخطاء شائعة» الليموني وكارت «الكود المرجعي»
-// الأسود. اختيار الخطوات من ProblemStatementCubit كما هو.
+// Layout: the shared app shell (a black sidebar on the left), then the
+// "Problem explanation" title and its description. First row: the "Problem statement" card on the right
+// with the statement, constraint badges, and an Input/Output example, and the wider "Visual explanation" card
+// with steps numbered 1-4, a current-step badge, and a graphic scene
+// simulating the problem itself (an array, nodes and edges, a grid of cells...) whose
+// state changes with each frame, with the current frame's explanation below it.
+// Second row: the lime "Common mistakes" card and the black "Reference code" card.
+// Step selection comes from ProblemStatementCubit as is.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -26,7 +26,7 @@ import '../widgets/visual_scene_view.dart';
 import '../../data/repositories/supabase_problem_statement_repository.dart';
 import '../../domain/repositories/problem_statement_repository.dart';
 
-/// شاشة نص المسألة وشرحها البصري في أربع خطوات.
+/// Problem-statement screen with its four-step visual explanation.
 class ProblemStatementPage extends StatelessWidget {
   const ProblemStatementPage({
     super.key,
@@ -34,11 +34,11 @@ class ProblemStatementPage extends StatelessWidget {
     this.problemCode = '1730C',
   });
 
-  /// كود المسألة التي اختارها الطالب من قائمة المسائل.
+  /// The code of the problem the student chose from the problem list.
   final String problemCode;
 
-  /// مصدر البيانات؛ null يعني مستودع Supabase الحقيقي،
-  /// والتيستات تمرّر مستودعها التجريبي هنا.
+  /// The data source; null means the real Supabase repository,
+  /// and tests pass their mock repository here.
   final ProblemStatementRepository? repository;
 
   @override
@@ -55,11 +55,11 @@ class ProblemStatementPage extends StatelessWidget {
   }
 }
 
-/// جسم الشاشة بعد إنشاء الـ Cubit.
+/// The screen body after creating the Cubit.
 class _StatementView extends StatelessWidget {
   const _StatementView({required this.problemCode});
 
-  /// كود المسألة الحالية لزر الانتقال للمحرر.
+  /// The current problem's code, for the button that moves to the editor.
   final String problemCode;
 
   @override
@@ -96,8 +96,8 @@ class _StatementView extends StatelessWidget {
                     const SizedBox(height: 20),
                     LayoutBuilder(
                       builder: (context, constraints) {
-                        // على الشاشات الواسعة صفّان كما في Figma، وعلى
-                        // الضيقة الكروت تحت بعضها حتى لا تنضغط.
+                        // On wide screens two rows as in Figma, and on
+                        // narrow ones the cards stack so they are not squeezed.
                         final wide = constraints.maxWidth >= 900;
                         final textCard = _ProblemTextCard(statement: statement);
                         final visualCard = _VisualCard(
@@ -154,7 +154,7 @@ class _StatementView extends StatelessWidget {
                       },
                     ),
                     const SizedBox(height: 24),
-                    // بعد فهم الشرح ينتقل الطالب لنفس المسألة في المحرر.
+                    // After understanding the explanation, the student moves to the same problem in the editor.
                     FilledButton.icon(
                       onPressed: () => context.go(
                         '${AppRoutes.workspace}?code=$problemCode',
@@ -187,7 +187,7 @@ class _StatementView extends StatelessWidget {
   }
 }
 
-/// كارت أبيض أساسي بحواف كبيرة يضم عنوانًا ومحتوى، لتوحيد كروت الشاشة.
+/// A basic white card with large rounded corners holding a title and content, to unify the screen's cards.
 class _Card extends StatelessWidget {
   const _Card({required this.child, this.color});
 
@@ -207,7 +207,7 @@ class _Card extends StatelessWidget {
   }
 }
 
-/// عنوان كارت بخط Cairo عريض كما في Figma.
+/// A card title in bold Cairo, as in Figma.
 class _CardTitle extends StatelessWidget {
   const _CardTitle(this.text, {this.color});
 
@@ -227,8 +227,8 @@ class _CardTitle extends StatelessWidget {
   }
 }
 
-/// كارت «نص المسألة» الكامل: المطلوب وصيغتا الإدخال والإخراج
-/// والمثال بناتجه وشرح سبب الناتج والقيود، كلها من بيانات المسألة.
+/// The full "Problem statement" card: the task, the input and output formats,
+/// the example with its output and why, and the constraints, all from the problem's data.
 class _ProblemTextCard extends StatelessWidget {
   const _ProblemTextCard({required this.statement});
 
@@ -247,7 +247,7 @@ class _ProblemTextCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          // شارات بيانات المسألة نفسها: موضوعها وتقييمها وحدودها.
+          // Badges for the problem's own data: its topic, rating, and limits.
           Wrap(
             spacing: 10,
             runSpacing: 8,
@@ -338,7 +338,7 @@ class _ProblemTextCard extends StatelessWidget {
   }
 }
 
-/// قسم واحد في نص المسألة: عنوان عريض ونصه أسفله.
+/// One section of the problem statement: a bold title with its text below it.
 class _Section extends StatelessWidget {
   const _Section({required this.title, required this.body, this.last = false});
 
@@ -376,7 +376,7 @@ class _Section extends StatelessWidget {
   }
 }
 
-/// صندوق مثال (مدخلات أو ناتج) بخط ثابت العرض واتجاه لاتيني.
+/// An example box (input or output) in a monospace font with Latin direction.
 class _SampleBox extends StatelessWidget {
   const _SampleBox({
     required this.label,
@@ -426,7 +426,7 @@ class _SampleBox extends StatelessWidget {
   }
 }
 
-/// شارة قيد واحدة على شكل كبسولة بنص لاتيني.
+/// A single constraint badge as a pill with Latin text.
 class _ConstraintChip extends StatelessWidget {
   const _ConstraintChip({required this.label, required this.color});
 
@@ -456,8 +456,8 @@ class _ConstraintChip extends StatelessWidget {
   }
 }
 
-/// كارت «الشرح البصري»: عنوان وشارة خطوة، ودوائر الخطوات الأربع
-/// المرقمة، ومشهد الجرافيك الذي يحاكي المسألة، وشرح الإطار الحالي.
+/// The "Visual explanation" card: a title and step badge, the four numbered
+/// step circles, the graphic scene simulating the problem, and the current frame's explanation.
 class _VisualCard extends StatelessWidget {
   const _VisualCard({
     required this.statement,
@@ -469,7 +469,7 @@ class _VisualCard extends StatelessWidget {
   final ProblemStatement statement;
   final int step;
 
-  /// رقم الإطار الحالي داخل الخطوة، وحالته هي ما يرسمه المشهد.
+  /// The current frame number inside the step; its state is what the scene draws.
   final int frame;
   final ValueChanged<int> onSelectStep;
 
@@ -490,7 +490,7 @@ class _VisualCard extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              // شارة ليموني بعدد الخطوة الحالية كما في Figma.
+              // A lime badge with the current step number, as in Figma.
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
@@ -513,8 +513,8 @@ class _VisualCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 30),
-          // دوائر الخطوات الأربع: الأولى على اليمين كما في Figma،
-          // والنشطة ليمونية برقم أسود عريض وتحتها عنوانها عريضًا.
+          // The four step circles: the first on the right as in Figma,
+          // and the active one lime with a bold black number and its title bold below it.
           Row(
             children: [
               for (var i = 0; i < statement.steps.length; i++)
@@ -529,8 +529,8 @@ class _VisualCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 28),
-          // مشهد الجرافيك من بيانات الإطار الحالي في قاعدة البيانات:
-          // يحاكي المسألة نفسها وتتغير حالته مع كل إطار.
+          // The graphic scene from the current frame's data in the database:
+          // it simulates the problem itself and its state changes with each frame.
           if (current.scene != null)
             VisualSceneView(scene: current.scene!)
           else
@@ -546,8 +546,8 @@ class _VisualCard extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 22),
-          // عنوان الإطار الحالي وشرحه يتبدلان بانزلاق وتلاشٍ مع
-          // حركة المشهد نفسه، لا بتبديل فجائي.
+          // The current frame's title and explanation swap with a slide and fade alongside
+          // the scene's own movement, not an abrupt switch.
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 450),
             transitionBuilder: (child, animation) => SlideTransition(
@@ -586,7 +586,7 @@ class _VisualCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 22),
-          // تحكم الشرح: سابق، تشغيل تلقائي، تالي — كأنه فيديو قصير.
+          // Explanation controls: previous, autoplay, next — like a short video.
           BlocBuilder<ProblemStatementCubit, ProblemStatementState>(
             builder: (context, state) {
               final cubit = context.read<ProblemStatementCubit>();
@@ -632,7 +632,7 @@ class _VisualCard extends StatelessWidget {
   }
 }
 
-/// دائرة خطوة مرقمة وتحتها عنوانها؛ الضغط عليها يختار الخطوة.
+/// A numbered step circle with its title below it; tapping it selects the step.
 class _StepDot extends StatelessWidget {
   const _StepDot({
     required this.number,
@@ -686,7 +686,7 @@ class _StepDot extends StatelessWidget {
   }
 }
 
-/// كارت «أخطاء شائعة» الليموني: قائمة نقطية بالأخطاء الثلاثة.
+/// The lime "Common mistakes" card: a bulleted list of the three mistakes.
 class _MistakesCard extends StatelessWidget {
   const _MistakesCard({required this.mistakes});
 
@@ -737,7 +737,7 @@ class _MistakesCard extends StatelessWidget {
   }
 }
 
-/// كارت قالب البداية الأسود: هيكل الحل الخاص بالمسألة بقراءة مدخلاتها.
+/// The black starter-template card: the problem's own solution skeleton reading its input.
 class _ReferenceCodeCard extends StatelessWidget {
   const _ReferenceCodeCard({required this.code});
 
