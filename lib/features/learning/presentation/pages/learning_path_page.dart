@@ -107,8 +107,7 @@ class _LearningPathPageState extends State<LearningPathPage> {
     return AppShell(
       activeRoute: AppRoutes.learning,
       title: 'أنت هنا: مسار تعلمك من الصفر إلى ICPC',
-      subtitle:
-          'مشاهد بصرية متدرجة: أساسيات البرمجة، ثم هياكل البيانات، '
+      subtitle: 'مشاهد بصرية متدرجة: أساسيات البرمجة، ثم هياكل البيانات، '
           'ثم الخوارزميات، ثم مسائل ICPC. اختر من أين تبدأ.',
       child: _loading
           ? const Padding(
@@ -144,8 +143,7 @@ class _LearningPathPageState extends State<LearningPathPage> {
                         final first = _lessons.firstOrNull;
                         if (first != null) _openLesson(first);
                       },
-                      onAdvancedSolve: () =>
-                          context.go(AppRoutes.problems),
+                      onAdvancedSolve: () => context.go(AppRoutes.problems),
                       onReviewChanged: (value) =>
                           setState(() => _reviewMode = value),
                     ),
@@ -230,7 +228,8 @@ class _StartChoices extends StatelessWidget {
                   disabledForegroundColor: Colors.white70,
                   side: const BorderSide(color: Colors.white38),
                 ),
-                child: const Text('أعرف الأساسيات: اختر موضوعًا من الخريطة تحت'),
+                child:
+                    const Text('أعرف الأساسيات: اختر موضوعًا من الخريطة تحت'),
               ),
               OutlinedButton(
                 onPressed: onAdvancedSolve,
@@ -291,8 +290,7 @@ class _StageSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final done = lessons.where((l) => completed.contains(l.slug)).length;
-    final percent =
-        lessons.isEmpty ? 0 : (done * 100 / lessons.length).round();
+    final percent = lessons.isEmpty ? 0 : (done * 100 / lessons.length).round();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [

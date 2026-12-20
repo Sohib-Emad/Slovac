@@ -28,6 +28,7 @@ import '../../../problem_statement/domain/entities/problem_statement.dart';
 import '../../../problem_statement/domain/repositories/problem_statement_repository.dart';
 import '../../../problem_statement/presentation/widgets/visual_scene_view.dart';
 import '../../data/repositories/supabase_workspace_repository.dart';
+import '../../domain/repositories/workspace_repository.dart';
 import '../cubit/workspace_cubit.dart';
 
 /// شاشة مساحة الكود: محرر وتلميحات ونص المسألة ومشهدها المصغر،
@@ -37,6 +38,7 @@ class WorkspacePage extends StatelessWidget {
     super.key,
     this.problemCode = '1730C',
     this.statementRepository,
+    this.workspaceRepository,
   });
 
   /// كود المسألة الحالية في المحرر.
@@ -46,11 +48,14 @@ class WorkspacePage extends StatelessWidget {
   /// والتيستات تمرّر مستودعها التجريبي هنا.
   final ProblemStatementRepository? statementRepository;
 
+  /// مصدر الحكم؛ null يعني الحكم الحقيقي، والتيستات تمرّر وهميًا.
+  final WorkspaceRepository? workspaceRepository;
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => WorkspaceCubit(
-        const SupabaseWorkspaceRepository(),
+        workspaceRepository ?? SupabaseWorkspaceRepository(),
         problemCode,
       ),
       child: _WorkspaceView(
@@ -107,10 +112,10 @@ class _WorkspaceViewState extends State<_WorkspaceView> {
           await const SupabaseLearningRepository().getPreferredLanguage();
       if (!mounted) return;
       context.read<WorkspaceCubit>().setLanguage(switch (language) {
-        ProgrammingLanguage.cpp => CodeLanguage.cpp17,
-        ProgrammingLanguage.java => CodeLanguage.java,
-        ProgrammingLanguage.python => CodeLanguage.python,
-      });
+            ProgrammingLanguage.cpp => CodeLanguage.cpp17,
+            ProgrammingLanguage.java => CodeLanguage.java,
+            ProgrammingLanguage.python => CodeLanguage.python,
+          });
     } catch (_) {
       // فشل قراءة اللغة يبقي الافتراضي C++ ولا يوقف المساحة.
     }
@@ -561,8 +566,8 @@ class _HintsColumn extends StatelessWidget {
                 children: [
                   Text(
                     context.t(
-                      'حالة الحكم (محاكاة محلية)',
-                      'Judge Status (local simulation)',
+                      'حالة الحكم الحقيقي',
+                      'Judge Status (real execution)',
                     ),
                     style: GoogleFonts.ibmPlexSansArabic(
                       color: Colors.white,
@@ -576,9 +581,15 @@ class _HintsColumn extends StatelessWidget {
                     child: Text(
                       result == null
                           ? 'Ready'
-                          : result.accepted
-                              ? 'Accepted'
-                              : 'Not accepted',
+                          : switch (result.verdict) {
+                              'AC' => 'Accepted',
+                              'WA' => 'Wrong Answer',
+                              'CE' => 'Compilation Error',
+                              'TLE' => 'Time Limit Exceeded',
+                              'RE' => 'Runtime Error',
+                              _ =>
+                                result.accepted ? 'Finished' : 'Not accepted',
+                            },
                       style: GoogleFonts.cairo(
                         color: AppColors.lime,
                         fontSize: 27,
@@ -593,7 +604,7 @@ class _HintsColumn extends StatelessWidget {
                     child: Text(
                       'Time    ${result?.time ?? '—'}\n'
                       'Memory  ${result?.memory ?? '—'}\n'
-                      'Tests   ${result == null ? '—' : result.accepted ? '24 / 24' : '—'}',
+                      'Tests   ${result?.passedTests == null ? '—' : '${result!.passedTests} / ${result.totalTests}'}',
                       style: const TextStyle(
                         color: Colors.white70,
                         fontFamily: 'monospace',
@@ -602,7 +613,7 @@ class _HintsColumn extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (result != null && !result.accepted) ...[
+                  if (result != null) ...[
                     const SizedBox(height: 12),
                     Text(
                       result.output,
@@ -1311,10 +1322,10 @@ class _EditorGuide extends StatelessWidget {
       ),
       (
         Icons.gavel_rounded,
-        context.t('الحكم محاكاة محلية حاليًا', 'Judge is a local simulation'),
+        context.t('الحكم تنفيذ حقيقي', 'Real code execution'),
         context.t(
-          'النتيجة والتسليم حقيقيان في حسابك',
-          'Result is saved for real',
+          'كودك بيتنفذ فعليًا والحكم بيتسجل في حسابك',
+          'Your code really runs and is judged',
         ),
       ),
     ];

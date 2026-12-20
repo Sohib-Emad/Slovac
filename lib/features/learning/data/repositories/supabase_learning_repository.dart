@@ -22,7 +22,7 @@ class SupabaseLearningRepository implements LearningRepository {
         .from('learning_lessons')
         .select(
           'slug, stage, unit, title, goal, frames, code_example, '
-          'code_examples, language_notes, explanation, question, '
+          'code_examples, language_notes, explanation, question, practice, '
           'problem_code',
         )
         .order('sort_order');
@@ -55,6 +55,27 @@ class SupabaseLearningRepository implements LearningRepository {
       'lesson_slug': slug,
       'status': 'completed',
       'score': correct ? 1 : 0,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    });
+  }
+
+  @override
+  Future<void> markPracticeCompleted(String slug,
+      {required String code}) async {
+    if (!SupabaseConfig.isReady) {
+      throw StateError('الباكاند غير مهيأ');
+    }
+    final userId = SupabaseConfig.client.auth.currentUser?.id;
+    if (userId == null) {
+      throw StateError('سجّل دخولك لحفظ تقدمك');
+    }
+    // upsert على المفتاح المركب: إتمام التدريب يُحفظ مع تقدم الدرس.
+    await SupabaseConfig.client.from('lesson_progress').upsert({
+      'user_id': userId,
+      'lesson_slug': slug,
+      'status': 'completed',
+      'practice_completed': true,
+      'practice_code': code,
       'updated_at': DateTime.now().toUtc().toIso8601String(),
     });
   }
@@ -131,6 +152,22 @@ class SupabaseLearningRepository implements LearningRepository {
           for (final item in (rawExplanation[key] as List? ?? const []))
             '$item',
         ];
+    final rawPractice = ((row['practice'] as Map?) ?? const {})
+        .map((k, v) => MapEntry('$k', v));
+    final rawStarters = ((rawPractice['starters'] as Map?) ?? const {})
+        .map((k, v) => MapEntry('$k', v));
+    final practice = rawPractice.isEmpty
+        ? null
+        : LessonPractice(
+            task: (rawPractice['task'] as String?) ?? '',
+            input: (rawPractice['input'] as String?) ?? '',
+            expectedOutput: (rawPractice['expected_output'] as String?) ?? '',
+            starters: {
+              for (final language in ProgrammingLanguage.values)
+                if (rawStarters[language.dbValue] is String)
+                  language: rawStarters[language.dbValue] as String,
+            },
+          );
     return LearningLesson(
       slug: row['slug'] as String,
       stage: (row['stage'] as String?) ?? 'basics',
@@ -154,6 +191,7 @@ class SupabaseLearningRepository implements LearningRepository {
         answer: (question['answer'] as num?)?.toInt() ?? 0,
         explanation: (question['explanation'] as String?) ?? '',
       ),
+      practice: practice,
       problemCode: row['problem_code'] as String?,
     );
   }

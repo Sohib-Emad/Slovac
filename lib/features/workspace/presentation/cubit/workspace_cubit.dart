@@ -184,11 +184,11 @@ class WorkspaceCubit extends Cubit<WorkspaceState> {
   /// ينشئ الـ Cubit بحالته الافتراضية دون أي عملية جارية.
   ///
   /// المستودع قابل للحقن للاختبارات أو ربط محكّم حقيقي،
-  /// وافتراضيًّا هو المحاكاة المحلية.
+  /// وافتراضيًّا هو الحكم الحقيقي عبر خدمة تنفيذ عامة.
   WorkspaceCubit([
-    WorkspaceRepository repository = const SupabaseWorkspaceRepository(),
+    WorkspaceRepository? repository,
     this.problemCode = '1730C',
-  ])  : _repository = repository,
+  ])  : _repository = repository ?? SupabaseWorkspaceRepository(),
         super(
           WorkspaceState(
             code: problemCode == '1730C' ? cppStarter : genericCppStarter,

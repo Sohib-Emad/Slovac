@@ -94,6 +94,32 @@ class LessonExplanation {
   final String exercise;
 }
 
+/// تدريب عملي قصير داخل الدرس: مهمة ومحرر وتشغيل حقيقي.
+class LessonPractice {
+  const LessonPractice({
+    required this.task,
+    required this.input,
+    required this.expectedOutput,
+    required this.starters,
+  });
+
+  /// مهمة التدريب بجملة واضحة: ماذا يكتب الطالب؟
+  final String task;
+
+  /// إدخال التدريب الذي يُشغَّل عليه كود الطالب.
+  final String input;
+
+  /// الناتج المتوقع من الحل الصحيح للمقارنة.
+  final String expectedOutput;
+
+  /// قالب بداية التدريب بكل لغة من اللغات الثلاث.
+  final Map<ProgrammingLanguage, String> starters;
+
+  /// قالب بداية اللغة المختارة، ويرجع لـ C++ عند الغياب.
+  String starterFor(ProgrammingLanguage language) =>
+      starters[language] ?? starters[ProgrammingLanguage.cpp] ?? '';
+}
+
 /// درس واحد كامل قابل للعب في مسار التعلم.
 class LearningLesson {
   const LearningLesson({
@@ -107,6 +133,7 @@ class LearningLesson {
     required this.languageNotes,
     required this.explanation,
     required this.question,
+    this.practice,
     this.problemCode,
   });
 
@@ -139,6 +166,9 @@ class LearningLesson {
 
   /// سؤال تفاعلي فوري يثبت الفهم.
   final LessonQuestion question;
+
+  /// التدريب العملي داخل الدرس إن وُجد.
+  final LessonPractice? practice;
 
   /// كود مسألة التطبيق المرتبطة إن وجدت.
   final String? problemCode;

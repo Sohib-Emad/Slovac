@@ -94,7 +94,17 @@
    ],
    "exercise": "اكتب برنامجًا يقرأ عددين ويطبع مجموعهما، ثم جرّبه بإدخال 3 و4 وتأكد أن الناتج 7."
   },
-  "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    cin >> n;            // نقرأ عددًا من الإدخال\n    cout << n * 2 << \"\\n\";  // نطبع ضعف العدد\n    return 0;\n}"
+  "code": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    cin >> n;            // نقرأ عددًا من الإدخال\n    cout << n * 2 << \"\\n\";  // نطبع ضعف العدد\n    return 0;\n}",
+  "practice": {
+   "task": "اقرأ عددين واطبع مجموعهما.",
+   "input": "3 4",
+   "expected_output": "7",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
+  }
  },
  {
   "slug": "variables",
@@ -187,6 +197,16 @@
     "تسمية متغيرين بنفس الاسم في نفس النطاق أو أسماء لا تصف المعنى."
    ],
    "exercise": "تتبّع على ورقة: a = 2 ثم b = a + 5 ثم a = b * 2. ما قيمة a وb في النهاية؟ ثم اكتب الكود وتحقق."
+  },
+  "practice": {
+   "task": "اقرأ قيمتي a وb، ثم اطبع a+b في سطر وa*b في سطر.",
+   "input": "2 7",
+   "expected_output": "9\n14",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
   }
  },
  {
@@ -292,7 +312,17 @@
    ],
    "exercise": "احسب مجموع الأعداد من 1 إلى 100000: ما أكبر نوع تحتاجه في C++؟ اكتب الكود وتحقق أن الناتج 5000050000."
   },
-  "code": "int a = 7;          // عدد صحيح\nlong long big = 10000000000LL;  // صحيح كبير\ndouble pi = 3.14;   // عدد عشري\nchar c = 'A';       // حرف واحد\nbool ok = true;     // صح أو خطأ\nstring s = \"slovac\";  // نص\ncout << a / 2 << \" \" << pi / 2;  // 3 و 1.57"
+  "code": "int a = 7;          // عدد صحيح\nlong long big = 10000000000LL;  // صحيح كبير\ndouble pi = 3.14;   // عدد عشري\nchar c = 'A';       // حرف واحد\nbool ok = true;     // صح أو خطأ\nstring s = \"slovac\";  // نص\ncout << a / 2 << \" \" << pi / 2;  // 3 و 1.57",
+  "practice": {
+   "task": "اقرأ n واطبع مجموع الأعداد من 1 إلى n (الناتج قد يتجاوز int).",
+   "input": "100000",
+   "expected_output": "5000050000",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
+  }
  },
  {
   "slug": "operators",
@@ -397,7 +427,17 @@
    ],
    "exercise": "اكتب كودًا يقرأ عددًا ويطبع آخر رقم فيه وعددًا آخر يبين هل هو يقبل القسمة على 3 أم لا، باستخدام % فقط."
   },
-  "code": "int a = 17, b = 5;\ncout << a + b << \"\\n\";  // 22 جمع\ncout << a - b << \"\\n\";  // 12 طرح\ncout << a * b << \"\\n\";  // 85 ضرب\ncout << a / b << \"\\n\";  // 3 قسمة صحيحة\ncout << a % b << \"\\n\";  // 2 باقي القسمة\nbool even = (a % 2 == 0);  // هل a زوجي؟ لا"
+  "code": "int a = 17, b = 5;\ncout << a + b << \"\\n\";  // 22 جمع\ncout << a - b << \"\\n\";  // 12 طرح\ncout << a * b << \"\\n\";  // 85 ضرب\ncout << a / b << \"\\n\";  // 3 قسمة صحيحة\ncout << a % b << \"\\n\";  // 2 باقي القسمة\nbool even = (a % 2 == 0);  // هل a زوجي؟ لا",
+  "practice": {
+   "task": "اقرأ عددًا واطبع آخر رقم فيه، ثم 1 إن كان يقبل القسمة على 3 وإلا 0.",
+   "input": "123",
+   "expected_output": "3\n1",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
+  }
  },
  {
   "slug": "conditions",
@@ -493,6 +533,16 @@
     "نسيان حالة المساواة عند كتابة > بدل >=."
    ],
    "exercise": "اكتب كودًا يقرأ درجة من 100 ويطبع التقدير: ممتاز من 90، جيد جدًا من 80، جيد من 70، وإلا راسب. اختبره بـ 90 و89 و50."
+  },
+  "practice": {
+   "task": "اقرأ درجة واطبع: ممتاز من 90، جيد جدًا من 80، جيد من 70، وإلا راسب.",
+   "input": "89",
+   "expected_output": "جيد جدًا",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
   }
  },
  {
@@ -623,6 +673,16 @@
     "نسيان زيادة المؤشر في حلقة while فتدور للأبد."
    ],
    "exercise": "اكتب حلقة تحسب أكبر عنصر في مصفوفة وعدد العناصر الزوجية فيها، واختبرها على 3،5،2،8."
+  },
+  "practice": {
+   "task": "اقرأ n ثم n عدد، واطبع أكبر عنصر وعدد العناصر الزوجية.",
+   "input": "4\n3 5 2 8",
+   "expected_output": "8\n2",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
   }
  },
  {
@@ -724,7 +784,17 @@
    ],
    "exercise": "اكتب كودًا يحسب مجموع أرقام العدد 9876 باستخدام while و% و/، وتأكد أن الناتج 30."
   },
-  "code": "int n = 12345;\nint digits = 0;\nwhile (n > 0) {\n    digits++;\n    n /= 10;   // نحذف آخر رقم\n}\ncout << digits;  // 5"
+  "code": "int n = 12345;\nint digits = 0;\nwhile (n > 0) {\n    digits++;\n    n /= 10;   // نحذف آخر رقم\n}\ncout << digits;  // 5",
+  "practice": {
+   "task": "اقرأ عددًا واطبع مجموع أرقامه باستخدام while.",
+   "input": "9876",
+   "expected_output": "30",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
+  }
  },
  {
   "slug": "arrays",
@@ -844,6 +914,16 @@
     "نسخ مصفوفة بإسناد اسمها فقط فيشير الاسمان لنفس البيانات ويتغير الأصل مع النسخة."
    ],
    "exercise": "اكتب كودًا يعكس مصفوفة 1،2،3،4 في مكانها بمؤشرين من الطرفين، واطبعها بعد العكس."
+  },
+  "practice": {
+   "task": "اقرأ n ثم n عدد، واطبع المصفوفة معكوسة.",
+   "input": "4\n1 2 3 4",
+   "expected_output": "4 3 2 1",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
   }
  },
  {
@@ -955,6 +1035,16 @@
     "تعديل حرف داخل نص Python أو Java مباشرة وهو ثابت لا يقبل التعديل."
    ],
    "exercise": "اكتب كودًا يعدّ حروف العلة aeiou في نص يقرأه، ويطبع العدد. اختبره على slovac وتوقع 2."
+  },
+  "practice": {
+   "task": "اقرأ نصًا واطبع عدد حروف العلة aeiou فيه.",
+   "input": "slovac",
+   "expected_output": "2",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
   }
  },
  {
@@ -1054,7 +1144,17 @@
    ],
    "exercise": "اقرأ أعدادًا حتى يأتي صفر، واجمع الزوجية منها في قائمة، ثم اطبع القائمة وطولها."
   },
-  "code": "vector<int> v;\nv.push_back(10);\nv.push_back(20);\nv.push_back(30);\nv.pop_back();        // نحذف 30\ncout << v.size() << \" \" << v[1];  // 2 و 20"
+  "code": "vector<int> v;\nv.push_back(10);\nv.push_back(20);\nv.push_back(30);\nv.pop_back();        // نحذف 30\ncout << v.size() << \" \" << v[1];  // 2 و 20",
+  "practice": {
+   "task": "اقرأ أعدادًا حتى صفر، واجمع الزوجية في قائمة واطبعها ثم طولها.",
+   "input": "3 4 6 7 0",
+   "expected_output": "4 6\n2",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
+  }
  },
  {
   "slug": "matrices",
@@ -1190,7 +1290,17 @@
    ],
    "exercise": "اكتب كودًا يجمع كل صف في جدول 2×3 ويطبع مجموع كل صف، ثم مجموع القطر الرئيسي لجدول مربع 3×3."
   },
-  "code": "int g[2][3] = {{1, 2, 3}, {4, 5, 6}};\nfor (int i = 0; i < 2; i++) {\n    for (int j = 0; j < 3; j++) {\n        cout << g[i][j] << ' ';\n    }\n    cout << \"\\n\";\n}\n// 1 2 3\n// 4 5 6"
+  "code": "int g[2][3] = {{1, 2, 3}, {4, 5, 6}};\nfor (int i = 0; i < 2; i++) {\n    for (int j = 0; j < 3; j++) {\n        cout << g[i][j] << ' ';\n    }\n    cout << \"\\n\";\n}\n// 1 2 3\n// 4 5 6",
+  "practice": {
+   "task": "اقرأ جدول 2×3 واطبع مجموع كل صف في سطر.",
+   "input": "1 2 3\n4 5 6",
+   "expected_output": "6\n15",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
+  }
  },
  {
   "slug": "functions",
@@ -1287,6 +1397,16 @@
     "دالة عملاقة تفعل خمسة أشياء بدل دوال صغيرة لكل منها مهمة واحدة."
    ],
    "exercise": "اكتب دالة isPrime ترجع هل العدد أولي، واستخدمها لطباعة الأعداد الأولية حتى 30."
+  },
+  "practice": {
+   "task": "اكتب دالة isPrime واطبع الأعداد الأولية حتى n.",
+   "input": "10",
+   "expected_output": "2 3 5 7",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
   }
  },
  {
@@ -1383,6 +1503,16 @@
     "عمق نداءات أكبر من سعة الكومة في مسائل السلاسل الطويلة."
    ],
    "exercise": "اكتب دالة ذاتية تحسب مجموع الأعداد من 1 إلى n، وتتبع نداءات sum(4) على ورقة قبل التشغيل."
+  },
+  "practice": {
+   "task": "اكتب دالة ذاتية تحسب مجموع 1 إلى n واطبع الناتج.",
+   "input": "4",
+   "expected_output": "10",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
   }
  },
  {
@@ -1494,7 +1624,17 @@
    ],
    "exercise": "لكل مقطع: حلقة واحدة، حلقتان متداخلتان، بحث ثنائي — احسب عدد الخطوات عند n=1000 وn=100000 وقرر أيها يصلح لحد زمني ثانية واحدة."
   },
-  "code": "// مرور واحد على n عنصر: O(n)\nlong long sum = 0;\nfor (int x : a) sum += x;\n\n// حلقتان متداخلتان: O(n^2)\nfor (int i = 0; i < n; i++)\n    for (int j = 0; j < n; j++)\n        if (a[i] + a[j] == target) found = true;"
+  "code": "// مرور واحد على n عنصر: O(n)\nlong long sum = 0;\nfor (int x : a) sum += x;\n\n// حلقتان متداخلتان: O(n^2)\nfor (int i = 0; i < n; i++)\n    for (int j = 0; j < n; j++)\n        if (a[i] + a[j] == target) found = true;",
+  "practice": {
+   "task": "اقرأ n واطبع عدد خطوات حلقتين متداخلتين: n في n.",
+   "input": "1000",
+   "expected_output": "1000000",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
+  }
  },
  {
   "slug": "math-basics",
@@ -1595,7 +1735,17 @@
    ],
    "exercise": "اكتب كودًا يطبع gcd وlcm لعددين يقرأهما، واختبره على 12 و18 ثم على عددين أوليين فيما بينهما."
   },
-  "code": "long long gcd_ll(long long a, long long b) {\n    while (b != 0) {\n        long long r = a % b;\n        a = b;\n        b = r;\n    }\n    return a;\n}\n// gcd(12, 18) = 6\n// lcm = a / gcd * b"
+  "code": "long long gcd_ll(long long a, long long b) {\n    while (b != 0) {\n        long long r = a % b;\n        a = b;\n        b = r;\n    }\n    return a;\n}\n// gcd(12, 18) = 6\n// lcm = a / gcd * b",
+  "practice": {
+   "task": "اقرأ عددين واطبع gcd ثم lcm كلًا في سطر.",
+   "input": "12 18",
+   "expected_output": "6\n36",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
+  }
  },
  {
   "slug": "stack",
@@ -1688,6 +1838,16 @@
     "استخدام كومة حين تحتاج الوصول لعنصر في المنتصف، فهذا عمل قائمة."
    ],
    "exercise": "اكتب فاحص أقواس: مر على نص من () و[] وادفع الفتح وقارن الغلق بقمة الكومة، واختبره على ([)] و([])."
+  },
+  "practice": {
+   "task": "اقرأ نص أقواس واطبع YES إن كان متوازنًا وإلا NO باستخدام كومة.",
+   "input": "([])",
+   "expected_output": "YES",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
   }
  },
  {
@@ -1781,6 +1941,16 @@
     "قراءة أمام طابور فارغ دون فحص."
    ],
    "exercise": "حاكِ طابور طباعة: أضف مهامًا بأسماء، واخدمها واحدة واحدة مطبوعًا من خرج ومن بقي في الأمام."
+  },
+  "practice": {
+   "task": "اقرأ n ثم n اسم، واطبع ترتيب خدمتهم من الطابور كل اسم في سطر.",
+   "input": "3\nali sara omar",
+   "expected_output": "ali\nsara\nomar",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
   }
  },
  {
@@ -1878,6 +2048,16 @@
     "توقع ترتيب معين لعناصر unordered_map أو HashMap وهو غير مضمون."
    ],
    "exercise": "اقرأ كلمات وعدّ تكرار كل كلمة بخريطة، ثم اطبع أكثر كلمة تكرارًا وعدد مراتها."
+  },
+  "practice": {
+   "task": "اقرأ n ثم n كلمة، واطبع أكثر كلمة تكرارًا وعدد مراتها.",
+   "input": "5\na b a c a",
+   "expected_output": "a 3",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
   }
  },
  {
@@ -2056,6 +2236,16 @@
     "افتراض أن الجذر ثابت بطبيعته وهو اختيارك لبداية البحث."
    ],
    "exercise": "ابنِ شجرة من حواف يقرأها الكود، واحسب حجم كل شجرة فرعية بـ DFS، واطبع حجم شجرة الجذر."
+  },
+  "practice": {
+   "task": "اقرأ n ثم حواف شجرة، واطبع ارتفاعها من الجذر 1 بعدد الحواف.",
+   "input": "5\n1 2\n2 3\n3 4\n2 5",
+   "expected_output": "3",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
   }
  },
  {
@@ -2288,6 +2478,16 @@
     "إضافة الحافة باتجاه واحد في رسم غير موجه."
    ],
    "exercise": "ابنِ رسمًا من حواف واطبع مسافة كل عقدة من العقدة 1، وحدد العقد غير القابلة للوصول."
+  },
+  "practice": {
+   "task": "اقرأ رسمًا واطبع مسافة كل عقدة من 1، و-1 لغير القابلة للوصول.",
+   "input": "5 3\n1 2\n2 3\n3 4",
+   "expected_output": "0 1 2 3 -1",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
   }
  },
  {
@@ -2395,6 +2595,16 @@
     "نسيان موازنة حجم الكومتين بعد كل إضافة فيفسد الوسيط."
    ],
    "exercise": "اكتب كودًا يقرأ أرقامًا ويطبع أكبر ثلاثة منها باستخدام كومة صغرى حجمها ثلاثة."
+  },
+  "practice": {
+   "task": "اقرأ n ثم n عدد، واطبع أكبر ثلاثة تنازليًا.",
+   "input": "6\n5 1 9 3 9 2",
+   "expected_output": "9 9 5",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
   }
  },
  {
@@ -2541,6 +2751,16 @@
     "حلقة لا تضيق النطاق فتدور للأبد عند ثبات mid."
    ],
    "exercise": "عندك أطوال حبال وتريد قص k قطعة متساوية بأكبر طول ممكن: اكتب دالة can وبحثًا ثنائيًا على الطول."
+  },
+  "practice": {
+   "task": "اقرأ n وk ثم أطوال حبال، واطبع أكبر طول قطعة يمكن قص k قطعة منه.",
+   "input": "3 4\n8 7 4",
+   "expected_output": "4",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
   }
  },
  {
@@ -2649,6 +2869,16 @@
     "مقارن مخصص غير متسق يكسر الفرز أو ينهاره."
    ],
    "exercise": "افرِز أزواج طلاب ودرجات تنازليًا بالدرجة، وعند التساوي أبجديًا بالاسم، في اللغة التي اخترتها."
+  },
+  "practice": {
+   "task": "اقرأ n ثم أزواج اسم ودرجة، واطبع الأسماء تنازليًا بالدرجة ثم أبجديًا.",
+   "input": "3\nali 90\nsara 95\nomar 90",
+   "expected_output": "sara\nali\nomar",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
   }
  },
  {
@@ -2806,6 +3036,16 @@
     "نسيان تحديث آخر نهاية بعد كل اختيار مقبول."
    ],
    "exercise": "عندك فئات عملات 1 و5 و10 و25 ومبلغ 37: طبّق الجشع، ثم جرّب فئات 1 و3 و4 ومبلغ 6 ولاحظ أين ينهار."
+  },
+  "practice": {
+   "task": "بفئات 1 و5 و10 و25، اقرأ مبلغًا واطبع أقل عدد عملات بالجشع.",
+   "input": "37",
+   "expected_output": "4",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
   }
  },
  {
@@ -2973,6 +3213,16 @@
     "نسيان حالة الأساس أو فهرسة تخلط بين العنصر وموضعه في الجدول."
    ],
    "exercise": "عدّل المثال ليمنع اختيار عنصرين بينهما عنصر واحد فقط، وعرّف الحالة والانتقال قبل كتابة الكود."
+  },
+  "practice": {
+   "task": "اقرأ n ثم n عدد، واطبع أكبر مجموع بلا عنصرين متجاورين.",
+   "input": "5\n2 7 9 3 1",
+   "expected_output": "12",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
   }
  },
  {
@@ -3073,6 +3323,16 @@
     "عدم اختبار الحالات الحدية: أصغر إدخال وأكبره والقيم المتساوية."
    ],
    "exercise": "اختر مسألة من قائمة المسائل، واكتب قبل الكود: الفكرة بجملة، والتعقيد المتوقع، وثلاث حالات اختبار، ثم حلّها وسلّمها."
+  },
+  "practice": {
+   "task": "اقرأ n ثم n عدد، واطبع أكبر عنصر — أول خطوة في أي مسألة.",
+   "input": "5\n3 9 1 9 4",
+   "expected_output": "9",
+   "starters": {
+    "cpp": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    return 0;\n}",
+    "java": "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n    }\n}",
+    "python": "import sys\n\ndef main():\n    data = sys.stdin.read()\n    # اكتب هنا حل التدريب: اقرأ الإدخال واطبع الناتج المطلوب\n\nif __name__ == \"__main__\":\n    main()"
+   }
   }
  }
 ]

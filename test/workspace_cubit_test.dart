@@ -1,12 +1,13 @@
 // اختبارات منطق مساحة الكود: اللغة والتلميحات والتشغيل والإرسال.
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:slovac/features/workspace/data/repositories/mock_workspace_repository.dart';
 import 'package:slovac/features/workspace/presentation/cubit/workspace_cubit.dart';
 
 void main() {
   group('WorkspaceCubit', () {
     test('يبدأ بـ C++17 وقالب البداية وبلا تلميحات أو نتيجة وهمية', () {
-      final cubit = WorkspaceCubit();
+      final cubit = WorkspaceCubit(const MockWorkspaceRepository());
       addTearDown(cubit.close);
       expect(cubit.state.language, CodeLanguage.cpp17);
       expect(cubit.state.code, WorkspaceCubit.cppStarter);
@@ -16,7 +17,7 @@ void main() {
     });
 
     test('تبديل اللغة يستبدل القالب غير المعدّل فقط', () {
-      final cubit = WorkspaceCubit();
+      final cubit = WorkspaceCubit(const MockWorkspaceRepository());
       addTearDown(cubit.close);
       // قالب لم يُلمس: يتبدّل لقالب Python ثم لقالب Java.
       cubit.setLanguage(CodeLanguage.python);
@@ -31,7 +32,7 @@ void main() {
     });
 
     test('التصفير يعيد قالب اللغة الحالية ويمسح النتيجة', () async {
-      final cubit = WorkspaceCubit();
+      final cubit = WorkspaceCubit(const MockWorkspaceRepository());
       addTearDown(cubit.close);
       cubit.setCode('كود مؤقت');
       cubit.reset();
@@ -40,7 +41,7 @@ void main() {
     });
 
     test('التلميح الرابع ينزّل الحل الكامل في المحرر', () {
-      final cubit = WorkspaceCubit();
+      final cubit = WorkspaceCubit(const MockWorkspaceRepository());
       addTearDown(cubit.close);
       // يبدأ بلا تلميحات مفتوحة، ويكشفها واحدًا واحدًا.
       cubit.revealHint();
@@ -57,7 +58,7 @@ void main() {
     });
 
     test('تشغيل الأمثلة بكود فيه TODO يعيد رسالة عدم اكتمال', () async {
-      final cubit = WorkspaceCubit();
+      final cubit = WorkspaceCubit(const MockWorkspaceRepository());
       addTearDown(cubit.close);
       cubit.setCode('// TODO: اكتب الحل');
       await cubit.runSamples();
@@ -66,7 +67,7 @@ void main() {
     });
 
     test('تشغيل الأمثلة بحل مكتمل يعيد ناتج المثال الأول', () async {
-      final cubit = WorkspaceCubit();
+      final cubit = WorkspaceCubit(const MockWorkspaceRepository());
       addTearDown(cubit.close);
       cubit.setCode(WorkspaceCubit.cppSolution);
       await cubit.runSamples();
@@ -75,7 +76,7 @@ void main() {
     });
 
     test('الإدخال المخصص يحسب أكبر مجموع من غير تجاور فعلًا', () async {
-      final cubit = WorkspaceCubit();
+      final cubit = WorkspaceCubit(const MockWorkspaceRepository());
       addTearDown(cubit.close);
       cubit.setCode(WorkspaceCubit.cppSolution);
       // إدخال Figma الافتراضي: 2 + 9 + 1 = 12.
@@ -93,7 +94,7 @@ void main() {
     });
 
     test('الإرسال يقبل حل DP ويرفض غيره', () async {
-      final cubit = WorkspaceCubit();
+      final cubit = WorkspaceCubit(const MockWorkspaceRepository());
       addTearDown(cubit.close);
       cubit.setCode('int main() { return 0; }');
       await cubit.submit();

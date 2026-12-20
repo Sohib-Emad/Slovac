@@ -114,7 +114,7 @@ void main() {
       desktop,
     );
     expect(find.text('التلميحات'), findsOneWidget);
-    expect(find.text('حالة الحكم (محاكاة محلية)'), findsOneWidget);
+    expect(find.text('حالة الحكم الحقيقي'), findsOneWidget);
     expect(find.text('Ready'), findsOneWidget);
     expect(find.text('0 من 4'), findsOneWidget);
     expect(find.text('مثال'), findsOneWidget);
@@ -124,7 +124,7 @@ void main() {
 
   testWidgets('مساحة الكود تعمل على الهاتف دون فيض', (tester) async {
     await _pumpAt(tester, const WorkspacePage(), phone);
-    expect(find.text('حالة الحكم (محاكاة محلية)'), findsOneWidget);
+    expect(find.text('حالة الحكم الحقيقي'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -14,6 +14,9 @@ abstract class LearningRepository {
   /// حفظ إكمال درس مع نتيجة سؤاله التفاعلي.
   Future<void> markCompleted(String slug, {required bool correct});
 
+  /// حفظ إتمام التدريب العملي داخل درس مع كود الطالب.
+  Future<void> markPracticeCompleted(String slug, {required String code});
+
   /// لغة البرمجة المختارة في بروفايل المستخدم، والافتراضي C++.
   Future<ProgrammingLanguage> getPreferredLanguage();
 

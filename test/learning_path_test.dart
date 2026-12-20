@@ -37,8 +37,7 @@ class FixtureLearningRepository implements LearningRepository {
   }
 
   LearningLesson _parse(Map<String, dynamic> row) {
-    final question =
-        (row['question'] as Map).map((k, v) => MapEntry('$k', v));
+    final question = (row['question'] as Map).map((k, v) => MapEntry('$k', v));
     Map<ProgrammingLanguage, String> byLanguage(String key) {
       final raw = (row[key] as Map).map((k, v) => MapEntry('$k', v));
       return {
@@ -86,6 +85,23 @@ class FixtureLearningRepository implements LearningRepository {
         answer: question['answer'] as int,
         explanation: question['explanation'] as String,
       ),
+      practice: row['practice'] == null
+          ? null
+          : () {
+              final practice =
+                  (row['practice'] as Map).map((k, v) => MapEntry('$k', v));
+              final starters = (practice['starters'] as Map)
+                  .map((k, v) => MapEntry('$k', v));
+              return LessonPractice(
+                task: practice['task'] as String,
+                input: practice['input'] as String,
+                expectedOutput: practice['expected_output'] as String,
+                starters: {
+                  for (final language in ProgrammingLanguage.values)
+                    language: starters[language.dbValue] as String,
+                },
+              );
+            }(),
       problemCode: row['problem_code'] as String?,
     );
   }
@@ -96,6 +112,15 @@ class FixtureLearningRepository implements LearningRepository {
   @override
   Future<void> markCompleted(String slug, {required bool correct}) async {
     saved[slug] = correct;
+    completed.add(slug);
+  }
+
+  final Map<String, String> practiceSaved = {};
+
+  @override
+  Future<void> markPracticeCompleted(String slug,
+      {required String code}) async {
+    practiceSaved[slug] = code;
     completed.add(slug);
   }
 
@@ -139,8 +164,7 @@ void main() {
         expect(frame.scene!.kind, isNotEmpty, reason: lesson.slug);
         expect(frame.body.length, greaterThan(20), reason: lesson.slug);
       }
-      expect(lesson.codeExample.length, greaterThan(20),
-          reason: lesson.slug);
+      expect(lesson.codeExample.length, greaterThan(20), reason: lesson.slug);
       expect(lesson.question.options.length, 3, reason: lesson.slug);
       expect(lesson.question.answer, inInclusiveRange(0, 2),
           reason: lesson.slug);

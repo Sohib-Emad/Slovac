@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../../core/code_runner/code_runner.dart';
 import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_shell.dart';
@@ -59,6 +60,12 @@ class _LessonPageState extends State<LessonPage> {
   // لغة عرض الكود والصياغة في هذا الدرس، قابلة للتغيير والحفظ.
   ProgrammingLanguage _language = ProgrammingLanguage.cpp;
   String? _saveError;
+  // محرر التدريب العملي وحالته: الكود والتشغيل والتغذية الراجعة.
+  final TextEditingController _practiceController = TextEditingController();
+  bool _practiceEdited = false;
+  bool _practiceRunning = false;
+  String? _practiceFeedback;
+  bool _practiceDone = false;
 
   @override
   void initState() {
@@ -69,6 +76,7 @@ class _LessonPageState extends State<LessonPage> {
   @override
   void dispose() {
     _timer?.cancel();
+    _practiceController.dispose();
     super.dispose();
   }
 
@@ -88,6 +96,8 @@ class _LessonPageState extends State<LessonPage> {
         _lesson = lessons[index];
         _next = index + 1 < lessons.length ? lessons[index + 1] : null;
         _language = language;
+        _practiceController.text =
+            lessons[index].practice?.starterFor(language) ?? '';
       });
     } catch (_) {
       if (mounted) setState(() => _failed = true);
@@ -108,7 +118,14 @@ class _LessonPageState extends State<LessonPage> {
 
   // تغيير لغة الدرس يبدّل الكود والصياغة فورًا ويحفظ في البروفايل.
   Future<void> _changeLanguage(ProgrammingLanguage language) async {
-    setState(() => _language = language);
+    setState(() {
+      _language = language;
+      // قالب التدريب يتبع اللغة ما لم يكتب الطالب كودًا بنفسه.
+      if (!_practiceEdited) {
+        _practiceController.text =
+            _lesson?.practice?.starterFor(language) ?? '';
+      }
+    });
     try {
       await _repository.setPreferredLanguage(language);
     } catch (_) {
@@ -132,6 +149,65 @@ class _LessonPageState extends State<LessonPage> {
         setState(() => _saveError =
             'جاوبت، لكن حفظ التقدم فشل — تأكد من تسجيل الدخول والشبكة');
       }
+    }
+  }
+
+  // تشغيل كود التدريب فعليًا ومقارنة ناتجه بالمتوقع وحفظ الإتمام.
+  Future<void> _runPractice() async {
+    final lesson = _lesson;
+    final practice = lesson?.practice;
+    if (lesson == null || practice == null || _practiceRunning) return;
+    setState(() {
+      _practiceRunning = true;
+      _practiceFeedback = null;
+    });
+    try {
+      final run = await Judge0CodeRunner().run(
+        code: _practiceController.text,
+        language: _language.dbValue,
+        stdin: practice.input,
+      );
+      if (!mounted) return;
+      if (run.isCompileError) {
+        setState(() =>
+            _practiceFeedback = 'الكود لم يترجم:\n${run.compileOutput.trim()}');
+      } else if (run.isTimeLimit) {
+        setState(() => _practiceFeedback =
+            'الكود تجاوز حد الوقت. راجع الحلقات وحاول مرة أخرى.');
+      } else if (!run.ranOk) {
+        setState(() => _practiceFeedback =
+            'الكود وقع أثناء التشغيل:\n${run.stderr.trim()}');
+      } else if (Judge0CodeRunner.normalizeOutput(run.stdout) ==
+          Judge0CodeRunner.normalizeOutput(practice.expectedOutput)) {
+        setState(() {
+          _practiceDone = true;
+          _practiceFeedback =
+              'أحسنت! ناتجك صحيح: ${run.stdout.trim()} — التدريب اكتمل.';
+        });
+        try {
+          await _repository.markPracticeCompleted(
+            lesson.slug,
+            code: _practiceController.text,
+          );
+        } catch (_) {
+          if (mounted) {
+            setState(() => _practiceFeedback =
+                'ناتجك صحيح، لكن حفظ إتمام التدريب فشل — تأكد من تسجيل الدخول والشبكة.');
+          }
+        }
+      } else {
+        setState(() => _practiceFeedback =
+            'ناتجك: ${run.stdout.trim().isEmpty ? '(لا ناتج)' : run.stdout.trim()}\nالمتوقع: ${practice.expectedOutput}\nراجع المهمة وحاول مرة أخرى.');
+      }
+    } on CodeRunnerException catch (e) {
+      if (mounted) setState(() => _practiceFeedback = e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(
+            () => _practiceFeedback = 'تعذر تشغيل الكود الآن. حاول مرة أخرى.');
+      }
+    } finally {
+      if (mounted) setState(() => _practiceRunning = false);
     }
   }
 
@@ -236,9 +312,8 @@ class _LessonPageState extends State<LessonPage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   IconButton.filledTonal(
-                    onPressed: _frame == 0
-                        ? null
-                        : () => setState(() => _frame--),
+                    onPressed:
+                        _frame == 0 ? null : () => setState(() => _frame--),
                     icon: const Icon(Icons.chevron_right_rounded),
                     tooltip: 'الإطار السابق',
                   ),
@@ -303,7 +378,8 @@ class _LessonPageState extends State<LessonPage> {
                               : context.surfaceAlt,
                           foregroundColor: AppColors.ink,
                         ),
-                        child: Text(option.label, textDirection: TextDirection.ltr),
+                        child: Text(option.label,
+                            textDirection: TextDirection.ltr),
                       ),
                   ],
                 ),
@@ -348,6 +424,103 @@ class _LessonPageState extends State<LessonPage> {
                     ),
                   ),
                 ),
+              ],
+            ),
+          ),
+        ],
+        if (!widget.review && lesson.practice != null) ...[
+          const SizedBox(height: 16),
+          BentoCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'تدريب عملي: اكتب وشغّل بنفسك',
+                  style: GoogleFonts.cairo(
+                    color: context.text,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  lesson.practice!.task,
+                  style: GoogleFonts.ibmPlexSansArabic(
+                    color: context.text,
+                    fontSize: 15.5,
+                    height: 1.7,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Text(
+                    'Input: ${lesson.practice!.input.replaceAll('\n', ' ')}   ·   Expected: ${lesson.practice!.expectedOutput.replaceAll('\n', ' ')}',
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: TextField(
+                    controller: _practiceController,
+                    onChanged: (_) => _practiceEdited = true,
+                    maxLines: 10,
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 14,
+                      height: 1.5,
+                    ),
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: context.bg,
+                      contentPadding: const EdgeInsets.all(16),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide.none,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide.none,
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                FilledButton.icon(
+                  onPressed: _practiceRunning ? null : _runPractice,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.lime,
+                    foregroundColor: AppColors.ink,
+                  ),
+                  icon: Icon(_practiceRunning
+                      ? Icons.hourglass_top_rounded
+                      : Icons.play_arrow_rounded),
+                  label: Text(_practiceRunning
+                      ? 'جارٍ تنفيذ كودك فعليًا...'
+                      : 'شغّل كودي وقارن الناتج'),
+                ),
+                if (_practiceFeedback != null) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    _practiceFeedback!,
+                    style: GoogleFonts.ibmPlexSansArabic(
+                      color: context.text,
+                      fontSize: 15,
+                      fontWeight:
+                          _practiceDone ? FontWeight.w800 : FontWeight.w600,
+                      height: 1.7,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -436,9 +609,8 @@ class _LessonPageState extends State<LessonPage> {
               ),
             if (_next != null)
               FilledButton(
-                onPressed: () =>
-                    context.go(
-                      '${AppRoutes.lesson}?slug=${_next!.slug}&lang=${_language.dbValue}'),
+                onPressed: () => context.go(
+                    '${AppRoutes.lesson}?slug=${_next!.slug}&lang=${_language.dbValue}'),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.lime,
                   foregroundColor: AppColors.ink,
