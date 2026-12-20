@@ -1,12 +1,13 @@
 // Slovac AI assistant: a floating button on internal screens that
-// opens a chat panel. Replies come first from AI Horde's free
-// anonymous text API, then Pollinations as a second free provider;
-// neither needs a secret key in the client and both allow browser
-// calls. Only an abstract learning context is sent (language,
-// progress counts, next lesson title), never personal data. Message
-// intent is routed explicitly: greetings and general chat get a
-// conversational reply, and only a plan request generates a plan.
-// When every provider is slow or down, an intent-aware local reply
+// opens a chat panel with Slo, Slovac's Egyptian-dialect assistant.
+// Replies come first from Kilo Gateway's free Solar Mini route,
+// then other free keyless providers; none needs a secret key in
+// the client and all allow browser calls. Only an abstract
+// learning context is sent (language, progress counts, next lesson
+// title), never personal data. A quality guard rejects repetition
+// loops, leaked reasoning, and canned replies repeated from the
+// conversation, then the next provider gets a chance. When every
+// provider is slow or down, a varied intent-aware local reply
 // answers instead, so the chat never dead-ends or repeats a plan.
 
 import 'dart:convert';
@@ -17,6 +18,7 @@ import 'package:http/http.dart' as http;
 
 import '../../../core/supabase/supabase_config.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/slovac_logo.dart';
 import '../../learning/data/repositories/supabase_learning_repository.dart';
 import '../../learning/domain/entities/learning_lesson.dart';
 
@@ -49,11 +51,19 @@ class AssistantContext {
 
 /// What the student is asking for, used to route the reply and to
 /// decide whether the save-plan action may appear.
-enum AssistantIntent { greeting, plan, explanation, general }
+enum AssistantIntent {
+  greeting,
+  plan,
+  explanation,
+  general,
+  name,
+  insult,
+  ambiguous,
+}
 
 /// Where a reply actually came from, shown under the chat bubble so
 /// the student can see whether the AI answered or local mode did.
-enum AssistantSource { aiHorde, pollinations, local }
+enum AssistantSource { kilo, aiHorde, pollinations, local }
 
 /// One assistant reply with its intent and provenance.
 class AssistantReply {
@@ -77,8 +87,10 @@ class AssistantReply {
 
   /// Short Arabic provenance label shown under the bubble.
   String get sourceLabel => switch (source) {
-        AssistantSource.aiHorde => 'رد ذكاء اصطناعي',
-        AssistantSource.pollinations => 'رد ذكاء اصطناعي',
+        AssistantSource.kilo ||
+        AssistantSource.aiHorde ||
+        AssistantSource.pollinations =>
+          'رد ذكاء اصطناعي',
         AssistantSource.local => 'رد محلي — خدمة الذكاء مش متاحة دلوقتي',
       };
 }
@@ -110,7 +122,9 @@ abstract interface class AssistantService {
   Future<bool> saveDailyPlan(String planText, int minutesPerDay);
 }
 
-/// Real assistant: AI Horde first, Pollinations second, and an
+/// Real assistant: Kilo's free Solar Mini first because it was the
+/// fastest and most natural Egyptian-dialect model in live tests,
+/// then stronger AI Horde models and Pollinations, with a varied
 /// intent-aware local reply as the last resort. Training tasks in
 /// Supabase store the agreed plan.
 class SlovacAssistantService implements AssistantService {
@@ -122,14 +136,19 @@ class SlovacAssistantService implements AssistantService {
   /// Hard cap on one student message, mirrored in the text field.
   static const maxMessageLength = 1000;
 
-  /// Preferred free AI Horde models, best Arabic chat first. The
-  /// list is only a preference: Horde routes to whichever of these
-  /// community workers is online, and the local reply covers the
-  /// case where none of them is.
+  /// Kilo's anonymous free route. Solar Mini answered every live
+  /// test message in roughly one to three seconds with varied,
+  /// natural Egyptian dialect, unlike the previous small Horde
+  /// model that fell into a repetition loop.
+  static const _kiloModel = 'upstage/solar-mini-4-5-free';
+
+  /// Stronger free AI Horde fallbacks. They can be much slower
+  /// than Kilo because community workers queue requests, so they
+  /// are a quality backup rather than the primary route.
   static const _hordeModels = [
-    'koboldcpp/gemma-4-E4B-it',
     'koboldcpp/gemma-4-12B-it',
-    'koboldcpp/Apertus-v1.5-8B',
+    'koboldcpp/Mistral-Small-24B-Instruct-2501-IQ4_XS',
+    'Qwen/Qwen4-35B-A3B',
   ];
 
   @override
@@ -170,49 +189,130 @@ class SlovacAssistantService implements AssistantService {
         ? message.trim().substring(0, maxMessageLength)
         : message.trim();
     final intent = intentOf(capped);
-    // Provider order: AI Horde answered greetings, explanations,
-    // and plans live from a browser-shaped request; Pollinations
-    // is kept as a second chance because its anonymous tier is
-    // rate-limited and its model alias was returning errors.
-    final horde = await _hordeReply(capped, context, history);
-    if (horde != null && _fitsIntent(horde, intent)) {
-      return AssistantReply(
-        text: horde,
-        intent: intent,
-        source: AssistantSource.aiHorde,
-      );
-    }
-    final pollinations = await _pollinationsReply(capped, context, history);
-    if (pollinations != null && _fitsIntent(pollinations, intent)) {
-      return AssistantReply(
-        text: pollinations,
-        intent: intent,
-        source: AssistantSource.pollinations,
-      );
+    // Provider order is based on live comparison on the exact
+    // messages that exposed the old model: Kilo Solar Mini was
+    // fast and varied, stronger Horde models were a slower backup,
+    // and Pollinations is a final free chance despite rate limits.
+    // Every candidate must pass the same quality guard.
+    final attempts = <(AssistantSource, Future<String?> Function())>[
+      (
+        AssistantSource.kilo,
+        () => _kiloReply(capped, context, history, intent),
+      ),
+      (
+        AssistantSource.aiHorde,
+        () => _hordeReply(capped, context, history, intent),
+      ),
+      (
+        AssistantSource.pollinations,
+        () => _pollinationsReply(capped, context, history, intent),
+      ),
+    ];
+    for (final (source, attempt) in attempts) {
+      final text = await attempt();
+      if (text != null && passesQuality(text, capped, history)) {
+        return AssistantReply(text: text, intent: intent, source: source);
+      }
     }
     return AssistantReply(
-      text: localReply(capped, context),
+      text: localReply(capped, context, history: history),
       intent: intent,
       source: AssistantSource.local,
     );
   }
 
-  /// System prompt shared by both providers. It pins the dialect,
-  /// the intent rules, and the abstract-only context.
+  /// Shared persona prompt. Slo has a fixed name and a light
+  /// Egyptian personality, answers the actual message, varies its
+  /// wording, and only turns a request into a plan when asked.
   static String _systemPrompt(AssistantContext context) =>
-      'أنت مساعد Slovac الودود في منصة تعلم ICPC. '
-      'رد بالعامية المصرية الطبيعية فقط، وبصيغة مذكر محايدة، وباختصار. '
-      'جاوب على آخر رسالة فقط ولا تكرر كلامك السابق. '
-      'لو الرسالة تحية أو دردشة، رد بتحية قصيرة واسأل الطالب يحب يتعلم إيه، '
-      'من غير شرح درس ومن غير خطة ومن غير ترجمة كلامه. '
-      'لو طلب شرح فكرة، اشرحها في 120 كلمة بالكتير وبمثال صغير. '
-      'لو طلب خطة أو سأل يذاكر قد إيه، اعمل خطة يومية مجموع دقائقها '
-      'يساوي وقته المتاح بالضبط، متقسمة درس وتدريب عملي ومسألة واحدة، '
-      'واكتب دقائق كل جزء. '
+      'إنت «سلو»، مساعد Slovac الذكي لتعلم ICPC. '
+      'شخصيتك مصرية خفيفة وودودة وواثقة، وبتتكلم عامية مصرية طبيعية '
+      'من غير فصحى تقيلة ومن غير ما تكرر نفس الجملة. '
+      'رد على آخر رسالة نفسها وبتنويع حقيقي، ومتحولش كل كلام لخطة أو درس. '
+      'لو الرسالة كلمة واحدة غامضة زي «ولا»، رد بخفة واسأل يقصد إيه '
+      'أو عايز نعمل إيه. لو سأل اسمك قول اسمك سلو مساعد Slovac، '
+      'ولو كرر السؤال رد بصياغة مختلفة. لو شتمك أو استفزك، متزعلش '
+      'ومتردش الشتيمة؛ رد بهدوء وخفة دم وارجع للمساعدة. '
+      'التحية ترد تحية وتسأل عن حاله أو هدفه بصياغة مختلفة كل مرة. '
+      'الشرح يكون بسيطًا وبمثال صغير في حدود 120 كلمة. '
+      'الخطة بس لو طلب خطة أو وقت مذاكرة، وساعتها اكتب ثلاث نقاط فقط: '
+      'درس، تدريب عملي، مسألة واحدة، واكتب دقائق كل نقطة بحيث مجموعها '
+      'يساوي وقته المتاح بالضبط، من غير سطر إجمالي منفصل. '
+      'متذكرش إنك نموذج لغوي ومتعرضش تفكيرك الداخلي. '
       'سياق تعليمي مجرد: اللغة ${context.language}، '
       'مخلص ${context.completedLessons} من ${context.totalLessons} درس، '
-      'الدرس الجاي ${context.nextLessonTitle.isEmpty ? 'مراجعة' : context.nextLessonTitle}. '
-      'لا تذكر السياق إلا لو مفيد فعلًا.';
+      'الدرس الجاي ${context.nextLessonTitle.isEmpty ? 'مراجعة' : context.nextLessonTitle}؛ '
+      'متذكروش إلا لو مفيد فعلًا.';
+
+  /// Recent turns shared with providers: enough context to vary
+  /// wording and understand follow-ups, without letting an old
+  /// bad reply dominate the conversation.
+  static List<AssistantTurn> _recentHistory(List<AssistantTurn> history) =>
+      history.length > 8 ? history.sublist(history.length - 8) : history;
+
+  /// Sampling settings shared by OpenAI-compatible providers.
+  /// Repetition penalties discourage loops while the temperature
+  /// keeps chat wording varied; plans and explanations get more
+  /// room than greetings and short follow-ups.
+  static Map<String, Object> _sampling(AssistantIntent intent) => {
+        'temperature': 0.72,
+        'top_p': 0.92,
+        'presence_penalty': 0.35,
+        'frequency_penalty': 0.55,
+        'max_tokens': switch (intent) {
+          AssistantIntent.plan || AssistantIntent.explanation => 420,
+          _ => 220,
+        },
+      };
+
+  /// Kilo Gateway anonymous free route. No secret key is sent;
+  /// only the abstract learning context in the system prompt and
+  /// the student's own chat turns leave the browser.
+  Future<String?> _kiloReply(
+    String message,
+    AssistantContext context,
+    List<AssistantTurn> history,
+    AssistantIntent intent,
+  ) async {
+    try {
+      final response = await _client
+          .post(
+            Uri.parse('https://api.kilo.ai/api/gateway/chat/completions'),
+            headers: const {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'model': _kiloModel,
+              'messages': [
+                {'role': 'system', 'content': _systemPrompt(context)},
+                for (final turn in _recentHistory(history))
+                  {
+                    'role': turn.fromStudent ? 'user' : 'assistant',
+                    'content': turn.text,
+                  },
+                {'role': 'user', 'content': message},
+              ],
+              ..._sampling(intent),
+            }),
+          )
+          .timeout(const Duration(seconds: 25));
+      if (response.statusCode != 200) return null;
+      return _openAiContent(response);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Extracts assistant text from an OpenAI-compatible response.
+  static String? _openAiContent(http.Response response) {
+    final body = _decodeJson(response);
+    final choices = body['choices'] as List?;
+    if (choices == null || choices.isEmpty || choices.first is! Map) {
+      return null;
+    }
+    final replyMessage = (choices.first as Map)['message'];
+    if (replyMessage is! Map) return null;
+    final content = replyMessage['content'];
+    return content is String ? _cleanReply(content) : null;
+  }
 
   /// AI Horde anonymous generation: submit, then poll the status
   /// endpoint until done. The anonymous key is the public all-zero
@@ -221,6 +321,7 @@ class SlovacAssistantService implements AssistantService {
     String message,
     AssistantContext context,
     List<AssistantTurn> history,
+    AssistantIntent intent,
   ) async {
     const headers = {
       'Content-Type': 'application/json',
@@ -231,11 +332,7 @@ class SlovacAssistantService implements AssistantService {
       final prompt = StringBuffer(
         '<|im_start|>system\n${_systemPrompt(context)}<|im_end|>\n',
       );
-      // Only the last two exchanges travel as history, so an old
-      // reply cannot poison the current answer.
-      for (final turn in history.length > 4
-          ? history.sublist(history.length - 4)
-          : history) {
+      for (final turn in _recentHistory(history)) {
         prompt.write(
           '<|im_start|>${turn.fromStudent ? 'user' : 'assistant'}\n'
           '${turn.text}<|im_end|>\n',
@@ -250,11 +347,15 @@ class SlovacAssistantService implements AssistantService {
             body: jsonEncode({
               'prompt': prompt.toString(),
               'params': {
-                'max_length': 280,
+                'max_length': switch (intent) {
+                  AssistantIntent.plan || AssistantIntent.explanation => 420,
+                  _ => 220,
+                },
                 'max_context_length': 4096,
-                'temperature': 0.55,
-                'top_p': 0.9,
-                'rep_pen': 1.1,
+                'temperature': 0.72,
+                'top_p': 0.92,
+                'rep_pen': 1.18,
+                'rep_pen_range': 512,
                 'stop_sequence': ['<|im_end|>', '<|im_start|>'],
               },
               'models': _hordeModels,
@@ -268,7 +369,7 @@ class SlovacAssistantService implements AssistantService {
       }
       final id = (_decodeJson(submitted))['id'];
       if (id is! String || id.isEmpty) return null;
-      final deadline = DateTime.now().add(const Duration(seconds: 60));
+      final deadline = DateTime.now().add(const Duration(seconds: 45));
       while (DateTime.now().isBefore(deadline)) {
         await Future<void>.delayed(const Duration(milliseconds: 1500));
         final status = await _client
@@ -296,7 +397,7 @@ class SlovacAssistantService implements AssistantService {
     return null;
   }
 
-  /// Pollinations OpenAI-compatible endpoint as the second free
+  /// Pollinations OpenAI-compatible endpoint as the final free
   /// provider. Its anonymous tier allows about one reply per
   /// network per 45 seconds, so failures here are expected and
   /// simply fall through to the local reply.
@@ -304,6 +405,7 @@ class SlovacAssistantService implements AssistantService {
     String message,
     AssistantContext context,
     List<AssistantTurn> history,
+    AssistantIntent intent,
   ) async {
     try {
       final response = await _client
@@ -314,28 +416,19 @@ class SlovacAssistantService implements AssistantService {
               'model': 'openai-fast',
               'messages': [
                 {'role': 'system', 'content': _systemPrompt(context)},
-                for (final turn in history.length > 4
-                    ? history.sublist(history.length - 4)
-                    : history)
+                for (final turn in _recentHistory(history))
                   {
                     'role': turn.fromStudent ? 'user' : 'assistant',
                     'content': turn.text,
                   },
                 {'role': 'user', 'content': message},
               ],
+              ..._sampling(intent),
             }),
           )
           .timeout(const Duration(seconds: 20));
       if (response.statusCode != 200) return null;
-      final body = _decodeJson(response);
-      final choices = body['choices'] as List?;
-      if (choices == null || choices.isEmpty || choices.first is! Map) {
-        return null;
-      }
-      final replyMessage = (choices.first as Map)['message'];
-      if (replyMessage is! Map) return null;
-      final content = replyMessage['content'];
-      return content is String ? _cleanReply(content) : null;
+      return _openAiContent(response);
     } catch (_) {
       return null;
     }
@@ -356,6 +449,8 @@ class SlovacAssistantService implements AssistantService {
   static String? _cleanReply(String raw) {
     var text = raw
         .replaceAll(RegExp(r'<think>.*?</think>', dotAll: true), '')
+        .replaceAll(RegExp(r'<\|channel\|?>thought\s*<channel\|>'), '')
+        .replaceAll(RegExp(r'<\|[^>]+\|>'), '')
         .replaceAll('<br>', '\n')
         .trim();
     if (text.length > 4000) text = text.substring(0, 4000).trim();
@@ -376,7 +471,10 @@ class SlovacAssistantService implements AssistantService {
 
   /// Routes one student message to its intent. A plan is produced
   /// only for an explicit plan or daily-amount request, or a bare
-  /// bare available-time answer in minutes or hours.
+  /// available-time answer in minutes or hours. Name questions,
+  /// insults, and ambiguous one-word messages get their own route
+  /// so neither providers nor the local fallback answer them with
+  /// a canned greeting.
   static AssistantIntent intentOf(String message) {
     final text = _normalize(message);
     final bareTime = RegExp(
@@ -392,6 +490,15 @@ class SlovacAssistantService implements AssistantService {
         text.contains('كل يوم')) {
       return AssistantIntent.plan;
     }
+    if (text.contains('اسمك') ||
+        text.contains('مين انت') ||
+        text.contains('انت مين')) {
+      return AssistantIntent.name;
+    }
+    const insults = ['حمار', 'غبي', 'اهبل', 'عبيط', 'زفت', 'خرا'];
+    if (insults.any(text.contains)) return AssistantIntent.insult;
+    const ambiguous = ['ولا', 'ايه', 'ها', 'طب', 'وبعدين', 'يعني'];
+    if (ambiguous.contains(text)) return AssistantIntent.ambiguous;
     const greetings = [
       'ازيك',
       'عامل ايه',
@@ -419,33 +526,187 @@ class SlovacAssistantService implements AssistantService {
     return AssistantIntent.general;
   }
 
-  /// Guards against a provider ignoring the intent rules: a
-  /// greeting reply carrying a plan, or a plan reply with no
-  /// minutes, is rejected so the next source can answer properly.
-  static bool _fitsIntent(String reply, AssistantIntent intent) {
+  /// Quality guard for every provider reply. It rejects leaked
+  /// reasoning, repetition loops, replies that mostly repeat an
+  /// earlier assistant turn, non-Arabic chat, and replies that do
+  /// not fit the routed intent. A rejection is not shown to the
+  /// student; the next provider, then the local reply, answers.
+  static bool passesQuality(
+    String reply,
+    String message,
+    List<AssistantTurn> history,
+  ) {
+    final intent = intentOf(message);
     final text = _normalize(reply);
+    if (reply.trim().length < 2 || _hasRepetitionLoop(reply)) return false;
+    if (_looksLikeReasoning(reply) || !_mostlyArabic(reply)) return false;
+    if (_repeatsEarlierReply(reply, history)) return false;
+
+    final carriesPlan = text.contains('خطه') ||
+        text.contains('دقيقه') ||
+        text.contains('دقائق') ||
+        text.contains('دقايق');
     return switch (intent) {
-      AssistantIntent.greeting =>
-        reply.length <= 320 && !text.contains('خطه') && !text.contains('دقيقه'),
-      AssistantIntent.plan => text.contains('دقيقه') || text.contains('دقائق'),
-      AssistantIntent.explanation || AssistantIntent.general => true,
+      AssistantIntent.greeting ||
+      AssistantIntent.name ||
+      AssistantIntent.insult ||
+      AssistantIntent.ambiguous ||
+      AssistantIntent.general =>
+        reply.length <= 700 && !carriesPlan && _fitsChatIntent(reply, intent),
+      AssistantIntent.explanation => reply.length >= 40,
+      AssistantIntent.plan => _isUsablePlan(reply, message),
     };
   }
 
-  /// Intent-aware local fallback, used only when both AI providers
-  /// fail. A greeting gets a greeting back; only a plan request
-  /// gets the generated daily plan.
-  static String localReply(String message, AssistantContext context) {
+  /// Extra checks for short conversational intents: Slo must say
+  /// its name when asked, ask what an ambiguous word means, and
+  /// never answer an insult with an insult.
+  static bool _fitsChatIntent(String reply, AssistantIntent intent) {
+    final text = _normalize(reply);
+    return switch (intent) {
+      AssistantIntent.name => text.contains('سلو'),
+      AssistantIntent.ambiguous =>
+        reply.contains('؟') || reply.contains('?') || text.contains('قصدك'),
+      AssistantIntent.insult =>
+        !['انت حمار', 'انت غبي', 'انت اهبل'].any(text.contains),
+      _ => true,
+    };
+  }
+
+  /// A usable plan names a lesson, practice, and one problem, and
+  /// its minute parts add up to the requested time when the
+  /// student stated one. This rejects plans that silently swap
+  /// the problem for review or invent a different total.
+  static bool _isUsablePlan(String reply, String message) {
+    final text = _normalize(reply);
+    final hasParts = (text.contains('درس') || text.contains('شرح')) &&
+        (text.contains('تدريب') || text.contains('تطبيق')) &&
+        (text.contains('مساله') || text.contains('مسأله'));
+    if (!hasParts) return false;
+    final parts = RegExp(r'(\d{1,3})\s*(?:دقيقه|دقائق|دقايق)')
+        .allMatches(text)
+        .map((match) => int.parse(match.group(1)!))
+        .toList();
+    if (parts.length < 3) return false;
+    final requested = _minutesFrom(message);
+    if (requested == null) return true;
+    // Providers sometimes state the total as well as the parts;
+    // accept either the parts alone or total-plus-parts.
+    final sum = parts.fold<int>(0, (total, part) => total + part);
+    return sum == requested || sum == requested * 2;
+  }
+
+  /// Detects the failure seen live: one word or phrase repeated
+  /// dozens of times. Ordinary plans and explanations repeat a
+  /// few domain words, so thresholds stay well above that.
+  static bool _hasRepetitionLoop(String reply) {
+    final words =
+        _normalize(reply).split(' ').where((word) => word.length > 1).toList();
+    if (words.length < 12) return false;
+    final counts = <String, int>{};
+    for (final word in words) {
+      counts[word] = (counts[word] ?? 0) + 1;
+    }
+    final mostRepeated = counts.values.reduce((a, b) => a > b ? a : b);
+    if (mostRepeated >= 8 && mostRepeated / words.length > 0.25) {
+      return true;
+    }
+    if (counts.length / words.length < 0.42) return true;
+    final trigrams = <String, int>{};
+    for (var i = 0; i + 2 < words.length; i++) {
+      final trigram = words.sublist(i, i + 3).join(' ');
+      trigrams[trigram] = (trigrams[trigram] ?? 0) + 1;
+      if (trigrams[trigram]! >= 4) return true;
+    }
+    return false;
+  }
+
+  /// Some routed free models leak English chain-of-thought into
+  /// the content field; that is never a student-facing reply.
+  static bool _looksLikeReasoning(String reply) {
+    final text = reply.toLowerCase();
+    const markers = [
+      "here's a thinking process",
+      'the user is asking',
+      'the user said',
+      'we need to follow instructions',
+      'analyze user input',
+      'according to the instructions',
+      'let me craft',
+      'draft response',
+    ];
+    return markers.any(text.contains);
+  }
+
+  /// Chat replies must actually be Arabic, while allowing Latin
+  /// terms such as DP, Python, Run, and Submit inside them.
+  static bool _mostlyArabic(String reply) {
+    final arabic = RegExp(r'[\u0600-\u06FF]').allMatches(reply).length;
+    final latin = RegExp(r'[A-Za-z]').allMatches(reply).length;
+    return arabic >= 8 && arabic / (arabic + latin) > 0.55;
+  }
+
+  /// Rejects a reply that is the same canned sentence as an
+  /// earlier assistant turn, using word-set similarity so small
+  /// punctuation or word-order changes cannot slip through.
+  static bool _repeatsEarlierReply(
+    String reply,
+    List<AssistantTurn> history,
+  ) {
+    final words = _normalize(reply).split(' ').toSet();
+    for (final turn in history.where((turn) => !turn.fromStudent)) {
+      final earlier = _normalize(turn.text).split(' ').toSet();
+      if (words.isEmpty || earlier.isEmpty) continue;
+      final shared = words.intersection(earlier).length;
+      final union = words.union(earlier).length;
+      if (shared / union > 0.72) return true;
+    }
+    return false;
+  }
+
+  /// Varied intent-aware local fallback, used only when every AI
+  /// provider fails or is rejected. Wording rotates with the
+  /// conversation length so repeated questions do not receive the
+  /// identical sentence, and only a plan request gets a plan.
+  static String localReply(
+    String message,
+    AssistantContext context, {
+    List<AssistantTurn> history = const [],
+  }) {
+    final variant = history.where((turn) => !turn.fromStudent).length % 3;
     return switch (intentOf(message)) {
-      AssistantIntent.greeting =>
-        'أهلًا بيك، أنا تمام الحمد لله. إنت عامل إيه؟ '
-            'تحب نشرح فكرة، ولا نعمل خطة مذاكرة لليوم؟',
+      AssistantIntent.greeting => const [
+          'أهلًا بيك، أنا تمام الحمد لله. إنت عامل إيه؟ '
+              'تحب نشرح فكرة ولا نرتب مذاكرة النهاردة؟',
+          'تمام يا بطل، جاهز أسمعك. أخبارك إيه، ووقف معاك إيه؟',
+          'بخير الحمد لله. قولّي، نبدأ منين النهاردة؟',
+        ][variant],
+      AssistantIntent.name => const [
+          'اسمي سلو، مساعد Slovac اللي هيمشي معاك في المسار خطوة خطوة.',
+          'أنا سلو يا صاحبي، مساعدك هنا في Slovac. نكمل منين؟',
+          'سلو، ده اسمي وخلاص 😄 مساعد Slovac لتعلم ICPC.',
+        ][variant],
+      AssistantIntent.insult => const [
+          'ههه ماشي، أنا سلو مش حمار 😄 لو في حاجة معصباك قولّي '
+              'وأنا أساعدك نفكها.',
+          'تمام، خدت الرسالة بروح رياضية. إيه اللي واقف معاك وأنا أظبطه؟',
+          'ولا يهمك، خلينا نرجع للمفيد. عايز نشرح إيه دلوقتي؟',
+        ][variant],
+      AssistantIntent.ambiguous => const [
+          'ولا إيه بالضبط؟ 😄 قصدك حاجة معينة ولا عايز نبدأ منين؟',
+          'كلمة واحدة كده محتاجة ترجمة منك. عايز تسأل عن إيه؟',
+          'تمام، بس وضّحلي قصدك شوية وأنا معاك على طول.',
+        ][variant],
       AssistantIntent.plan => localPlan(message, context),
       AssistantIntent.explanation => 'تمام، خلينا نشرحها ببساطة. '
           '${context.nextLessonTitle.isEmpty ? 'قولّي اسم الفكرة اللي واقفة معاك' : 'الدرس الجاي عندك «${context.nextLessonTitle}»، افتحه وهتلاقي المشهد الحي بيشرح الفكرة خطوة خطوة، وبعده تدريب عملي صغير'}. '
           'ولو قصدك فكرة تانية اكتب اسمها وأنا أبسّطها لك.',
-      AssistantIntent.general => 'تمام، أنا معاك. قولّي قصدك بالظبط، أو اختار: '
-          'أشرح لك فكرة، ولا أعملك خطة مذاكرة لليوم؟',
+      AssistantIntent.general => const [
+          'تمام، أنا معاك. قولّي قصدك بالظبط، أو اختار: '
+              'أشرح لك فكرة، ولا أعملك خطة مذاكرة لليوم؟',
+          'فاهمك، بس زوّدني تفصيلة صغيرة عشان أجاوبك صح.',
+          'ماشي، خلينا نمسكها واحدة واحدة. إيه أول حاجة واقفة معاك؟',
+        ][variant],
     };
   }
 
@@ -525,7 +786,11 @@ class SlovacAssistantService implements AssistantService {
   }
 }
 
-/// Floating assistant button shown on internal screens.
+/// Floating assistant button shown on internal screens: a fully
+/// round black button carrying the Slovac logo inside its lime
+/// rounded square, with a small "Slovac AI" badge directly above
+/// it. The compact footprint keeps page content visible on both
+/// mobile and desktop, in light and dark themes.
 class AssistantFab extends StatelessWidget {
   const AssistantFab({super.key, this.service});
 
@@ -534,21 +799,75 @@ class AssistantFab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FloatingActionButton.extended(
-      key: const ValueKey('assistant-fab'),
-      backgroundColor: AppColors.ink,
-      foregroundColor: AppColors.lime,
-      onPressed: () => showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (_) => _AssistantPanel(service: service),
-      ),
-      icon: const Icon(Icons.smart_toy_rounded),
-      label: Text(
-        'المساعد',
-        style: GoogleFonts.cairo(fontWeight: FontWeight.w800),
-      ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          key: const ValueKey('assistant-fab-badge'),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          decoration: BoxDecoration(
+            color: AppColors.ink,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: AppColors.lime, width: 1.2),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x33000000),
+                blurRadius: 10,
+                offset: Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: Text(
+              'Slovac AI',
+              style: GoogleFonts.cairo(
+                color: AppColors.lime,
+                fontSize: 12,
+                fontWeight: FontWeight.w900,
+                height: 1.1,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 7),
+        Semantics(
+          button: true,
+          label: 'Slovac AI — سلو مساعد Slovac',
+          child: Tooltip(
+            message: 'Slovac AI',
+            child: SizedBox(
+              width: 64,
+              height: 64,
+              child: FloatingActionButton(
+                key: const ValueKey('assistant-fab'),
+                backgroundColor: AppColors.ink,
+                foregroundColor: AppColors.lime,
+                elevation: 6,
+                shape: const CircleBorder(
+                  side: BorderSide(color: Colors.white, width: 2),
+                ),
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (_) => _AssistantPanel(service: service),
+                ),
+                child: Container(
+                  width: 42,
+                  height: 42,
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: AppColors.lime,
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: const SlovacLogo(size: 28),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -580,9 +899,8 @@ class _AssistantPanelState extends State<_AssistantPanel> {
   final _controller = TextEditingController();
   final _messages = <_ChatMessage>[
     const _ChatMessage(
-      'أهلًا بيك في Slovac. أنا مساعدك: أقدر أعملك خطة مذاكرة '
-      'يومية على قد وقتك ومستواك، أو أشرحلك فكرة. '
-      'تقدر تذاكر قد إيه كل يوم؟',
+      'أهلًا بيك في Slovac، أنا سلو مساعدك. أقدر أشرحلك فكرة '
+      'أو أعملك خطة مذاكرة على قد وقتك. تحب نبدأ بإيه؟',
       fromStudent: false,
     ),
   ];
@@ -683,17 +1001,18 @@ class _AssistantPanelState extends State<_AssistantPanel> {
             Row(
               children: [
                 Container(
-                  width: 38,
-                  height: 38,
-                  decoration: const BoxDecoration(
+                  width: 40,
+                  height: 40,
+                  padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
                     color: AppColors.lime,
-                    shape: BoxShape.circle,
+                    borderRadius: BorderRadius.circular(13),
                   ),
-                  child: const Icon(Icons.smart_toy_rounded, size: 20),
+                  child: const SlovacLogo(size: 26),
                 ),
                 const SizedBox(width: 10),
                 Text(
-                  'مساعد Slovac',
+                  'سلو — مساعد Slovac',
                   style: GoogleFonts.cairo(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
@@ -725,8 +1044,10 @@ class _AssistantPanelState extends State<_AssistantPanel> {
                   ),
                 if (_lastPlan != null)
                   ActionChip(
-                    label: Text('احفظ الخطة',
-                        style: GoogleFonts.ibmPlexSansArabic()),
+                    label: Text(
+                      'احفظ الخطة',
+                      style: GoogleFonts.ibmPlexSansArabic(),
+                    ),
                     avatar: const Icon(Icons.bookmark_added_rounded, size: 16),
                     onPressed: _busy ? null : _savePlan,
                   ),
