@@ -36,6 +36,9 @@ class ProblemsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
+      // A new link query while already on this screen recreates the
+      // Cubit so the search actually applies instead of being ignored.
+      key: ValueKey(initialQuery),
       create: (_) => repository == null
           ? ProblemsCubit(
               const SupabaseProblemsRepository(),

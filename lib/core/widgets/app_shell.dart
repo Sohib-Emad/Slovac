@@ -130,7 +130,10 @@ class AppShell extends StatelessWidget {
                             child: SingleChildScrollView(
                               padding: EdgeInsets.only(
                                 top: 6,
-                                bottom: mobile ? 16 : 24,
+                                // Extra bottom room on phones so the
+                                // assistant button never covers the
+                                // last action at the end of the scroll.
+                                bottom: mobile ? 96 : 24,
                               ),
                               child: child,
                             ),

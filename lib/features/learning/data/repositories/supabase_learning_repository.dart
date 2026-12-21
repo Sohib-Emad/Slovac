@@ -156,7 +156,12 @@ class SupabaseLearningRepository implements LearningRepository {
         .map((k, v) => MapEntry('$k', v));
     final rawStarters = ((rawPractice['starters'] as Map?) ?? const {})
         .map((k, v) => MapEntry('$k', v));
-    final practice = rawPractice.isEmpty
+    // A partial practice record (no task or no expected output) is
+    // treated as no record, so the lesson opens free practice
+    // instead of an empty card with a fake expected output.
+    final practice = rawPractice.isEmpty ||
+            ((rawPractice['task'] as String?) ?? '').trim().isEmpty ||
+            ((rawPractice['expected_output'] as String?) ?? '').trim().isEmpty
         ? null
         : LessonPractice(
             task: (rawPractice['task'] as String?) ?? '',

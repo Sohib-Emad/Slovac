@@ -623,9 +623,11 @@ class AuthTextField extends StatefulWidget {
   State<AuthTextField> createState() => _AuthTextFieldState();
 }
 
-// The only internal state: is the password currently hidden or visible?
+// Internal state: is the password currently hidden or visible, and
+// the field key used to clear a shown error as soon as it is fixed.
 class _AuthTextFieldState extends State<AuthTextField> {
   late bool _hidden = widget.obscure;
+  final _fieldKey = GlobalKey<FormFieldState<String>>();
 
   @override
   Widget build(BuildContext context) {
@@ -650,11 +652,15 @@ class _AuthTextFieldState extends State<AuthTextField> {
         ),
         const SizedBox(height: 8),
         TextFormField(
+          key: _fieldKey,
           controller: widget.controller,
-          // Revalidate as the user types after the first interaction, so
-          // fixing a field clears its error immediately instead of
-          // leaving the stale message until the next submit.
-          autovalidateMode: AutovalidateMode.onUserInteraction,
+          // Revalidate only once an error is already shown, so fixing
+          // the field clears the message immediately without nagging
+          // about a half-typed value before the first submit.
+          onChanged: (_) {
+            final field = _fieldKey.currentState;
+            if (field?.hasError ?? false) field!.validate();
+          },
           obscureText: _hidden,
           keyboardType: widget.keyboardType,
           validator: widget.validator,
