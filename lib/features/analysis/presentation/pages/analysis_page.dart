@@ -97,10 +97,16 @@ class _AnalysisView extends StatelessWidget {
         return AppShell(
           activeRoute: AppRoutes.analysis,
           title: 'أنت هنا: تحليل أدائك',
-          // The description mentions the current report's attempt count, and before it arrives shows
-          // the default "month" period number as in the frame.
-          subtitle:
-              'من آخر ${state.report?.attemptsCount ?? 0} محاولة: قوي في إيه، ضعيف في إيه، وخطوتك التالية في الأسفل',
+          // The description is built from the real report: the attempt
+          // count when there is activity, an honest empty note when
+          // there is none, and a loading line before it arrives.
+          subtitle: state.report == null
+              ? 'بنجهّز تحليلك من محاولاتك الحقيقية…'
+              : state.report!.attemptsCount == 0
+                  ? 'لسه مفيش محاولات في الفترة دي — أول حل أو سباق '
+                      'هيبني تحليلك هنا'
+                  : 'من آخر ${state.report!.attemptsCount} محاولة: قوي '
+                      'في إيه، ضعيف في إيه، وخطوتك التالية في الأسفل',
           meta: wide ? periodSelector : null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -251,26 +257,38 @@ class _StatCardsRow extends StatelessWidget {
       _StatCard(
         label: 'أقوى موضوع',
         value: report.strongestTopic,
-        badge: '${report.strongestScore}%',
+        badge: report.strongestScore == null
+            ? 'لسه مفيش'
+            : '${report.strongestScore}%',
         badgeColor: AppColors.lime,
       ),
       _StatCard(
-        label: 'متوسط الوقت',
-        value: '${report.averageMinutes}m',
-        badge: 'للمسألة',
+        label: 'متوسط وقت السباق',
+        // Real recorded race time per attempt; a dash until a race
+        // attempt exists instead of an invented average.
+        value:
+            report.averageMinutes == null ? '—' : '${report.averageMinutes}m',
+        badge: 'للمحاولة',
         badgeColor: context.surfaceAlt,
       ),
       _StatCard(
         label: 'متوسط المحاولات',
-        // Always one decimal place as in the frame (1.8).
-        value: report.averageAttempts.toStringAsFixed(1),
+        // Always one decimal place as in the frame (1.8); a dash with
+        // no submissions instead of a measured-looking 0.0.
+        value: report.averageAttempts == 0
+            ? '—'
+            : report.averageAttempts.toStringAsFixed(1),
         badge: 'لكل مسألة',
         badgeColor: AppColors.lavender,
       ),
       _StatCard(
         label: 'نسبة القبول',
-        value: '${report.acceptanceRate}%',
-        badge: '+${report.acceptanceDeltaPercent}%',
+        value: report.submissionsCount == 0 ? '—' : '${report.acceptanceRate}%',
+        badge: report.acceptanceDeltaPercent == null
+            ? 'جديد'
+            : report.acceptanceDeltaPercent! > 0
+                ? '+${report.acceptanceDeltaPercent}%'
+                : '${report.acceptanceDeltaPercent}%',
         badgeColor: AppColors.lime,
       ),
     ];
@@ -415,7 +433,9 @@ class _ActivityCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  'سلسلة ${report.streakDays} يوم',
+                  report.streakDays == 0
+                      ? 'لسه مفيش سلسلة'
+                      : 'سلسلة ${report.streakDays} يوم',
                   style: GoogleFonts.ibmPlexSansArabic(
                     color: AppColors.onLime,
                     fontSize: 13,

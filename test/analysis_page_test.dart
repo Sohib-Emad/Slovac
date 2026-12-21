@@ -44,7 +44,7 @@ void main() {
       );
       // The four small cards with the frame figures.
       expect(find.text('أقوى موضوع'), findsOneWidget);
-      expect(find.text('متوسط الوقت'), findsOneWidget);
+      expect(find.text('متوسط وقت السباق'), findsOneWidget);
       expect(find.text('24m'), findsOneWidget);
       expect(find.text('متوسط المحاولات'), findsOneWidget);
       expect(find.text('1.8'), findsOneWidget);

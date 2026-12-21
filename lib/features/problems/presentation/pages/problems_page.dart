@@ -16,24 +16,33 @@ import 'package:slovac/core/router/app_routes.dart';
 import 'package:slovac/core/theme/app_colors.dart';
 import 'package:slovac/core/widgets/app_shell.dart';
 
+import '../../data/repositories/supabase_problems_repository.dart';
 import '../../domain/entities/problem.dart';
 import '../cubit/problems_cubit.dart';
 import '../../domain/repositories/problems_repository.dart';
 
 /// Training problem-list screen with search and filtering by topic.
 class ProblemsPage extends StatelessWidget {
-  const ProblemsPage({super.key, this.repository});
+  const ProblemsPage({super.key, this.repository, this.initialQuery = ''});
 
   /// The data source; null means the real Supabase repository,
   /// and tests pass their mock repository here.
   final ProblemsRepository? repository;
 
+  /// Search text arriving in the link (?q=...), applied immediately
+  /// and shown in the top-bar search field.
+  final String initialQuery;
+
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
-      create: (_) =>
-          repository == null ? ProblemsCubit() : ProblemsCubit(repository!),
-      child: const _ProblemsView(),
+      create: (_) => repository == null
+          ? ProblemsCubit(
+              const SupabaseProblemsRepository(),
+              initialQuery,
+            )
+          : ProblemsCubit(repository!, initialQuery),
+      child: _ProblemsView(initialQuery: initialQuery),
     );
   }
 }
@@ -41,7 +50,10 @@ class ProblemsPage extends StatelessWidget {
 /// The screen body after creating the Cubit, so the top-bar search,
 /// the filters, and the table all reach the same state.
 class _ProblemsView extends StatelessWidget {
-  const _ProblemsView();
+  const _ProblemsView({this.initialQuery = ''});
+
+  /// Link search text shown in the top-bar field on arrival.
+  final String initialQuery;
 
   /// The topic filters as in Figma, where null means "All".
   static const _topics = <String?>[
@@ -64,6 +76,7 @@ class _ProblemsView extends StatelessWidget {
               'مسألة اليوم المقترحة في الأعلى بسببها، وكل مسألة تقولك هتتعلم إيه ووقتها المتوقع وحالتك معها.',
           // Top-bar search filters the table instantly by name or code.
           onSearch: context.read<ProblemsCubit>().search,
+          initialSearch: initialQuery,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [

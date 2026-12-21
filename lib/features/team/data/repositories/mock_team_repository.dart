@@ -54,8 +54,11 @@ class MockTeamRepository implements TeamRepository {
     ),
   ];
 
+  // Test-only fixture in the real link shape; production uses
+  // SupabaseTeamRepository, which builds the link from the site
+  // origin and the team's real invite code.
   @override
-  String get inviteLink => 'slovac.app/t/icpc-26';
+  String? get inviteLink => 'https://slovac.example/join?code=icpc-26';
 
   @override
   Future<List<TeamStudent>> loadStudents() async => students;

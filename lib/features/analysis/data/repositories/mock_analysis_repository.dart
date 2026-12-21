@@ -38,6 +38,7 @@ class MockAnalysisRepository implements AnalysisRepository {
       // Week report: fewer attempts and slightly more recent numbers than the month.
       AnalysisPeriod.week => const AnalysisReport(
           attemptsCount: 14,
+          submissionsCount: 14,
           strongestTopic: 'DP',
           strongestScore: 82,
           averageMinutes: 27,
@@ -59,6 +60,7 @@ class MockAnalysisRepository implements AnalysisRepository {
       // Month report: the Figma frame numbers literally, and it is the default view.
       AnalysisPeriod.month => const AnalysisReport(
           attemptsCount: 42,
+          submissionsCount: 42,
           strongestTopic: 'DP',
           strongestScore: 86,
           averageMinutes: 24,
@@ -80,6 +82,7 @@ class MockAnalysisRepository implements AnalysisRepository {
       // All-attempts report: a wider picture with calmer numbers than the month's.
       AnalysisPeriod.all => const AnalysisReport(
           attemptsCount: 186,
+          submissionsCount: 186,
           strongestTopic: 'DP',
           strongestScore: 84,
           averageMinutes: 26,

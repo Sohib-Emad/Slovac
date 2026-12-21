@@ -30,6 +30,15 @@ class OnboardingCubit extends Cubit<OnboardingState> {
     return null;
   }
 
+  /// Prefills the handle from the saved profile when one exists, so
+  /// a returning user does not retype it. Never overwrites typing.
+  Future<void> loadSavedHandle() async {
+    final saved = await _repository.loadSavedHandle();
+    if (saved != null && saved.isNotEmpty && state.handle.isEmpty) {
+      emit(state.copyWith(handle: saved));
+    }
+  }
+
   /// Changes the chosen level and clears any previous error message.
   void setLevel(String level) =>
       emit(state.copyWith(level: level, clearMessage: true));

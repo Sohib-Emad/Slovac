@@ -19,20 +19,24 @@ class DashboardSnapshot {
     required this.topics,
     required this.nextSessionDescription,
     required this.nextSessionWhen,
+    this.hasData = true,
+    this.submissionsCount = 0,
+    this.raceSolvedCount = 0,
   });
 
   /// Total solved problems, the huge number in the tall white card.
   final int solved;
 
   /// Growth percentage of solved problems compared with the previous period, shown in a lime
-  /// badge beside the huge number in "+12%" format.
-  final int solvedDeltaPercent;
+  /// badge beside the huge number; null when there is no previous
+  /// period to compare against, so no fake delta is shown.
+  final int? solvedDeltaPercent;
 
   /// Solution accuracy as a percentage, shown in the "Accuracy" card.
   final int accuracy;
 
   /// Accuracy improvement percentage compared with the previous period, shown in a "+10%" badge.
-  final int accuracyDeltaPercent;
+  final int? accuracyDeltaPercent;
 
   /// Fastest solve time in seconds (may be fractional, e.g. 0.42), shown in the
   /// "Fastest solve" card in "0.42s" format.
@@ -58,6 +62,16 @@ class DashboardSnapshot {
 
   /// Next session time as it appears in the white pill inside the banner.
   final String nextSessionWhen;
+
+  /// Whether the user has any real activity yet; false renders honest
+  /// empty states instead of measured-looking zeros.
+  final bool hasData;
+
+  /// Number of judge submissions behind the accuracy numbers.
+  final int submissionsCount;
+
+  /// Distinct problems solved inside ghost races.
+  final int raceSolvedCount;
 }
 
 /// Trainee's progress in one topic (such as DP or Graphs).

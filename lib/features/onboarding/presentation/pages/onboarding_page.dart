@@ -23,7 +23,9 @@ class OnboardingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-        create: (_) => OnboardingCubit(const SupabaseOnboardingRepository()),
+        // Prefill the handle from the profile right away.
+        create: (_) => OnboardingCubit(const SupabaseOnboardingRepository())
+          ..loadSavedHandle(),
         child: const _OnboardingView(),
       );
 }
@@ -38,7 +40,8 @@ class _OnboardingView extends StatefulWidget {
 }
 
 class _OnboardingViewState extends State<_OnboardingView> {
-  /// Handle-field controller, starting empty so the trainee types their own handle.
+  /// Handle-field controller; prefilled from the profile when a
+  /// handle is already saved, otherwise typed by the trainee.
   final _handleController = TextEditingController();
 
   @override
@@ -50,11 +53,23 @@ class _OnboardingViewState extends State<_OnboardingView> {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<OnboardingCubit, OnboardingState>(
-      // Navigation happens once, at the moment plan creation succeeds.
+      // Navigation happens once, at the moment plan creation succeeds;
+      // the listener also mirrors a prefilled handle into the field.
       listenWhen: (previous, current) =>
-          previous.status != current.status &&
-          current.status == OnboardingStatus.success,
-      listener: (context, state) => context.go(AppRoutes.dashboard),
+          (previous.status != current.status &&
+              current.status == OnboardingStatus.success) ||
+          previous.handle != current.handle,
+      listener: (context, state) {
+        if (_handleController.text != state.handle) {
+          _handleController.value = TextEditingValue(
+            text: state.handle,
+            selection: TextSelection.collapsed(offset: state.handle.length),
+          );
+        }
+        if (state.status == OnboardingStatus.success) {
+          context.go(AppRoutes.dashboard);
+        }
+      },
       builder: (context, state) {
         return AppShell(
           // The frame highlights the "Training" item in the sidebar during setup.

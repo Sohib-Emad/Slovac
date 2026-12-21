@@ -3,8 +3,9 @@
 // The Cubit manages the race's four phases: ready, countdown,
 // running, and finished. The initial state when the screen opens is real
 // zeros (no race running yet), and pressing "Start the race" begins
-// the simulation: a countdown, then player and ghost progress on the two bars every
-// second until the race ends or the user ends it, so the report is built from
+// the simulation: a countdown, then player and ghost progress on the two bars
+// while a real-time clock counts down the configured race duration, until
+// the race ends or the user ends it, so the report is built from
 // the actual result and recorded in the database.
 
 import 'dart:async';
@@ -25,7 +26,8 @@ class RaceState extends Equatable {
     this.difficulty = RaceDifficulty.medium,
     this.countdown = 3,
     this.seconds = 0,
-    this.remainingSeconds = raceDurationSeconds,
+    this.durationSeconds = raceDurationSeconds,
+    int? remainingSeconds,
     this.playerProgress = 0,
     this.ghostProgress = 0,
     this.playerSolved = 0,
@@ -36,11 +38,11 @@ class RaceState extends Equatable {
     this.problems = const [],
     this.ghostTypedChars = 0,
     this.playerCode = '',
-  });
+  }) : remainingSeconds = remainingSeconds ?? durationSeconds;
 
-  /// Race duration when it actually starts: two hours as in a contest simulation,
-  /// decreasing in the simulation faster than real time so the mock
-  /// race ends in under a minute.
+  /// Default configured race duration: two hours, as in a contest
+  /// simulation. The clock counts it down in real time; a race only
+  /// ends earlier when a side solves every problem or the user ends it.
   static const raceDurationSeconds = 2 * 3600;
 
   /// Current race phase.
@@ -52,8 +54,12 @@ class RaceState extends Equatable {
   /// Current countdown number before the start (3, then 2, then 1).
   final int countdown;
 
-  /// Simulation seconds elapsed since the race started.
+  /// Real seconds elapsed since the race started running.
   final int seconds;
+
+  /// Configured duration of this race in seconds; the countdown timer
+  /// and the automatic finish both derive from this setting.
+  final int durationSeconds;
 
   /// Remaining time shown in the huge timer in "04:12:38" format.
   final int remainingSeconds;
@@ -132,6 +138,7 @@ class RaceState extends Equatable {
         difficulty,
         countdown,
         seconds,
+        durationSeconds,
         remainingSeconds,
         playerProgress,
         ghostProgress,
@@ -154,6 +161,7 @@ class RaceState extends Equatable {
     RaceDifficulty? difficulty,
     int? countdown,
     int? seconds,
+    int? durationSeconds,
     int? remainingSeconds,
     double? playerProgress,
     double? ghostProgress,
@@ -172,6 +180,7 @@ class RaceState extends Equatable {
         difficulty: difficulty ?? this.difficulty,
         countdown: countdown ?? this.countdown,
         seconds: seconds ?? this.seconds,
+        durationSeconds: durationSeconds ?? this.durationSeconds,
         remainingSeconds: remainingSeconds ?? this.remainingSeconds,
         playerProgress: playerProgress ?? this.playerProgress,
         ghostProgress: ghostProgress ?? this.ghostProgress,
@@ -188,9 +197,18 @@ class RaceState extends Equatable {
 
 /// Manages the race phases, its timer, player and ghost progress, and the end report.
 class RaceCubit extends Cubit<RaceState> {
-  RaceCubit({RaceRepository repository = const SupabaseRaceRepository()})
-      : _repository = repository,
-        super(RaceState(problems: repository.problems)) {
+  RaceCubit({
+    RaceRepository repository = const SupabaseRaceRepository(),
+    int durationSeconds = RaceState.raceDurationSeconds,
+    DateTime Function() clock = DateTime.now,
+  })  : _repository = repository,
+        _clock = clock,
+        super(
+          RaceState(
+            problems: repository.problems,
+            durationSeconds: durationSeconds,
+          ),
+        ) {
     _loadProblems();
   }
 
@@ -204,11 +222,20 @@ class RaceCubit extends Cubit<RaceState> {
   /// Race data source (local simulation currently, with the same contract later).
   final RaceRepository _repository;
 
+  /// Wall clock source; injectable so tests can move real time
+  /// forward without waiting.
+  final DateTime Function() _clock;
+
   /// Countdown timer, then race ticks; cancelled on finish or close.
   Timer? _timer;
 
   /// Timer for the ghost typing character by character in its live editor.
   Timer? _ghostTimer;
+
+  /// Wall-clock moment the current race started running, so elapsed and
+  /// remaining time are measured in real time instead of counting ticks
+  /// (a delayed or coalesced tick can no longer stretch or shrink time).
+  DateTime? _runningSince;
 
   /// Ghost typing pace: always exactly one character per pulse,
   /// with the pulse interval shrinking by level. Beginner types
@@ -346,7 +373,7 @@ cout << dp[n];''',
         phase: RacePhase.countdown,
         countdown: 3,
         seconds: 0,
-        remainingSeconds: RaceState.raceDurationSeconds,
+        remainingSeconds: state.durationSeconds,
         playerProgress: 0,
         ghostProgress: 0,
         playerSolved: 0,
@@ -365,6 +392,7 @@ cout << dp[n];''',
         return;
       }
       timer.cancel();
+      _runningSince = _clock();
       emit(state.copyWith(phase: RacePhase.running, countdown: 0));
       _runTick();
       _runGhostTyping();
@@ -380,6 +408,7 @@ cout << dp[n];''',
     }
     _timer?.cancel();
     _ghostTimer?.cancel();
+    _syncClock();
     _emitFinished();
   }
 
@@ -388,28 +417,55 @@ cout << dp[n];''',
   void reset() {
     _timer?.cancel();
     _ghostTimer?.cancel();
-    emit(RaceState(difficulty: state.difficulty, problems: state.problems));
+    _runningSince = null;
+    emit(
+      RaceState(
+        difficulty: state.difficulty,
+        problems: state.problems,
+        durationSeconds: state.durationSeconds,
+      ),
+    );
   }
 
-  /// Running-race ticks: every second the timer decreases and the
-  /// race ends on time or when the player finishes. Ghost progress
+  /// Recomputes elapsed/remaining seconds from the wall clock. Called on
+  /// every tick and once more before finishing, so the report uses the
+  /// real elapsed time even between ticks.
+  void _syncClock() {
+    final since = _runningSince;
+    if (since == null) return;
+    final elapsed = _clock().difference(since).inSeconds;
+    final seconds = elapsed.clamp(0, state.durationSeconds);
+    emit(
+      state.copyWith(
+        seconds: seconds,
+        remainingSeconds: state.durationSeconds - seconds,
+      ),
+    );
+  }
+
+  /// Re-syncs the displayed clock to real elapsed time right now
+  /// (for example when the screen resumes), finishing the race if
+  /// the configured duration has run out.
+  void refreshClock() {
+    if (state.phase != RacePhase.running) return;
+    _syncClock();
+    if (state.remainingSeconds <= 0) {
+      _timer?.cancel();
+      _ghostTimer?.cancel();
+      _emitFinished();
+    }
+  }
+
+  /// Running-race ticks: four times a second the clock is re-synced to
+  /// real elapsed time, and the race ends when the configured duration
+  /// runs out or the player finishes every problem. Ghost progress
   /// is not advanced here at all; it is derived from the ghost's
   /// typed characters in [_runGhostTyping], so its bar, solved
   /// count, and points can never jump ahead of its visible code.
   void _runTick() {
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      final seconds = state.seconds + 1;
-      // The timer decreases at a simulation rate faster than real time (150 seconds
-      // per tick) so the two-hour race ends in under a minute of trial.
-      final remaining = math.max(0, state.remainingSeconds - 150);
-      final ended =
-          state.playerProgress >= 1 || remaining == 0 || seconds >= 75;
-      emit(
-        state.copyWith(
-          seconds: seconds,
-          remainingSeconds: remaining,
-        ),
-      );
+    _timer = Timer.periodic(const Duration(milliseconds: 250), (timer) {
+      _syncClock();
+      final ended = state.playerProgress >= 1 || state.remainingSeconds <= 0;
       if (ended) {
         timer.cancel();
         _ghostTimer?.cancel();

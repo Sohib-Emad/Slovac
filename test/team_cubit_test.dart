@@ -13,7 +13,7 @@ void main() {
       expect(cubit.state.students, hasLength(5));
       expect(cubit.state.students.first.name, 'عبد الباقي');
       expect(cubit.state.lateCount, 4);
-      expect(cubit.inviteLink, 'slovac.app/t/icpc-26');
+      expect(cubit.inviteLink, 'https://slovac.example/join?code=icpc-26');
       await cubit.close();
     });
 

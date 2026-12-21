@@ -27,7 +27,7 @@ void main() {
     await tester.pump();
     expect(find.text('أنت هنا: فريقك والكوتش'), findsOneWidget);
     expect(find.text('ادعُ طلابك'), findsOneWidget);
-    expect(find.text('slovac.app/t/icpc-26'), findsOneWidget);
+    expect(find.text('https://slovac.example/join?code=icpc-26'), findsOneWidget);
     expect(find.text('انسخ الرابط'), findsOneWidget);
     expect(find.text('عبد الباقي'), findsOneWidget);
     expect(find.text('حنين'), findsOneWidget);

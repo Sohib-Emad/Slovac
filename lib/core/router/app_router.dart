@@ -26,6 +26,7 @@ import '../../features/training/presentation/pages/training_page.dart';
 import '../../features/workspace/presentation/pages/workspace_page.dart';
 import '../supabase/supabase_config.dart';
 import 'app_routes.dart';
+import 'last_problem.dart';
 
 /// Single route table mirroring the 16 screens + splash.
 /// A single route table matching the sixteen screens plus the splash screen.
@@ -120,25 +121,35 @@ abstract final class AppRouter {
       ),
       GoRoute(
         path: AppRoutes.problems,
-        pageBuilder: (context, state) => _fadePage(state, const ProblemsPage()),
-      ),
-      GoRoute(
-        path: AppRoutes.problemStatement,
+        // A search in the link (?q=...) is read and applied, not ignored.
         pageBuilder: (context, state) => _fadePage(
           state,
-          ProblemStatementPage(
-            problemCode: state.uri.queryParameters['code'] ?? '1730C',
+          ProblemsPage(
+            initialQuery: state.uri.queryParameters['q'] ?? '',
           ),
         ),
+      ),
+      // Without an explicit code, both screens reopen the last problem
+      // the student was on instead of a hardcoded one.
+      GoRoute(
+        path: AppRoutes.problemStatement,
+        pageBuilder: (context, state) {
+          LastProblem.remember(state.uri.queryParameters['code']);
+          return _fadePage(
+            state,
+            ProblemStatementPage(problemCode: LastProblem.code),
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.workspace,
-        pageBuilder: (context, state) => _fadePage(
-          state,
-          WorkspacePage(
-            problemCode: state.uri.queryParameters['code'] ?? '1730C',
-          ),
-        ),
+        pageBuilder: (context, state) {
+          LastProblem.remember(state.uri.queryParameters['code']);
+          return _fadePage(
+            state,
+            WorkspacePage(problemCode: LastProblem.code),
+          );
+        },
       ),
       GoRoute(
         path: AppRoutes.onboarding,

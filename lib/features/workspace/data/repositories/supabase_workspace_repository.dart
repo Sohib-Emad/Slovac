@@ -75,8 +75,10 @@ class SupabaseWorkspaceRepository implements WorkspaceRepository {
   }) async {
     final cases = await _loadCases(problemCode);
     var passed = 0;
-    var totalMs = 0;
-    var maxMemoryKb = 0;
+    // Judge runtime is the slowest single case, never the sum over
+    // cases (summing inflated every recorded time roughly 4x).
+    int? maxMs;
+    int? maxMemoryKb;
     WorkspaceResult? failure;
     // The cases run in parallel so the student does not wait for four sequential
     // rounds on a slow public service, and the verdict checks them in order.
@@ -86,8 +88,16 @@ class SupabaseWorkspaceRepository implements WorkspaceRepository {
     ]);
     for (var i = 0; i < cases.length; i++) {
       final run = runs[i];
-      totalMs += ((run.timeSeconds ?? 0) * 1000).round();
-      if ((run.memoryKb ?? 0) > maxMemoryKb) maxMemoryKb = run.memoryKb!;
+      // Only comparable judge times count; Codapi wall time would
+      // pollute the recorded runtime and fastest-solve stats.
+      if (!run.timeIsApproximate && run.timeSeconds != null) {
+        final ms = (run.timeSeconds! * 1000).round();
+        if (maxMs == null || ms > maxMs) maxMs = ms;
+      }
+      if (run.memoryKb != null &&
+          (maxMemoryKb == null || run.memoryKb! > maxMemoryKb)) {
+        maxMemoryKb = run.memoryKb;
+      }
       if (run.isCompileError) {
         failure = _result(
           verdict: 'CE',
@@ -96,7 +106,7 @@ class SupabaseWorkspaceRepository implements WorkspaceRepository {
               'Compilation Error — الكود لم يترجم:\n${run.compileOutput.trim()}',
           passed: passed,
           total: cases.length,
-          totalMs: totalMs,
+          totalMs: maxMs,
           memoryKb: maxMemoryKb,
         );
         break;
@@ -109,7 +119,7 @@ class SupabaseWorkspaceRepository implements WorkspaceRepository {
               'Time Limit Exceeded — الحل تجاوز حد الوقت في الحالة ${i + 1} من ${cases.length}. راجع تعقيد الحل.',
           passed: passed,
           total: cases.length,
-          totalMs: totalMs,
+          totalMs: maxMs,
           memoryKb: maxMemoryKb,
         );
         break;
@@ -122,7 +132,7 @@ class SupabaseWorkspaceRepository implements WorkspaceRepository {
               'Runtime Error — الحل وقع أثناء التشغيل في الحالة ${i + 1} من ${cases.length}:\n${run.stderr.trim()}',
           passed: passed,
           total: cases.length,
-          totalMs: totalMs,
+          totalMs: maxMs,
           memoryKb: maxMemoryKb,
         );
         break;
@@ -136,7 +146,7 @@ class SupabaseWorkspaceRepository implements WorkspaceRepository {
               'Wrong Answer — الناتج لا يطابق المتوقع في الحالة ${i + 1} من ${cases.length}. راجع الشرح البصري والتلميحات وجرّب إدخالًا مخصصًا.',
           passed: passed,
           total: cases.length,
-          totalMs: totalMs,
+          totalMs: maxMs,
           memoryKb: maxMemoryKb,
         );
         break;
@@ -151,7 +161,7 @@ class SupabaseWorkspaceRepository implements WorkspaceRepository {
               'Accepted — الحل اجتاز حالات الاختبار كلها (${cases.length} من ${cases.length}).',
           passed: passed,
           total: cases.length,
-          totalMs: totalMs,
+          totalMs: maxMs,
           memoryKb: maxMemoryKb,
         );
     await _recordSubmission(code, language, result, problemCode);
@@ -200,7 +210,8 @@ class SupabaseWorkspaceRepository implements WorkspaceRepository {
   /// Describes one run's result: the actual output and any errors, compared
   /// with the expected example when running the examples.
   WorkspaceResult _describeRun(CodeRunResult run, {String? expected}) {
-    final totalMs = ((run.timeSeconds ?? 0) * 1000).round();
+    final totalMs =
+        run.timeSeconds == null ? null : (run.timeSeconds! * 1000).round();
     if (run.isCompileError) {
       return _result(
         verdict: 'CE',
@@ -208,7 +219,7 @@ class SupabaseWorkspaceRepository implements WorkspaceRepository {
         output:
             'Compilation Error — الكود لم يترجم:\n${run.compileOutput.trim()}',
         totalMs: totalMs,
-        memoryKb: run.memoryKb ?? 0,
+        memoryKb: run.memoryKb,
       );
     }
     if (run.isTimeLimit) {
@@ -217,7 +228,7 @@ class SupabaseWorkspaceRepository implements WorkspaceRepository {
         accepted: false,
         output: 'Time Limit Exceeded — الكود تجاوز حد الوقت. راجع الحلقات.',
         totalMs: totalMs,
-        memoryKb: run.memoryKb ?? 0,
+        memoryKb: run.memoryKb,
       );
     }
     if (!run.ranOk) {
@@ -227,7 +238,7 @@ class SupabaseWorkspaceRepository implements WorkspaceRepository {
         output:
             'Runtime Error — الكود وقع أثناء التشغيل:\n${run.stderr.trim()}',
         totalMs: totalMs,
-        memoryKb: run.memoryKb ?? 0,
+        memoryKb: run.memoryKb,
       );
     }
     final stdout = run.stdout.trimRight();
@@ -237,7 +248,7 @@ class SupabaseWorkspaceRepository implements WorkspaceRepository {
         accepted: true,
         output: stdout.isEmpty ? '(لا ناتج)' : stdout,
         totalMs: totalMs,
-        memoryKb: run.memoryKb ?? 0,
+        memoryKb: run.memoryKb,
       );
     }
     final matches = Judge0CodeRunner.normalizeOutput(stdout) ==
@@ -251,19 +262,20 @@ class SupabaseWorkspaceRepository implements WorkspaceRepository {
       passed: matches ? 1 : 0,
       total: 1,
       totalMs: totalMs,
-      memoryKb: run.memoryKb ?? 0,
+      memoryKb: run.memoryKb,
     );
   }
 
   /// Builds a result with unified display formats for time and memory.
+  /// Missing measurements display as a dash, never as a fake zero.
   WorkspaceResult _result({
     required String verdict,
     required bool accepted,
     required String output,
     int? passed,
     int? total,
-    required int totalMs,
-    required int memoryKb,
+    required int? totalMs,
+    required int? memoryKb,
   }) =>
       WorkspaceResult(
         output: output,
@@ -272,10 +284,14 @@ class SupabaseWorkspaceRepository implements WorkspaceRepository {
         passedTests: passed,
         totalTests: total,
         runtimeMs: totalMs,
-        time: totalMs >= 1000
-            ? '${(totalMs / 1000).toStringAsFixed(2)} s'
-            : '$totalMs ms',
-        memory: '${(memoryKb / 1024).toStringAsFixed(1)} MB',
+        time: totalMs == null
+            ? '—'
+            : totalMs >= 1000
+                ? '${(totalMs / 1000).toStringAsFixed(2)} s'
+                : '$totalMs ms',
+        memory: memoryKb == null
+            ? '—'
+            : '${(memoryKb / 1024).toStringAsFixed(1)} MB',
       );
 
   /// Saves the submission in submissions for the signed-in user only, with its real verdict.

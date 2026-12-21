@@ -48,6 +48,7 @@ class AnalysisReport extends Equatable {
     required this.activityLevels,
     required this.topics,
     required this.summary,
+    this.submissionsCount = 0,
   });
 
   /// Number of attempts the report is built on, shown in the screen description
@@ -58,10 +59,12 @@ class AnalysisReport extends Equatable {
   final String strongestTopic;
 
   /// Strongest topic's mastery percentage, shown in the card's lime badge.
-  final int strongestScore;
+  final int? strongestScore;
 
-  /// Average problem solve time in minutes, shown in "24m" format.
-  final int averageMinutes;
+  /// Average recorded race time per attempt in minutes, shown in
+  /// "24m" format; null when no race attempt is recorded in the period,
+  /// so the card shows a dash instead of an invented average.
+  final int? averageMinutes;
 
   /// Average number of attempts per problem (e.g. 1.8).
   final double averageAttempts;
@@ -69,8 +72,9 @@ class AnalysisReport extends Equatable {
   /// Solution acceptance rate as a percentage, the value of the "Acceptance rate" card.
   final int acceptanceRate;
 
-  /// Acceptance improvement percentage compared with the previous period, shown in a "+6%" badge.
-  final int acceptanceDeltaPercent;
+  /// Acceptance change versus the previous equal period, in percentage
+  /// points; null when either period has no submissions.
+  final int? acceptanceDeltaPercent;
 
   /// Length of the continuous training-day streak, shown in a "12-day streak" pill.
   final int streakDays;
@@ -86,6 +90,10 @@ class AnalysisReport extends Equatable {
   /// Summary text in the black banner at the bottom of the screen.
   final String summary;
 
+  /// Judge submissions in the period, behind the acceptance numbers;
+  /// race-only activity must not render as a measured 0% acceptance.
+  final int submissionsCount;
+
   @override
   List<Object?> get props => [
         attemptsCount,
@@ -99,5 +107,6 @@ class AnalysisReport extends Equatable {
         activityLevels,
         topics,
         summary,
+        submissionsCount,
       ];
 }

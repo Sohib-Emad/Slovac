@@ -199,6 +199,14 @@ class _DashboardContent extends StatelessWidget {
   }
 }
 
+/// Signed delta badge text: "+12%", "-5%", "0%", or an honest "new"
+/// label when there is no previous period to compare against.
+String _deltaBadge(BuildContext context, int? delta) => delta == null
+    ? context.t('جديد', 'New')
+    : delta > 0
+        ? '+$delta%'
+        : '$delta%';
+
 /// Row of the two small white cards at the frame's top right:
 /// "Fastest solve" with a lavender badge, and "Accuracy" with a lime badge.
 class _SmallStatsRow extends StatelessWidget {
@@ -217,8 +225,11 @@ class _SmallStatsRow extends StatelessWidget {
           'أقل زمن تنفيذ لحل AC سجلته',
           'Lowest runtime of an accepted solve',
         ),
-        // Fastest solve time with two decimal places and a Latin second unit as in the frame.
-        value: '${data.fastestSeconds.toStringAsFixed(2)}s',
+        // Fastest solve with two decimals; an honest dash until an
+        // accepted solve with a recorded runtime exists.
+        value: data.fastestSeconds > 0
+            ? '${data.fastestSeconds.toStringAsFixed(2)}s'
+            : '—',
         badge: 'AC',
         badgeColor: AppColors.lavender,
       ),
@@ -228,8 +239,8 @@ class _SmallStatsRow extends StatelessWidget {
           'نسبة تسليماتك المقبولة من كل تسليماتك',
           'Accepted share of all your submissions',
         ),
-        value: '${data.accuracy}%',
-        badge: '+${data.accuracyDeltaPercent}%',
+        value: data.submissionsCount == 0 ? '—' : '${data.accuracy}%',
+        badge: _deltaBadge(context, data.accuracyDeltaPercent),
         badgeColor: AppColors.lime,
       ),
     ];
@@ -397,16 +408,19 @@ class _PerformanceCard extends StatelessWidget {
             children: [
               Expanded(
                 child: _DarkNumber(
-                  value: '${data.solutionStrength}%',
-                  label: context.t('قوة الحل: نسبة قبول تسليماتك',
-                      'Solve strength: acceptance rate'),
+                  value: data.submissionsCount == 0
+                      ? '—'
+                      : '${data.solutionStrength}%',
+                  label: context.t('قوة الحل: المحلولة من اللي جرّبته',
+                      'Solve strength: solved of attempted'),
                 ),
               ),
               Expanded(
                 child: _DarkNumber(
-                  value: '${hours}h ${minutes}m',
+                  value:
+                      data.weeklyMinutes == 0 ? '—' : '${hours}h ${minutes}m',
                   label: context.t(
-                      'وقت تدريبك هذا الأسبوع', 'Your training time this week'),
+                      'وقت سباقاتك هذا الأسبوع', 'Your race time this week'),
                 ),
               ),
             ],
@@ -571,7 +585,7 @@ class _SolvedCard extends StatelessWidget {
                 ),
               ),
               _Badge(
-                label: '+${data.solvedDeltaPercent}%',
+                label: _deltaBadge(context, data.solvedDeltaPercent),
                 color: AppColors.lime,
               ),
             ],
@@ -591,8 +605,27 @@ class _SolvedCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          // The three overlapping circles in the middle of the card.
-          _TopicCircles(topics: data.topics),
+          // The overlapping topic circles, or an honest empty note when
+          // nothing is solved yet (never padded starter topics).
+          if (data.topics.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 36),
+              child: Text(
+                context.t(
+                  'لسه مفيش مسائل محلولة — أول حل هيظهر هنا '
+                      'بتوزيعه على الموضوعات.',
+                  'No solved problems yet — your first solve will '
+                      'show up here by topic.',
+                ),
+                style: GoogleFonts.ibmPlexSansArabic(
+                  color: context.subText,
+                  fontSize: 16,
+                  height: 1.7,
+                ),
+              ),
+            )
+          else
+            _TopicCircles(topics: data.topics),
           if (fill) const Spacer() else const SizedBox(height: 24),
           if (fill) const SizedBox(height: 24),
           // Progress bars for the first two topics below the card.
@@ -629,46 +662,49 @@ class _TopicCircles extends StatelessWidget {
         final scale = (constraints.maxWidth / 370).clamp(0.72, 1.0);
         double s(double value) => value * scale;
 
-        return SizedBox(
-          height: s(300),
-          child: Stack(
-            children: [
-              // The large lavender circle at the top right.
-              Positioned(
+        // Only the topics that really exist are drawn (one to three);
+        // missing slots stay empty instead of showing invented topics.
+        final slots = <Widget Function(TopicProgress)>[
+          (topic) => Positioned(
                 right: s(24),
                 top: 0,
                 child: _Circle(
-                  topic: topics[0],
+                  topic: topic,
                   diameter: s(230),
                   color: colors[0],
                   textColor: textColors[0],
                   numberSize: s(56),
                 ),
               ),
-              // The medium black circle overlapping it from the left.
-              Positioned(
+          (topic) => Positioned(
                 left: 0,
                 top: s(78),
                 child: _Circle(
-                  topic: topics[1],
+                  topic: topic,
                   diameter: s(176),
                   color: colors[1],
                   textColor: textColors[1],
                   numberSize: s(44),
                 ),
               ),
-              // The small lime circle in front at the bottom center.
-              Positioned(
+          (topic) => Positioned(
                 left: s(118),
                 bottom: 0,
                 child: _Circle(
-                  topic: topics[2],
+                  topic: topic,
                   diameter: s(126),
                   color: colors[2],
                   textColor: textColors[2],
                   numberSize: s(34),
                 ),
               ),
+        ];
+        return SizedBox(
+          height: s(300),
+          child: Stack(
+            children: [
+              for (var i = 0; i < topics.length && i < slots.length; i++)
+                slots[i](topics[i]),
             ],
           ),
         );

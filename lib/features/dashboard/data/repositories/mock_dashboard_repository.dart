@@ -26,6 +26,8 @@ class MockDashboardRepository implements DashboardRepository {
       fastestSeconds: 0.42,
       // The black card's two numbers: solving strength, and the week's training minutes (7h 15m).
       solutionStrength: 85,
+      submissionsCount: 164,
+      raceSolvedCount: 9,
       weeklyMinutes: 7 * 60 + 15,
       // The six weekly-activity columns; the tallest (1.0) is lime and the next is lavender.
       activity: [0.42, 0.60, 0.50, 0.74, 1.0, 0.84],

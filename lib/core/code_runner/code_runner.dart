@@ -19,6 +19,7 @@ class CodeRunResult {
     required this.statusDescription,
     required this.timeSeconds,
     required this.memoryKb,
+    this.source = 'judge0',
   });
 
   /// The program's standard output.
@@ -41,6 +42,16 @@ class CodeRunResult {
 
   /// Memory in kilobytes as measured by the service.
   final int? memoryKb;
+
+  /// Which service produced this result: 'judge0' or 'codapi'. Codapi's
+  /// duration is whole-sandbox wall time (compile and startup included),
+  /// not comparable to Judge0's execution time, so callers must not
+  /// record it as a judge runtime.
+  final String source;
+
+  /// Whether [timeSeconds] is only an approximate wall-clock duration
+  /// rather than a comparable judge execution time.
+  bool get timeIsApproximate => source != 'judge0';
 
   /// Whether execution finished successfully with no compile, runtime, or time error.
   bool get ranOk => statusId == 3;
@@ -294,8 +305,13 @@ class CodapiCodeRunner implements CodeRunner {
       compileOutput: statusId == 6 ? stderr : '',
       statusId: statusId,
       statusDescription: ok ? 'Accepted' : stderr.split('\n').first,
-      timeSeconds: ((body['duration'] as num?) ?? 0) / 1000,
+      // Codapi duration is sandbox wall time in milliseconds; a missing
+      // value stays null instead of becoming a fake zero.
+      timeSeconds: (body['duration'] as num?) == null
+          ? null
+          : (body['duration'] as num) / 1000,
       memoryKb: null,
+      source: 'codapi',
     );
   }
 }

@@ -149,7 +149,7 @@ class _InviteCard extends StatelessWidget {
             child: Directionality(
               textDirection: TextDirection.ltr,
               child: Text(
-                cubit.inviteLink,
+                cubit.inviteLink ?? 'بنجهّز رابط الدعوة…',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: AppColors.lime,
@@ -161,10 +161,16 @@ class _InviteCard extends StatelessWidget {
           const SizedBox(height: 14),
           FilledButton(
             // The actual clipboard copy is here in the UI, and the Cubit confirms with a message.
-            onPressed: () async {
-              await Clipboard.setData(ClipboardData(text: cubit.inviteLink));
-              cubit.inviteLinkCopied();
-            },
+            // Disabled until the real link (with the team code) is
+            // known, so a codeless link is never copied or shared.
+            onPressed: cubit.inviteLink == null
+                ? null
+                : () async {
+                    await Clipboard.setData(
+                      ClipboardData(text: cubit.inviteLink!),
+                    );
+                    cubit.inviteLinkCopied();
+                  },
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.lime,
               foregroundColor: AppColors.onLime,

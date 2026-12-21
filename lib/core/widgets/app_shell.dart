@@ -18,6 +18,7 @@ import '../router/app_routes.dart';
 import '../supabase/supabase_config.dart';
 import '../theme/app_colors.dart';
 import '../../features/assistant/presentation/assistant_fab.dart';
+import '../../features/auth/data/repositories/supabase_auth_repository.dart';
 import 'slovac_logo.dart';
 
 /// Dashboard page shell: sidebar, top bar, and title, with the content inside.
@@ -35,6 +36,7 @@ class AppShell extends StatelessWidget {
     required this.child,
     this.meta,
     this.onSearch,
+    this.initialSearch = '',
   });
 
   /// The current screen's route, compared against nav item routes to mark the active one.
@@ -52,9 +54,14 @@ class AppShell extends StatelessWidget {
   /// An optional metadata card beside the title, or null to hide it.
   final Widget? meta;
 
-  /// Callback for typing in the top-bar search, or null for a demo search that
-  /// opens the problem list on submit (the problems screen passes its real search here).
+  /// Callback for typing in the top-bar search, or null to open the
+  /// problem list carrying the typed query on submit (the problems
+  /// screen passes its real in-page search here instead).
   final ValueChanged<String>? onSearch;
+
+  /// Text shown in the search field on arrival, e.g. a query that
+  /// came in through the link, so the field matches the filtering.
+  final String initialSearch;
 
   @override
   Widget build(BuildContext context) {
@@ -105,7 +112,10 @@ class AppShell extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          _TopBar(mobile: mobile, onSearch: onSearch),
+                          _TopBar(
+                              mobile: mobile,
+                              onSearch: onSearch,
+                              initialSearch: initialSearch),
                           if (!showSidebar)
                             _MobileNav(activeRoute: activeRoute),
                           _PageHeader(
@@ -438,7 +448,10 @@ class _MobileNav extends StatelessWidget {
 /// The top bar as in Figma: a white pill search and a circular icon on the
 /// left, and a lavender avatar with the real user name on the right.
 class _TopBar extends StatefulWidget {
-  const _TopBar({required this.mobile, this.onSearch});
+  const _TopBar({required this.mobile, this.onSearch, this.initialSearch = ''});
+
+  /// Search text shown on arrival (from the link query).
+  final String initialSearch;
 
   /// On phones we hide the name so the bar has room for the search field.
   final bool mobile;
@@ -451,6 +464,16 @@ class _TopBar extends StatefulWidget {
 }
 
 class _TopBarState extends State<_TopBar> {
+  /// Search-field controller, seeded with any link query.
+  late final TextEditingController _searchController =
+      TextEditingController(text: widget.initialSearch);
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   /// The user name as in their profile, fetched once and cached so the
   /// request is not repeated with every screen.
   static String? _cachedName;
@@ -491,6 +514,32 @@ class _TopBarState extends State<_TopBar> {
     }
   }
 
+  /// Signs the user out through the real auth repository, clears the
+  /// cached display name so the next account never inherits it, and
+  /// returns to the sign-in screen. A failure is reported honestly
+  /// instead of pretending the session ended.
+  Future<void> _signOut() async {
+    try {
+      await const SupabaseAuthRepository().signOut();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            context.t(
+              'مش قادرين نسجّل خروج دلوقتي، جرّب تاني',
+              'Could not sign out right now, try again',
+            ),
+          ),
+        ),
+      );
+      return;
+    }
+    _cachedName = null;
+    _cachedUserId = null;
+    if (mounted) context.go(AppRoutes.signIn);
+  }
+
   @override
   Widget build(BuildContext context) {
     final mobile = widget.mobile;
@@ -499,20 +548,58 @@ class _TopBarState extends State<_TopBar> {
     // then a circular icon and the search field on the left, as in Figma.
     return Row(
       children: [
-        Container(
-          width: 48,
-          height: 48,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(
-            color: AppColors.lavender,
-            shape: BoxShape.circle,
+        // Account menu on the avatar: the only place sign-out lives in
+        // the shell, wired to the real auth repository.
+        PopupMenuButton<String>(
+          tooltip: context.t('الحساب', 'Account'),
+          offset: const Offset(0, 56),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
           ),
-          child: Text(
-            _name.trim().isEmpty ? 'S' : _name.trim()[0].toUpperCase(),
-            style: GoogleFonts.cairo(
-              color: AppColors.ink,
-              fontSize: 20,
-              fontWeight: FontWeight.w800,
+          onSelected: (value) {
+            if (value == 'sign-out') _signOut();
+          },
+          itemBuilder: (context) => [
+            PopupMenuItem<String>(
+              enabled: false,
+              child: Text(
+                _name,
+                style: GoogleFonts.ibmPlexSansArabic(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            PopupMenuItem<String>(
+              value: 'sign-out',
+              child: Row(
+                children: [
+                  const Icon(Icons.logout_rounded, size: 20),
+                  const SizedBox(width: 10),
+                  Text(
+                    context.t('تسجيل خروج', 'Sign out'),
+                    style: GoogleFonts.ibmPlexSansArabic(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+          child: Container(
+            width: 48,
+            height: 48,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: AppColors.lavender,
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              _name.trim().isEmpty ? 'S' : _name.trim()[0].toUpperCase(),
+              style: GoogleFonts.cairo(
+                color: AppColors.ink,
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
         ),
@@ -566,14 +653,22 @@ class _TopBarState extends State<_TopBar> {
           ),
         ),
         const SizedBox(width: 12),
-        // White pill search; typing reaches the screen via onSearch if it passed
-        // one, otherwise submitting opens the problem list.
+        // White pill search; typing reaches the screen via onSearch if it
+        // passed one, otherwise submitting opens the problem list with
+        // the typed query actually carried in the link.
         SizedBox(
           width: mobile ? 120 : 360,
           child: TextField(
+            controller: _searchController,
             onChanged: onSearch,
-            onSubmitted:
-                onSearch == null ? (_) => context.go(AppRoutes.problems) : null,
+            onSubmitted: onSearch == null
+                ? (value) => context.go(
+                      value.trim().isEmpty
+                          ? AppRoutes.problems
+                          : '${AppRoutes.problems}?q='
+                              '${Uri.encodeQueryComponent(value.trim())}',
+                    )
+                : null,
             style: GoogleFonts.ibmPlexSansArabic(
               color: context.text,
               fontSize: 14.5,

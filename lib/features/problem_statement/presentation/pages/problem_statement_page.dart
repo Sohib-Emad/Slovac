@@ -16,6 +16,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 import 'package:slovac/core/l10n/app_locale.dart';
 import 'package:slovac/core/router/app_routes.dart';
+import 'package:slovac/core/router/last_problem.dart';
 import 'package:slovac/core/theme/app_colors.dart';
 import 'package:slovac/core/widgets/app_shell.dart';
 import 'package:slovac/core/widgets/journey_strip.dart';
@@ -43,6 +44,9 @@ class ProblemStatementPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Opening the explanation marks this as the student's current
+    // problem, so the workspace opens on it too.
+    LastProblem.remember(problemCode);
     return BlocProvider(
       create: (_) => repository == null
           ? ProblemStatementCubit(

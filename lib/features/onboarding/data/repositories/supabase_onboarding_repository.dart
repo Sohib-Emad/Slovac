@@ -20,6 +20,24 @@ class SupabaseOnboardingRepository implements OnboardingRepository {
   ];
 
   @override
+  Future<String?> loadSavedHandle() async {
+    if (!SupabaseConfig.isSignedIn) return null;
+    try {
+      final row = await SupabaseConfig.client
+          .from('profiles')
+          .select('codeforces_handle')
+          .eq('id', SupabaseConfig.currentUser!.id)
+          .maybeSingle();
+      final handle = (row?['codeforces_handle'] as String?)?.trim();
+      return (handle == null || handle.isEmpty) ? null : handle;
+    } catch (_) {
+      // Prefill is a convenience only: on failure the field stays
+      // empty and the user can type the handle as before.
+      return null;
+    }
+  }
+
+  @override
   Future<TrainingPlan> createFirstPlan({
     required String handle,
     required String level,

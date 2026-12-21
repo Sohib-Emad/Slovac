@@ -8,8 +8,10 @@ abstract interface class TeamRepository {
   /// Fetches team members and their progress data.
   Future<List<TeamStudent>> loadStudents();
 
-  /// Team invite link the coach copies and shares with students.
-  String get inviteLink;
+  /// Team invite link the coach copies and shares with students, or
+  /// null until the real team code is known. A codeless link must
+  /// never be shown or copied: it would invite nobody.
+  String? get inviteLink;
 
   /// Creates a new team with the current user as its coach, returning the invite code.
   Future<String> createTeam(String name);

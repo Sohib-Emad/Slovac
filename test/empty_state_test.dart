@@ -64,7 +64,7 @@ class _EmptyAnalysisRepository implements AnalysisRepository {
 /// Team repository containing only the user, with zero progress.
 class _SoloTeamRepository implements TeamRepository {
   @override
-  String get inviteLink => 'slovac.app/t/real-code';
+  String? get inviteLink => 'https://slovac.example/join?code=real-code';
 
   @override
   Future<List<TeamStudent>> loadStudents() async => const [
@@ -130,9 +130,9 @@ void main() {
       tester,
       AnalysisPage(repository: _EmptyAnalysisRepository()),
     );
-    expect(find.textContaining('آخر 0 محاولة'), findsOneWidget);
+    expect(find.textContaining('لسه مفيش محاولات في الفترة دي'), findsWidgets);
     expect(find.text('سلسلة 12 يوم'), findsNothing);
-    expect(find.textContaining('لسه مفيش تسليمات'), findsOneWidget);
+    expect(find.textContaining('أول حل أو سباق'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
 
@@ -145,7 +145,7 @@ void main() {
     expect(find.text('عبد الباقي'), findsNothing);
     expect(find.text('ميرون'), findsNothing);
     expect(find.text('حنين'), findsNothing);
-    expect(find.text('slovac.app/t/icpc-26'), findsNothing);
+    expect(find.textContaining('icpc-26'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

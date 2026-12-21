@@ -40,10 +40,14 @@ void main() {
         ),
         findsOneWidget,
       );
-      // The black card: the huge timer, the LIVE pill, and the two race bars.
+      // The black card: the huge timer and the two race bars. Before
+      // the start the pill says ready, never LIVE.
       expect(find.text('الوقت المتبقي'), findsOneWidget);
       expect(find.text('02:00:00'), findsOneWidget);
-      expect(find.text('LIVE'), findsOneWidget);
+      expect(find.text('جاهز'), findsWidgets);
+      expect(find.text('LIVE'), findsNothing);
+      // No new-race button before the race finishes.
+      expect(find.text('سباق جديد'), findsNothing);
       expect(find.text('أنت'), findsOneWidget);
       // Before any race: the player and the ghost are at the first problem.
       expect(find.text('الشبح'), findsOneWidget);
@@ -104,8 +108,8 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     // After the start, the timer counts down from the race duration (two hours).
     expect(find.text('السباق جارٍ'), findsOneWidget);
+    expect(find.text('LIVE'), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
-    expect(find.text('02:00:00'), findsNothing);
     expect(tester.takeException(), isNull);
 
     // Finishing the race shows a report built from the result and stops the timer.

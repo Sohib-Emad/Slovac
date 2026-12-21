@@ -97,7 +97,8 @@ class _LessonPageState extends State<LessonPage> {
         _next = index + 1 < lessons.length ? lessons[index + 1] : null;
         _language = language;
         _practiceController.text =
-            lessons[index].practice?.starterFor(language) ?? '';
+            lessons[index].practice?.starterFor(language) ??
+                _freeStarter(language);
       });
     } catch (_) {
       if (mounted) setState(() => _failed = true);
@@ -123,7 +124,7 @@ class _LessonPageState extends State<LessonPage> {
       // The practice template follows the language unless the student wrote code themselves.
       if (!_practiceEdited) {
         _practiceController.text =
-            _lesson?.practice?.starterFor(language) ?? '';
+            _lesson?.practice?.starterFor(language) ?? _freeStarter(language);
       }
     });
     try {
@@ -152,11 +153,26 @@ class _LessonPageState extends State<LessonPage> {
     }
   }
 
-  // Actually runs the practice code, compares its output with the expected one, and saves completion.
+  /// Runnable starter for a lesson with no practice record in the
+  /// database, so the editor still opens with working code instead
+  /// of the run button doing nothing.
+  static String _freeStarter(ProgrammingLanguage language) =>
+      switch (language) {
+        ProgrammingLanguage.cpp =>
+          '#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    // جرّب فكرة الدرس هنا\n    cout << "Slovac";\n    return 0;\n}',
+        ProgrammingLanguage.java =>
+          'public class Main {\n    public static void main(String[] args) {\n        // جرّب فكرة الدرس هنا\n        System.out.println("Slovac");\n    }\n}',
+        ProgrammingLanguage.python => '# جرّب فكرة الدرس هنا\nprint("Slovac")',
+      };
+
+  // Actually runs the practice code and compares its output with the
+  // expected one when the lesson has a practice record, saving
+  // completion. Without a record it runs as free practice and shows
+  // the real output, never pretending a comparison happened.
   Future<void> _runPractice() async {
     final lesson = _lesson;
     final practice = lesson?.practice;
-    if (lesson == null || practice == null || _practiceRunning) return;
+    if (lesson == null || _practiceRunning) return;
     setState(() {
       _practiceRunning = true;
       _practiceFeedback = null;
@@ -165,7 +181,7 @@ class _LessonPageState extends State<LessonPage> {
       final run = await defaultCodeRunner().run(
         code: _practiceController.text,
         language: _language.dbValue,
-        stdin: practice.input,
+        stdin: practice?.input ?? '',
       );
       if (!mounted) return;
       if (run.isCompileError) {
@@ -177,6 +193,11 @@ class _LessonPageState extends State<LessonPage> {
       } else if (!run.ranOk) {
         setState(() => _practiceFeedback =
             'الكود وقع أثناء التشغيل:\n${run.stderr.trim()}');
+      } else if (practice == null) {
+        // Free practice: show the real output; there is no expected
+        // output to compare against and no completion is claimed.
+        setState(() => _practiceFeedback =
+            'اشتغل كودك فعليًا. الناتج: ${run.stdout.trim().isEmpty ? '(لا ناتج)' : run.stdout.trim()}');
       } else if (Judge0CodeRunner.normalizeOutput(run.stdout) ==
           Judge0CodeRunner.normalizeOutput(practice.expectedOutput)) {
         setState(() {
@@ -428,7 +449,7 @@ class _LessonPageState extends State<LessonPage> {
             ),
           ),
         ],
-        if (!widget.review && lesson.practice != null) ...[
+        if (!widget.review) ...[
           const SizedBox(height: 16),
           BentoCard(
             child: Column(
@@ -444,25 +465,30 @@ class _LessonPageState extends State<LessonPage> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  lesson.practice!.task,
+                  lesson.practice?.task ??
+                      (lesson.explanation.exercise.isNotEmpty
+                          ? lesson.explanation.exercise
+                          : 'جرّب فكرة الدرس بكودك وشغّله فعليًا.'),
                   style: GoogleFonts.ibmPlexSansArabic(
                     color: context.text,
                     fontSize: 15.5,
                     height: 1.7,
                   ),
                 ),
-                const SizedBox(height: 8),
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Text(
-                    'Input: ${lesson.practice!.input.replaceAll('\n', ' ')}   ·   Expected: ${lesson.practice!.expectedOutput.replaceAll('\n', ' ')}',
-                    style: const TextStyle(
-                      fontFamily: 'monospace',
-                      fontSize: 13.5,
-                      fontWeight: FontWeight.w700,
+                if (lesson.practice != null) ...[
+                  const SizedBox(height: 8),
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Text(
+                      'Input: ${lesson.practice!.input.replaceAll('\n', ' ')}   ·   Expected: ${lesson.practice!.expectedOutput.replaceAll('\n', ' ')}',
+                      style: const TextStyle(
+                        fontFamily: 'monospace',
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                ),
+                ],
                 const SizedBox(height: 12),
                 Directionality(
                   textDirection: TextDirection.ltr,
@@ -506,7 +532,9 @@ class _LessonPageState extends State<LessonPage> {
                       : Icons.play_arrow_rounded),
                   label: Text(_practiceRunning
                       ? 'جارٍ تنفيذ كودك فعليًا...'
-                      : 'شغّل كودي وقارن الناتج'),
+                      : lesson.practice == null
+                          ? 'شغّل كودي'
+                          : 'شغّل كودي وقارن الناتج'),
                 ),
                 if (_practiceFeedback != null) ...[
                   const SizedBox(height: 12),

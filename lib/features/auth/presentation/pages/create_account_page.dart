@@ -117,6 +117,13 @@ class _CreateAccountViewState extends State<_CreateAccountView> {
           final loading = state.isLoading;
           return Form(
             key: _formKey,
+            // Editing any field clears the previous failure banner, so
+            // it never stays on screen after the user fixes the input.
+            onChanged: () {
+              if (_errorMessage != null) {
+                setState(() => _errorMessage = null);
+              }
+            },
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

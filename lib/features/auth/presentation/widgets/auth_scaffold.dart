@@ -651,6 +651,10 @@ class _AuthTextFieldState extends State<AuthTextField> {
         const SizedBox(height: 8),
         TextFormField(
           controller: widget.controller,
+          // Revalidate as the user types after the first interaction, so
+          // fixing a field clears its error immediately instead of
+          // leaving the stale message until the next submit.
+          autovalidateMode: AutovalidateMode.onUserInteraction,
           obscureText: _hidden,
           keyboardType: widget.keyboardType,
           validator: widget.validator,

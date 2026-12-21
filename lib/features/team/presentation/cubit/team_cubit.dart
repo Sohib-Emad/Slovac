@@ -60,8 +60,9 @@ class TeamCubit extends Cubit<TeamState> {
 
   final TeamRepository _repository;
 
-  /// Team invite link shown in the black card and copyable.
-  String get inviteLink => _repository.inviteLink;
+  /// Team invite link shown in the black card and copyable, or null
+  /// until the real team code is known.
+  String? get inviteLink => _repository.inviteLink;
 
   /// Loads team members, turning any failure into a clear Arabic message.
   Future<void> load() async {

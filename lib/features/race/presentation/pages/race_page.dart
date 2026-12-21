@@ -2,7 +2,7 @@
 // «06 Race — Miron Amgad» (1440×1024).
 //
 // Layout as in the frame: the shared app scaffold, then a huge black card
-// at content width holding "Time remaining", a huge timer, a LIVE pill, the two race
+// at content width holding "Time remaining", a huge timer, a status pill, the two race
 // progress bars (you in lime and the ghost in lavender), the current-problem
 // line, and the white "End race" button. Below the card: a narrower lime
 // card on the right for the race report, and a wider white card on the left for the problem list
@@ -282,10 +282,12 @@ class _RaceBoard extends StatelessWidget {
     final current = problems[state.currentProblemIndex];
     final counting = state.phase == RacePhase.countdown;
 
-    // Race status pill at the opposite end from the time title: the lime LIVE
-    // as in the frame, with its label changing with the phase.
+    // Race status pill at the opposite end from the time title: "Ready"
+    // before the race starts, the lime LIVE only while it is actually
+    // running, then the countdown/finished labels.
     final (pillLabel, pillColor) = switch (state.phase) {
-      RacePhase.ready || RacePhase.running => ('LIVE', AppColors.lime),
+      RacePhase.ready => ('جاهز', AppColors.lavender),
+      RacePhase.running => ('LIVE', AppColors.lime),
       RacePhase.countdown => ('استعد', AppColors.lavender),
       RacePhase.finished => ('انتهى', AppColors.lavender),
     };

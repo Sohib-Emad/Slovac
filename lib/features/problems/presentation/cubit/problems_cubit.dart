@@ -132,8 +132,11 @@ class ProblemsCubit extends Cubit<ProblemsState> {
   /// and by default it is the local mock implementation.
   ProblemsCubit([
     ProblemsRepository repository = const SupabaseProblemsRepository(),
+    String initialQuery = '',
   ])  : _repository = repository,
-        super(const ProblemsState()) {
+        // A search arriving in the link (?q=...) applies from the
+        // first frame instead of being ignored.
+        super(ProblemsState(query: initialQuery.trim())) {
     load();
   }
 

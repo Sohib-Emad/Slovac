@@ -1,8 +1,8 @@
-// Real performance analysis from the user's submissions in Supabase:
-// topic strength, accuracy, average attempts, day streak, and 8 weeks of
-// activity, all computed from submissions. With no submissions yet the user sees
-// real zeros and a summary encouraging them to start, and on network failure
-// the error reaches the screen with a retry.
+// Real performance analysis from the user's submissions and ghost-race
+// attempts in Supabase: topic strength, accuracy, average attempts, day
+// streak, and 8 weeks of activity. With no activity yet the user sees an
+// honest empty state and a summary encouraging them to start, and on
+// network failure the error reaches the screen with a retry.
 
 import '../../../../core/supabase/user_stats.dart';
 import '../../domain/entities/analysis_report.dart';
@@ -26,7 +26,10 @@ class SupabaseAnalysisRepository implements AnalysisRepository {
     };
     final rows =
         stats.rows.where((row) => row.createdAt.isAfter(cutoff)).toList();
-    final periodStats = UserStats(rows);
+    final raceRows = stats.raceAttempts
+        .where((row) => row.createdAt.isAfter(cutoff))
+        .toList();
+    final periodStats = UserStats(rows, raceAttempts: raceRows);
     final strength = periodStats.strengthByTopic;
     final topics = strength.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
@@ -34,30 +37,62 @@ class SupabaseAnalysisRepository implements AnalysisRepository {
         rows.map((row) => row.problemId).whereType<int>().toSet().length;
     final weakest = topics.isEmpty ? null : topics.last;
     final strongest = topics.isEmpty ? null : topics.first;
+    // Real average recorded race time per attempt; thinking time on
+    // submissions is not measured, so it is never estimated.
+    final averageMinutes = raceRows.isEmpty
+        ? null
+        : (raceRows.fold(0, (sum, row) => sum + row.seconds) /
+                raceRows.length /
+                60)
+            .round();
     return AnalysisReport(
-      attemptsCount: rows.length,
+      attemptsCount: rows.length + raceRows.length,
       strongestTopic: strongest?.key ?? '—',
-      strongestScore: strongest?.value ?? 0,
-      // Average solve-time estimate: a quarter hour per submission, and zero with no
-      // submissions so no fake number appears for a new user.
-      averageMinutes: rows.isEmpty ? 0 : 15,
+      strongestScore: strongest?.value,
+      averageMinutes: averageMinutes,
       averageAttempts:
           attemptedProblems == 0 ? 0 : rows.length / attemptedProblems,
       acceptanceRate: periodStats.acceptanceRate,
-      acceptanceDeltaPercent: 0,
+      submissionsCount: rows.length,
+      acceptanceDeltaPercent: _acceptanceDelta(stats, period, cutoff),
       streakDays: stats.streakDays,
       activityLevels: stats.activityLevels56,
       topics: [
         for (final entry in topics.take(5))
           AnalysisTopic(name: entry.key, score: entry.value),
       ],
-      summary: rows.isEmpty
-          ? 'لسه مفيش تسليمات في الفترة دي — حل أول مسألة وهنبني '
-              'لك تحليلًا حقيقيًا من أدائك.'
+      summary: rows.isEmpty && raceRows.isEmpty
+          ? 'لسه مفيش محاولات في الفترة دي — حل أول مسألة أو العب '
+              'أول سباق وهنبني لك تحليلًا حقيقيًا من أدائك.'
           : weakest == null || strongest == null
               ? 'كمّل تدريبك وهنبني لك خلاصة أدق من تسليماتك الجاية.'
               : 'أنت قوي في ${strongest.key}، وأكبر فرصة تحسين هي '
                   '${weakest.key} — الخطة الجاية مركزة هناك.',
     );
+  }
+
+  /// Acceptance-rate change versus the previous equal-length period, in
+  /// percentage points. Null for the all-time period or when either
+  /// period has no submissions, so no fake delta badge is shown.
+  int? _acceptanceDelta(
+      UserStats stats, AnalysisPeriod period, DateTime cutoff) {
+    if (period == AnalysisPeriod.all) return null;
+    final span = DateTime.now().difference(cutoff);
+    final previousStart = cutoff.subtract(span);
+    int? rate(DateTime from, DateTime to) {
+      final rows = stats.rows
+          .where(
+            (row) => row.createdAt.isAfter(from) && !row.createdAt.isAfter(to),
+          )
+          .toList();
+      if (rows.isEmpty) return null;
+      return (rows.where((row) => row.accepted).length * 100 / rows.length)
+          .round();
+    }
+
+    final current = rate(cutoff, DateTime.now());
+    final previous = rate(previousStart, cutoff);
+    if (current == null || previous == null) return null;
+    return current - previous;
   }
 }

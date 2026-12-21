@@ -20,13 +20,14 @@ class SupabaseTeamRepository implements TeamRepository {
   static int? _teamId;
 
   @override
-  String get inviteLink {
+  String? get inviteLink {
     // The real link from the current site origin (the tunnel or any future
     // domain) + the join path with the team code from the database.
-    final origin = Uri.base.origin;
+    // Before the code loads there is no link at all, never a codeless
+    // one that looks shareable but joins nobody.
     final code = _inviteCode;
-    if (code == null || code.isEmpty) return '$origin/join';
-    return '$origin/join?code=$code';
+    if (code == null || code.isEmpty) return null;
+    return '${Uri.base.origin}/join?code=$code';
   }
 
   @override

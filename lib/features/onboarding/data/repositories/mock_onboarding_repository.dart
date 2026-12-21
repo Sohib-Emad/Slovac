@@ -15,6 +15,10 @@ class MockOnboardingRepository implements OnboardingRepository {
     PlanWeek(title: 'أسبوع 3', detail: 'محاكاة مسابقة كاملة وتقرير أداء'),
   ];
 
+  /// The mock has no saved profile, so nothing is prefilled.
+  @override
+  Future<String?> loadSavedHandle() async => null;
+
   @override
   Future<TrainingPlan> createFirstPlan({
     required String handle,

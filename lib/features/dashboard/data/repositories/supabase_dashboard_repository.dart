@@ -1,7 +1,8 @@
 // Training dashboard from the user's real data in Supabase:
 // solved count, accuracy, fastest solve, topic distribution, and weekly activity are all
-// computed from their submissions, and the next session comes from their plan tasks. A new user
-// with no submissions sees real zeros, and on network failure the error reaches
+// computed from their submissions and race attempts, and the next session
+// comes from their plan tasks. A new user with no activity sees honest
+// empty states, and on network failure the error reaches
 // the screen with a retry — never mock data.
 
 import '../../../../core/supabase/supabase_config.dart';
@@ -27,13 +28,6 @@ class SupabaseDashboardRepository implements DashboardRepository {
     final topics = solvedByTopic.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     final now = DateTime.now();
-    final weeklySubmissions = stats.rows
-        .where(
-          (row) => row.createdAt.isAfter(
-            now.subtract(const Duration(days: 7)),
-          ),
-        )
-        .length;
     final nextSession = await _nextSession();
     return DashboardSnapshot(
       solved: stats.solvedCount,
@@ -41,9 +35,15 @@ class SupabaseDashboardRepository implements DashboardRepository {
       accuracy: stats.acceptanceRate,
       accuracyDeltaPercent: _accuracyDeltaPercent(stats, now),
       fastestSeconds: stats.fastestSeconds,
-      solutionStrength: stats.acceptanceRate,
-      // Weekly-minutes estimate: a quarter hour for each submission in the last 7 days.
-      weeklyMinutes: weeklySubmissions * 15,
+      // Real solve strength (solved over attempted problems), distinct
+      // from the per-submission acceptance rate.
+      solutionStrength: stats.solveStrength ?? 0,
+      // Real recorded race time this week; submission thinking time is
+      // not measured anywhere, so it is never estimated into a number.
+      weeklyMinutes: stats.weeklyRaceMinutes,
+      hasData: stats.hasData,
+      submissionsCount: stats.rows.length,
+      raceSolvedCount: stats.raceSolvedCount,
       activity: stats.lastSixDaysActivity,
       topics: [
         for (final entry in topics.take(3))
@@ -52,12 +52,8 @@ class SupabaseDashboardRepository implements DashboardRepository {
             solvedCount: entry.value,
             percent: strength[entry.key] ?? 0,
           ),
-        // Completing the three circles with starter topics at real zeros if
-        // the user has solved in fewer than three topics.
-        if (topics.length < 3)
-          for (final name in ['DP', 'Graphs', 'Greedy'])
-            if (!solvedByTopic.containsKey(name))
-              TopicProgress(name: name, solvedCount: 0, percent: 0),
+        // Only topics the user really solved in; no starter topics are
+        // padded in to fill the circles.
       ].take(3).toList(),
       nextSessionDescription: nextSession.description,
       nextSessionWhen: nextSession.when,
@@ -65,7 +61,7 @@ class SupabaseDashboardRepository implements DashboardRepository {
   }
 
   /// Percentage change in solved problems: the last 7 days versus the 7 before them.
-  int _solvedDeltaPercent(UserStats stats, DateTime now) {
+  int? _solvedDeltaPercent(UserStats stats, DateTime now) {
     final current = _solvedBetween(
       stats,
       now.subtract(const Duration(days: 7)),
@@ -76,7 +72,8 @@ class SupabaseDashboardRepository implements DashboardRepository {
       now.subtract(const Duration(days: 14)),
       now.subtract(const Duration(days: 7)),
     );
-    if (previous == 0) return 0;
+    // No previous period means no honest delta to show.
+    if (previous == 0) return null;
     return ((current - previous) * 100 / previous).round();
   }
 
@@ -94,14 +91,14 @@ class SupabaseDashboardRepository implements DashboardRepository {
       .length;
 
   /// Difference in acceptance rate between the last 7 days and the 7 before them, in percentage points.
-  int _accuracyDeltaPercent(UserStats stats, DateTime now) {
-    int rate(DateTime from, DateTime to) {
+  int? _accuracyDeltaPercent(UserStats stats, DateTime now) {
+    int? rate(DateTime from, DateTime to) {
       final rows = stats.rows
           .where(
             (row) => row.createdAt.isAfter(from) && !row.createdAt.isAfter(to),
           )
           .toList();
-      if (rows.isEmpty) return 0;
+      if (rows.isEmpty) return null;
       return (rows.where((row) => row.accepted).length * 100 / rows.length)
           .round();
     }
@@ -111,7 +108,7 @@ class SupabaseDashboardRepository implements DashboardRepository {
       now.subtract(const Duration(days: 14)),
       now.subtract(const Duration(days: 7)),
     );
-    if (previous == 0) return 0;
+    if (current == null || previous == null) return null;
     return current - previous;
   }
 
